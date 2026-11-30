@@ -49,7 +49,7 @@ export async function holdEvents(env: Env, user: User, body: string): Promise<nu
 		.bind(user.id, now - 86400_000)
 		.first<{ n: number }>()
 	if ((today?.n ?? 0) + rows.length > MAX_A_DAY) {
-		throw new Refusal(429, 'This account has sent more cloud events today than the site keeps. They are sent again later.')
+		throw new Refusal(429, 'This account hit today’s cloud event limit. The rest will be sent again later.')
 	}
 	const [, added] = await env.DB.batch([
 		// Events from before the year a report covers are no longer counted.

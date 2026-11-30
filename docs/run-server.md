@@ -1,15 +1,15 @@
 # Running a server
 
-The site is one Cloudflare Worker. It uses:
+The site is one Cloudflare Worker, with:
 
-- a D1 database, for summaries;
-- an R2 bucket, for every report and per-prompt record;
+- a D1 database for summaries;
+- an R2 bucket for every report and record;
 - a Durable Object per account, which takes records as they arrive and pushes them to open dashboards.
 
 <a id="cloudflare"></a>
 ## Deploy to Cloudflare
 
-The Worker is in the `worker` folder of the [repository](https://github.com/part-avocado/helios) and serves the pages in `site`. Needs a Cloudflare account and Node.js 22 or later.
+The Worker is in the `worker` folder of the [repository](https://github.com/part-avocado/helios) and serves the pages in `site`. You need a Cloudflare account and Node.js 22 or later.
 
 ### Run locally
 
@@ -20,16 +20,16 @@ cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-`.dev.vars` signs every visitor in as the Slack user ID in `DEV_LOGIN`, on localhost only. Open the address printed and follow the dashboard's setup steps.
+`.dev.vars` signs every visitor in as the Slack user ID in `DEV_LOGIN`, on localhost only. Open the printed address and follow the dashboard's setup steps.
 
 ### Put it online
 
-Connect the repository to Cloudflare. Nothing to install or sign in to on your computer.
+Connect the repository to Cloudflare. You don't need to install anything.
 
 1. In the Cloudflare dashboard, open Workers & Pages, Create, Import a repository. Choose your fork of the [repository](https://github.com/part-avocado/helios).
-2. Name the Worker `helios`. Set root directory `worker`, build command `npm ci`, deploy command `npm run deploy`. Save and deploy. The first deploy creates the D1 database, its tables, and the R2 bucket. It runs without the secrets, and the site says it is not set up yet.
+2. Name the Worker `helios`. Set root directory `worker`, build command `npm ci`, deploy command `npm run deploy`. Save and deploy. The first deploy creates the D1 database, its tables, and the R2 bucket. Until you add the secrets, the site says it isn't set up yet.
 3. Create a Hack Club Auth app as in [Sign-in](#hca-app): scopes `openid`, `profile`, and `slack_id`; redirect URI `https://<worker>.<your-subdomain>.workers.dev/auth/callback`. Cloudflare shows the address under the Worker's Settings, Domains & Routes.
-4. Under the Worker's Settings, Variables and Secrets, add secrets: `SESSION_SECRET` (any long random text), `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, and `ADMINS`. Later deploys, such as a push to the branch, keep them.
+4. Under the Worker's Settings, Variables and Secrets, add secrets: `SESSION_SECRET` (any long random text), `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, and `ADMINS`. Later deploys keep them.
 
 If the deploy fails:
 
@@ -43,7 +43,7 @@ In `worker`, run `npx wrangler login`, then `npm run deploy`. Add secrets in the
 > [!IMPORTANT]
 > Deploy with `npm run deploy`, not `npx wrangler deploy` alone. It applies the D1 migrations before the new code goes live. Deploying by hand? Run `npx wrangler d1 migrations apply DB --remote` first.
 
-The code reads columns that migrations add. Example: migration `0026_capped_days.sql` adds `prompt_days.uncapped_seconds`, which every flush of a day's records writes. Code deployed before that migration fails each flush until it is applied, and records wait meanwhile.
+New code expects the columns its migrations add. Without them, saving records fails and they wait until the migrations run. For example, without `0026_capped_days.sql`, every save of a day's records fails.
 
 ### Settings
 
@@ -52,61 +52,57 @@ The code reads columns that migrations add. Example: migration `0026_capped_days
 | `SESSION_SECRET` | Signs sign-in cookies. Changing it signs everyone out. |
 | `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET` | Your Hack Club Auth app. |
 | `ADMINS` | Slack user IDs of the superadmins, comma-separated. They add every other reviewer in [the review app](#review-app). |
-| `GITHUB_TOKEN` | Optional secret. Lets the hourly check ask GitHub which claimed commits exist, their dates, and their accounts. Without it, commits are linked but not checked, and the review app says so. |
-| `MIN_VERSION` | Optional variable, such as `v0.6.0`. Older helios versions, and ones too old to report a version, are told to run `helios update` and can't sync until they do. Empty accepts every version. Raise it only for a fix that needs it: those versions' records wait on their computers and arrive too late to be credited. |
+| `GITHUB_TOKEN` | Optional secret. Lets the hourly check ask GitHub which claimed commits exist, with their dates and accounts. Without it, commits are linked but not checked, and the review app says so. |
+| `MIN_VERSION` | Optional variable, such as `v0.6.0`. Older versions (and ones too old to report a version) are told to run `helios update` and can't sync until they do. Empty accepts every version. Raise it only when a fix needs it: records held back on those computers arrive too late to be credited. |
 | `UPLOAD_BURST` | Uploads one account may send at once: 1,000, refilled one a second. |
 | `RECENT_RECORDS_PER_DAY` | Records dated in the last two days, per account per day: 30,000. |
 | `OLD_RECORDS_PER_DAY` | Older records per account per day: 100,000, enough for a first sync of a year. Raise it to import more. |
-| `REPORT_BYTES_PER_DAY` | Optional variable. Bytes of signed reports per account per day: 256 MB when empty. Past it, the site answers 429. Only each account's newest 20 reports that failed their signature check are kept in full. |
+| `REPORT_BYTES_PER_DAY` | Optional variable. Bytes of signed reports per account per day: 256 MB when empty. Past it, the site answers 429. For reports that fail the signature check, only each account's newest 20 are kept in full. |
 
-The three upload limits:
+About the three upload limits:
 
 - Past a limit, the site answers 429 with `Retry-After`, and helios keeps the records to send later.
 - The defaults are about ten times the heaviest honest use.
-- Records held back over 5 minutes arrive late and aren't credited. Lower the limits with care.
+- Records held back over 5 minutes arrive late and aren't credited, so lower the limits with care.
 
-Other notes:
+Also:
 
-- Change a secret later in the dashboard.
-- For your own domain, add a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) to the Worker and use it in the redirect URI.
+- Change secrets later in the Cloudflare dashboard.
+- To use your own domain, add a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) to the Worker and use it in the redirect URI.
 - Cloudflare accepts uploads up to 100 MB.
 
 <a id="review-app"></a>
 ## The review app
 
-Reviewing has its own app at `/review/`, with its own API under `/api/review/`. Reviewers get a Review link in the top bar.
+Reviewers use the app at `/review/` (API under `/api/review/`), linked as Review in the top bar.
 
 ### Levels
 
 | Level | Who | Access |
 | --- | --- | --- |
 | Superadmin | The Slack IDs in `ADMINS`. | Everything below. Add or remove neoadmins. |
-| Neoadmin | Added by a superadmin. | Read every account: computers, projects, and a log of every report sent. Each log entry shows what the report held, which days and projects changed, and links to the report as it arrived. Add and remove reviewers. Ban people. |
-| Reviewer | Added by a neoadmin or superadmin. | Look a person up by Slack ID. Read their total per project, each project's graphs, and their time through the [Stats API](#stats-api). Nothing else. |
+| Neoadmin | Added by a superadmin. | Read every account: computers, projects, and a log of every report sent, with what each held, which days and projects changed, and the original report. Add and remove reviewers. Ban people. |
+| Reviewer | Added by a neoadmin or superadmin. | Look up a person by Slack ID and read their total and graphs per project, and their time through the [Stats API](#stats-api). Nothing else. |
 
 ### Add or ban someone
 
-Look up their Slack ID. Their account view has Access and Bans panels.
+Look up their Slack ID, then use the Access panel to set a level or the Bans panel to ban. This works even if they've never signed in.
 
-- **Add:** choose a level in the Access panel.
-- **Before first sign-in:** a Slack ID that has never signed in opens a view with only those two panels, so it can be added or banned.
-- **Limit:** no one can add, remove, or ban someone at their own level or above. A neoadmin can't touch another neoadmin.
+No one can add, remove, or ban someone at their own level or above, so a neoadmin can't touch another neoadmin.
 
-The Reviewers and Bans pages list every level holder and every ban, with links to each account view.
+The Reviewers and Bans pages list everyone with a level and every ban.
 
 ### Project activity
 
-Each person's page has a Project activity panel. For one project at a time, it draws:
+Each person's page has a Project activity panel. For one project at a time, it graphs, from each computer's latest report:
 
 - engaged time and lines added and removed per day;
 - the times of the week they work;
 - each work block's length against its engaged share.
 
-The graphs come from the work blocks in each computer's latest report.
-
 It also flags:
 
-- time counted on two computers at once;
+- time double counted on two computers;
 - long blocks without breaks;
 - lines changed without a prompt;
 - very many lines per hour;
@@ -116,25 +112,25 @@ A flag is a reason to ask, not proof.
 
 ### Bans
 
-A ban lasts until someone lifts it. It always has a reason, which only reviewers see.
+A ban lasts until someone lifts it. It needs a reason, which only reviewers see.
 
-During a ban:
+While banned, a person:
 
-- The site takes nothing new from the person: no syncs, uploads, or cloud events.
-- `helios sync`, their dashboard, and their settings say they are banned until a reviewer lifts it, but not why.
-- They can still sign in and see what they had.
-- The review app marks them in red.
-- A banned reviewer can't review.
+- can't send anything new: no syncs, uploads, or cloud events;
+- is told they're banned by `helios sync`, their dashboard, and settings, but not why;
+- can still sign in and see their existing stats;
+- is marked in red in the review app;
+- can't review, if they're a reviewer.
 
-Someone below the level of the ban's issuer can't lift or replace it.
+Only someone at or above the level of whoever issued a ban can lift or replace it.
 
 ### API keys
 
-Any reviewer can make API keys, under API keys in the app, for a script or bot.
+Any reviewer can make API keys for a script or bot, under API keys in the app.
 
-- A key acts as its maker, at the level they hold when it is used.
-- It stops working when they are removed or banned.
-- It is shown once, in a popup. The site keeps only its hash.
+- A key acts as its maker, at their current level.
+- It stops working if they're removed or banned.
+- It's shown once. The site keeps only its hash.
 
 Send it as a bearer token:
 
@@ -147,10 +143,7 @@ curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/person?sla
 
 Programs that credit hours, such as a You Ship, We Ship, read people's time here instead of taking submissions.
 
-Call it with a review key, made under API keys in the review app:
-
-- A reviewer's key sees project names only.
-- A neoadmin's or superadmin's key also sees each project's key, such as `github.com/you/site`.
+Use a review app API key. A reviewer's key sees project names only; a neoadmin's or superadmin's also sees each project's key, such as `github.com/you/site`.
 
 ```
 curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/stats?slack=U012ABCDEF&start=2026-01-01&end=2026-03-31"
@@ -176,20 +169,20 @@ Answer:
 
 Notes:
 
-- Time on two projects at once counts once in the totals and is split equally between them. A person's projects add up to their total.
-- The answer is up to the moment.
-- The API only reports. The program decides which time to credit, whether unwitnessed time counts, and how to treat a ban or flag.
+- Time on two projects at once counts once, split equally between them, so projects add up to the total.
+- Answers are up to date.
+- The API only reports. The program decides what to credit, whether unwitnessed time counts, and how to treat bans and flags.
 
 <a id="public-api"></a>
 ## Public API
 
-Anyone with an account can read their own stats from a script, or let another site read them, for example to list your projects when you sign in there.
+Read your own stats from a script, or let another site read them (for example, to list your projects when you sign in there).
 
 Make a read key under Settings, API. A read key:
 
 - starts with `tdp_` and is shown once;
-- can only read: no uploads, changes, or deletes;
-- doesn't sync, and a sync key doesn't work here;
+- can only read, not upload, change, or delete;
+- can't sync, and a sync key doesn't work here;
 - reads nothing while your account is banned.
 
 ```
@@ -208,7 +201,7 @@ Notes:
 
 - Times are Unix milliseconds.
 - Answers are JSON. A refusal is plain text with its reason.
-- Any site may call the API from the browser. It takes only the key, no cookies.
+- Any site can call the API from the browser. It uses only the key, no cookies.
 - Folders on your computer are never shown, only repositories.
 
 <a id="sign-in-with-helios"></a>
@@ -222,11 +215,11 @@ A site can get a read key without anyone pasting one.
 https://your-site/authorize?redirect_uri=https://example.com/callback&state=RANDOM&name=My+portfolio
 ```
 
-They sign in if needed, see the site's address and what it will read, and choose Allow.
+They sign in if needed, see which site is asking and what it will read, and choose Allow.
 
-**2. Take the code.** They return to `redirect_uri` with `code` and your `state`, or with `error=access_denied` if they cancel. Check that `state` matches.
+**2. Get the code.** They return to `redirect_uri` with `code` and your `state`, or `error=access_denied` if they cancel. Check that `state` matches.
 
-**3. Trade the code for a key** within 5 minutes, from your server or the browser:
+**3. Exchange the code for a key** within 5 minutes, from your server or the browser:
 
 ```
 curl -X POST https://your-site/api/public/v1/token \
@@ -237,11 +230,11 @@ The answer is `{"key": "tdp_...", "token_type": "Bearer", "name": ..., "slack_id
 
 Rules:
 
-- A code works once, for the `redirect_uri` it was made for. Trading it twice also revokes its key.
+- A code works once, for the `redirect_uri` it was made for. Using it twice also revokes its key.
 - `redirect_uri` must use https, except on `localhost`.
 - A site without a server should add PKCE: send `code_challenge`, the base64url SHA-256 of a random verifier, then send `code_verifier` with the code.
 - The key shows under the person's Settings, API, named after your site. They can revoke it there.
-- Each site keeps at most 5 keys per person. Another sign-in revokes the oldest.
+- Each site gets at most 5 keys per person. Another sign-in revokes the oldest.
 - Banned accounts can't sign in.
 
 <a id="hca-app"></a>
@@ -255,7 +248,7 @@ Rules:
 <a id="hosting-cost"></a>
 ## Hosting cost
 
-`node worker/scripts/cost-model.ts [prompts per hour]` prints the monthly bill from named inputs, at Cloudflare's prices of 2026-11-22. It also prints the cost of an account at every limit.
+`node worker/scripts/cost-model.ts [prompts per hour]` estimates the monthly bill at Cloudflare's prices of 2026-11-22, and the cost of an account that hits every limit.
 
 For 15,488 people logging 109,759 engaged hours a month, against a $500 limit:
 
@@ -267,6 +260,6 @@ For 15,488 people logging 109,759 engaged hours a month, against a $500 limit:
 Storage:
 
 - **R2:** every record, every report, and the account log's older rows, for good.
-- **D1:** each person's newest few hundred log rows and the day totals. Day totals pass D1's 10 GB limit in about year 6, unless old days are folded into months.
+- **D1:** each person's newest few hundred log rows and the day totals. Day totals reach D1's 10 GB limit in about year 6, unless old days are merged into months.
 
-The inputs are assumptions until measured against a real deploy.
+These are estimates, not yet measured on a real deploy.

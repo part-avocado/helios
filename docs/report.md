@@ -2,32 +2,32 @@
 
 `helios` prints the last 7 days. `helios -since 30d` goes further back.
 
-Two tables: work blocks, then project totals.
+It shows two tables: work blocks, then project totals.
 
 | Column | Meaning |
 | --- | --- |
-| ENGAGED | Time you were plausibly involved. The number that matters. |
-| SPAN / SESSION TIME | Wall-clock time from first to last activity. |
-| PROMPTS | Prompts that counted. |
+| ENGAGED | Time you spent working with your AI tools. The number that matters. |
+| SPAN / SESSION TIME | Clock time from first to last activity. |
+| PROMPTS | Prompts that earned time. |
 | SKIPPED | Prompts that earned no time. |
-| TOKENS IN/OUT | Tokens the model read (cached included) and wrote. |
+| TOKENS IN/OUT | Tokens the model read (including cached) and wrote. |
 | TOOLS | AI tools used in the block. |
 
 Flags:
 
 - `-l` or `--live`: stay on screen and update as you work. Ctrl-C quits.
-- `-json`: print the report as data.
+- `-json`: print the report as JSON.
 
 ## Project names
 
 A project is named by the first of these it has:
 
-1. git remote;
-2. repository folder;
-3. working folder.
+1. its git remote;
+2. its repository folder;
+3. its working folder.
 
 So one repository adds up across tools and clones.
 
-Folders under your home folder are written from it, as `~/code/app`. The home folder itself is `home`. The project key never names your account on the computer.
+Folders in your home folder are written as `~/code/app`, and the home folder itself as `home`, so a project name never includes your username.
 
-Older versions used the full folder path as the key. Those projects show twice on your site: the old key holds time before the change, the new key holds time since. No time counts twice.
+Older versions named projects by full folder path. Those projects show twice on your site: the old name holds time from before the change, the new name time since. Nothing is counted twice.

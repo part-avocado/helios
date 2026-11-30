@@ -1,14 +1,12 @@
 # helios
 [![Latest Build](https://github.com/part-avocado/helios/actions/workflows/ci.yml/badge.svg)](https://github.com/part-avocado/helios/actions/workflows/ci.yml)
 
-See how much time you actually spend working with AI coding tools, per project.
-
-Nothing to keep running:
+See how much time you spend working with AI coding tools, per project. Nothing to keep running:
 
 - **Claude Code and Codex:** helios reads the logs they already write.
-- **Amp, OpenCode, Antigravity, GitHub Copilot, and Cursor:** hooks and plugins that `helios setup` adds.
-- **Machines that go away** (Claude Code on the web, Codex cloud, Amp's cloud, a Codespace, OpenCode or Antigravity on a server): see [Remote sessions](docs/cloud.md).
-- **Chats** in Claude on the web and other chat apps: see [Connectors](docs/connectors.md).
+- **Amp, OpenCode, Antigravity, GitHub Copilot, and Cursor:** `helios setup` adds hooks or plugins.
+- **Cloud sessions** (Claude Code on the web, Codex cloud, Amp's cloud, Codespaces, remote servers): see [Remote sessions](docs/cloud.md).
+- **Chat apps** such as claude.ai: see [Connectors](docs/connectors.md).
 
 Full docs: [`docs/`](docs/README.md).
 
@@ -26,7 +24,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/part-avocado/helios/main/install.ps1 | iex
 ```
 
-The installer downloads the binary for your computer, checks its checksum, puts it on your PATH, and runs `helios setup`. No admin rights. It installs to `~/.local/bin`, or `%LOCALAPPDATA%\Programs\helios` on Windows.
+The installer downloads and checks the binary, installs it to `~/.local/bin` (or `%LOCALAPPDATA%\Programs\helios` on Windows) without admin rights, adds it to your PATH, and runs `helios setup`.
 
 With Go 1.25 or later: `go install github.com/part-avocado/helios/cmd/helios@latest`.
 
@@ -34,7 +32,7 @@ Details: [Install](docs/install.md).
 
 ### Setup
 
-`helios setup` lists the tools it found and offers each change: keep Claude Code transcripts past 30 days, and add each tool's hooks or plugin. It changes nothing without a yes, keeps your own hooks, and is safe to rerun.
+`helios setup` finds your tools and asks before each change: keep Claude Code transcripts past 30 days, and add each tool's hooks or plugin. It keeps your own hooks and is safe to rerun.
 
 - **One tool:** `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, or `cursor`.
 - **Cloud sessions of a repository:** run `helios setup -project` in it and commit what it writes.
@@ -46,16 +44,16 @@ Details: [helios setup](docs/setup.md).
 
 | Command | Action |
 | --- | --- |
-| `helios update` | Install the latest release, checksum checked, and rerun setup. Same as running the installer again. |
-| `helios update -check` | Only report whether a newer version is out. |
-| `helios update v0.5.0` | Install that version, even an older one. |
-| `helios update -auto on` | Turn on automatic updates. `-auto off` stops them. |
+| `helios update` | Install the latest release and rerun setup. Same as running the installer again. |
+| `helios update -check` | Only check for a newer version. |
+| `helios update v0.5.0` | Install a specific version, even an older one. |
+| `helios update -auto on` | Turn on automatic updates. `-auto off` turns them off. |
 
-A background sync checks for a new release once a day, and `helios` prints one line about it. Nothing installs by itself unless automatic updates are on. Then each new release is installed once it matches the release's checksums, and the old one is kept as `helios.old`.
+helios checks for a new release once a day and prints a line about it. With automatic updates on, it installs the release once it matches the checksums, and keeps the old one as `helios.old`.
 
 ### Uninstall
 
-`helios uninstall` removes every hook and plugin and the installer's PATH line, then deletes the binary. It asks before deleting the data folder: `-yes` deletes it, `-keep-data` keeps it. Details: [Uninstall](docs/uninstall.md).
+`helios uninstall` removes all hooks, plugins, and the installer's PATH line, then deletes the binary. It asks before deleting the data folder: `-yes` deletes it, `-keep-data` keeps it. Details: [Uninstall](docs/uninstall.md).
 
 ## Use
 
@@ -63,22 +61,22 @@ A background sync checks for a new release once a day, and `helios` prints one l
 helios               # last 7 days
 helios -since 30d
 helios -json         # the same report as data
-helios -l            # keep it on screen, updating as you work (also --live)
-helios dashboard     # live charts in your browser, served on localhost only
-helios export -o stats.json   # signed report to upload on the website, under Settings, Data
+helios -l            # stay on screen, updating as you work (also --live)
+helios dashboard     # live charts in your browser, on localhost only
+helios export -o stats.json   # signed report to upload under Settings, Data
 ```
 
 **ENGAGED** is the time you spend working with your AI tools. Prompt text is never stored.
 
-The report also shows three line counts per project:
+Each project also has three line counts:
 
 | Column | Meaning |
 | --- | --- |
 | **AGENT LINES** | Lines agents changed, from Claude Code's Edit, MultiEdit, and Write calls and Codex's `apply_patch`. |
-| **KEPT** | Agent-added lines that later turned up in your commits. |
-| **COMMITTED** | Lines your commits added in the window. |
+| **KEPT** | Lines agents added that later appeared in your commits. |
+| **COMMITTED** | Lines your commits added in the period. |
 
-A session that looks busy but leaves nothing in git shows up here. Lines are matched by a hash; the code is not kept.
+So a busy-looking session that leaves nothing in git stands out. Lines are compared by hash; the code is not kept.
 
 More: [The report](docs/report.md), [Commands and flags](docs/commands.md), [Lines of code](docs/lines.md).
 
@@ -104,9 +102,9 @@ Each tool has a page: [Claude Code](docs/claude-code.md), [Codex](docs/codex.md)
 
 ### The journal
 
-Hooks and plugins run `helios hook <tool>`. Each run appends one line to a journal: time, event, session, folder, and the prompt's word counts and fingerprint. Never its text.
+Hooks and plugins run `helios hook <tool>`, which adds a line to a journal in the data folder: time, event, session, folder, and the prompt's word counts and fingerprint. Never its text.
 
-| System | Journal folder |
+| System | Data folder |
 | --- | --- |
 | macOS | `~/Library/Application Support/helios` |
 | Windows | `%LOCALAPPDATA%\helios` |
@@ -114,15 +112,15 @@ Hooks and plugins run `helios hook <tool>`. Each run appends one line to a journ
 
 `HELIOS_DATA_DIR` sets another folder.
 
-The report uses a session's transcript when it exists and the journal otherwise. History survives after Claude Code deletes transcripts.
+The report uses a session's transcript if it exists, and the journal otherwise, so history survives after Claude Code deletes transcripts.
 
 ### Amp's cloud
 
-Threads started in the Amp app or on ampcode.com run in Amp's cloud. To count them, open Settings, Setup, **Amp cloud threads** on your helios site, make a key, and paste the prompt shown into any Amp thread. No computer of yours is needed. Steps and checks: [Amp](docs/amp.md).
+Threads started in the Amp app or on ampcode.com run in Amp's cloud. To count them, open Settings, Setup, **Amp cloud threads** on your helios site, make a key, and paste the prompt shown into any Amp thread. No computer needed. Details: [Amp](docs/amp.md).
 
 ## Accounts and sync
 
-On the website, sign in with Hack Club and open the dashboard. It shows the commands that connect a computer: the installer, then
+On the site, sign in with Hack Club and open the dashboard. It shows the commands to connect a computer: the installer, then
 
 ```sh
 helios login -server https://your-site
@@ -132,13 +130,13 @@ helios login -server https://your-site
 2. Sign in, type the code, and confirm the computer ID shown.
 3. helios saves the sync key and syncs.
 
-- A code lasts 10 minutes, works once, and must be typed. A link someone sends you can't connect their computer to your account.
+- A code lasts 10 minutes, works once, and must be typed, so nobody can send you a link that connects their computer to your account.
 - `-no-open` prints the address instead of opening a browser.
 - No browser at all: `helios sync -server https://your-site -key tdk_...`, with a key from Settings.
 
-Afterwards hooks sync in the background. `sync` sends one record per prompt and turn end: time, word counts, tokens, and lines. Never text. The key can only upload.
+Then hooks sync in the background: one record per prompt and turn end, with time, word counts, tokens, and lines. Never text. The key can only upload.
 
-helios credits nothing itself. Programs that pay or credit hours read time through the [Stats API](docs/run-server.md#stats-api) and decide what counts.
+helios doesn't credit hours. Programs that pay or credit hours read time through the [Stats API](docs/run-server.md#stats-api) and decide what counts.
 
 More: [Sync](docs/sync.md), [The dashboard](docs/dashboard.md), [Public profile](docs/dashboard.md#profile), [Verification keys](docs/dashboard.md#verification-keys).
 
@@ -146,21 +144,17 @@ More: [Sync](docs/sync.md), [The dashboard](docs/dashboard.md), [Public profile]
 
 Chat logs and prompt text never leave your machine.
 
-- helios reads timestamps, token counts, line counts, and working directories.
-- Prompt text is read in memory to count its words, then dropped. It is never stored, printed, or uploaded.
+- helios reads timestamps, token counts, line counts, and working folders.
+- Prompt text is read in memory to count its words, then dropped. It's never stored, printed, or uploaded.
 - Hooks send your site one record per prompt and turn end, without text. The site keeps records in R2 for good.
 
 Details: [Privacy](docs/privacy.md).
 
 ## The website
 
-`site/` is the website: a landing page, docs, the dashboard, and settings. `worker/` serves it on Cloudflare Workers, with D1, R2, and a Durable Object per account. There is no other backend.
+`site/` is the website: a landing page, docs, the dashboard, and settings. `worker/` serves it on Cloudflare Workers, with D1, R2, and a Durable Object per account. There's no other backend. People sign in with Hack Club Auth; synced stats are kept in D1, and every report in R2 for reviewers.
 
-- People sign in with Hack Club Auth.
-- Synced stats are kept in D1.
-- Every report is kept in R2 for reviewers.
-
-The same files are built into the binary, so `helios dashboard` serves the dashboard with live data from this machine, with no account.
+The same files are built into the binary, so `helios dashboard` serves the dashboard with live data from this computer, no account needed.
 
 Hosting guide: [Running a server](docs/run-server.md). It covers:
 
@@ -181,7 +175,7 @@ npm run dev
 
 It runs at `http://localhost:8787`, with a local database and bucket.
 
-To sync a test computer to it without touching your real server and key, give the command its own data folder:
+To sync to it without touching your real server and key, use a separate data folder:
 
 ```sh
 HELIOS_DATA_DIR=/tmp/td helios sync -server http://localhost:8787 -key tdk_...
@@ -189,14 +183,14 @@ HELIOS_DATA_DIR=/tmp/td helios sync -server http://localhost:8787 -key tdk_...
 
 ### Deploy
 
-From `worker/`: `npx wrangler login`, then `npm run deploy`. Use `npm run deploy`, not `npx wrangler deploy` alone: it applies the D1 migrations first.
+From `worker/`: `npx wrangler login`, then `npm run deploy`. Don't use `npx wrangler deploy` alone: `npm run deploy` applies the D1 migrations first.
 
 ### Server notes
 
-- **Deleted accounts.** The log stays; the reports kept in full go.
+- **Deleted accounts.** The log stays; full reports are deleted.
 - **Limits.** Past an upload limit the site answers 429 with `Retry-After`, and helios keeps the records to send later.
-- **Caps.** A record claiming more than 200 million tokens or a million lines is cut to that and flagged for review.
-- **Old versions.** With `MIN_VERSION` set, the CLI API answers older helios versions with 426 and "run `helios update`".
+- **Caps.** A record claiming over 200 million tokens or a million lines is capped there and flagged for review.
+- **Old versions.** With `MIN_VERSION` set, older helios versions get a 426 telling them to run `helios update`.
 
 ### Migrations
 
@@ -206,13 +200,13 @@ From `worker/`: `npx wrangler login`, then `npm run deploy`. Use `npm run deploy
 | 0009 | Keeps each computer's work blocks for the review graphs. |
 | 0010 | Adds sign-in codes. |
 | 0011 | Adds profile handles and the choice of which projects a profile names. |
-| 0012 | Makes every ban last until lifted. Expired timed bans are marked lifted. Ones still in force become permanent, keeping their old end in `was_until`. |
+| 0012 | Makes every ban last until lifted. Expired timed bans are marked lifted; active ones become permanent, keeping their old end in `was_until`. |
 
 ## Developing
 
 ### Docs
 
-The docs are the Markdown pages in [`docs/`](docs/README.md). `site/docs.html` is built from them: after editing one, run `npm run docs` in `worker` and commit both.
+The docs are the Markdown pages in [`docs/`](docs/README.md). `site/docs.html` is built from them: after editing, run `npm run docs` in `worker` and commit both.
 
 ### Tests
 
@@ -220,13 +214,13 @@ The docs are the Markdown pages in [`docs/`](docs/README.md). `site/docs.html` i
 
 ### Load tests
 
-`node scripts/loadtest.ts`, with `npx wrangler dev` running, sends records from 200 accounts at a heavy honest pace, plus one first sync of a year. It prints latency percentiles and exits 1 if any upload was refused.
+With `npx wrangler dev` running, `node scripts/loadtest.ts` sends records from 200 accounts at a heavy honest pace, plus one year-long first sync. It prints latency percentiles and exits 1 if any upload was refused.
 
-It makes its own accounts in the local database and talks only to localhost unless given `--remote` and `--keys`. Never point it at production.
+It makes its own accounts in the local database and only talks to localhost unless given `--remote` and `--keys`. Never point it at production.
 
 ### Releasing
 
-Pushing a tag such as `v0.1.0` runs `.github/workflows/release.yml`. It builds every binary with `scripts/build-release.sh` and publishes them, with `checksums.txt`, as the release the installers download.
+Pushing a tag such as `v0.1.0` runs `.github/workflows/release.yml`, which builds every binary with `scripts/build-release.sh` and publishes them with `checksums.txt` as the release the installers download.
 
 ## License
 

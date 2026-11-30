@@ -180,8 +180,8 @@ export async function person(env: Env, actor: User, params: URLSearchParams) {
 		.sort((a, b) => (a < b ? 1 : -1))
 		.map((date) =>
 			perDay[date]! > LONGEST_DAY
-				? `${date}: their computers add up to ${dur(perDay[date]!)}, which is more than the day had.`
-				: `${date}: their records add up to ${dur(cut.get(date)!)}, which was cut to the 16 hours a day is credited.`,
+				? `${date}: their computers add up to ${dur(perDay[date]!)}, more than 24 hours.`
+				: `${date}: their records add up to ${dur(cut.get(date)!)}, capped at 16 credited hours.`,
 		)
 
 	const page = log.slice(0, LOG_PAGE)
@@ -307,7 +307,7 @@ export async function stats(env: Env, level: Level, params: URLSearchParams) {
 
 /** recordFlags reads the records of the days given, of the projects picked, and flags them. */
 async function recordFlags(env: Env, userID: number, days: { date: string; witnessed_seconds: number; uncapped_seconds?: number }[], picked: (key: string) => boolean) {
-	if (days.length > FLAG_DAYS) throw new Refusal(400, `Flags read at most ${FLAG_DAYS} days of records, and this asks for ${days.length}. Narrow start and end.`)
+	if (days.length > FLAG_DAYS) throw new Refusal(400, `Flags cover at most ${FLAG_DAYS} days, but this asks for ${days.length}. Narrow start and end.`)
 	const recs: (Rec & { event: string })[] = []
 	for (const d of days) {
 		const obj = await env.REPORTS.get(dayKey(userID, d.date))

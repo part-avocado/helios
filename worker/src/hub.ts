@@ -128,7 +128,7 @@ export class UserHub extends DurableObject<Env> {
 		const uploads = Math.min(burst, bucket.n + Math.max(0, now - bucket.at) / 1000)
 		sql.exec(`INSERT OR REPLACE INTO meta (k, v) VALUES ('uploads', ?)`, JSON.stringify({ n: uploads < 1 ? uploads : uploads - 1, at: now }))
 		if (uploads < 1) {
-			return { stored: 0, future: 0, records: [], limited: { message: 'This account is sending too many uploads at once. helios sends the rest in a moment.', retryAfter: Math.ceil(1 - uploads) } }
+			return { stored: 0, future: 0, records: [], limited: { message: 'This account is sending too many uploads at once. helios will send the rest shortly.', retryAfter: Math.ceil(1 - uploads) } }
 		}
 		// A computer ID another account holds is kept under a stand-in of this account's own.
 		computer = await this.named(userID, computer)
@@ -222,7 +222,7 @@ export class UserHub extends DurableObject<Env> {
 			if (sent[kind] >= caps[kind]) {
 				const midnight = Date.parse(today) + DAY
 				limited = {
-					message: `This account sent ${caps[kind].toLocaleString('en-US')} ${kind === 'recent' ? 'records from the last two days' : 'older records'} today, the most a day takes. The rest wait on your computer until midnight UTC.`,
+					message: `This account hit today’s limit of ${caps[kind].toLocaleString('en-US')} ${kind === 'recent' ? 'records from the last two days' : 'older records'}. The rest stay on your computer and send after midnight UTC.`,
 					retryAfter: Math.ceil((midnight - now) / 1000),
 				}
 				break

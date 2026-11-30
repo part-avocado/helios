@@ -121,7 +121,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 	// Until the secrets are set, say so plainly instead of failing in some other place.
 	const missing = ['SESSION_SECRET', 'HCA_CLIENT_ID', 'HCA_CLIENT_SECRET', 'ADMINS'].filter((name) => !env[name as keyof Env])
 	if (missing.length && !env.DEV_LOGIN) {
-		throw new Refusal(503, `This server is not set up yet. Add ${missing.join(', ')} under the Worker's Settings, Variables and Secrets, in the Cloudflare dashboard.`)
+		throw new Refusal(503, `This server isn’t set up yet. In the Cloudflare dashboard, add ${missing.join(', ')} under the Worker's Settings, then Variables and Secrets.`)
 	}
 
 	// The connector chat apps add (mcp.ts): its OAuth, and the MCP server.
@@ -162,9 +162,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 	if (call === 'GET /api/v1/cloud') return json(await readEvents(env, await needKey(request, env, url), url.searchParams))
 	// helios v0.5.2 on a person's computer asks for cloud events to count
 	// there. It takes "not found" to mean there are none for it, which is so.
-	if (call === 'GET /api/v1/events') throw new Refusal(404, 'Cloud threads are counted in the cloud now.')
+	if (call === 'GET /api/v1/events') throw new Refusal(404, 'This call is gone. Cloud threads are now counted on the server.')
 	// `helios submit` from before submissions were retired.
-	if (path === '/api/v1/submissions') throw new Refusal(410, 'helios no longer takes submissions. Your time is on your dashboard, and programs read it with the review API.')
+	if (path === '/api/v1/submissions') throw new Refusal(410, 'helios no longer accepts submissions. Your time is on your dashboard, and programs can read it with the review API.')
 
 	// Signing in and out.
 	if (call === 'GET /auth/hca') return startSignIn(request, env)
@@ -311,11 +311,11 @@ async function route(request: Request, env: Env): Promise<Response> {
 async function needKey(request: Request, env: Env, url: URL): Promise<User> {
 	const user = await keyUser(request, env)
 	if (!user) {
-		throw new Refusal(401, `This server needs your sync key. Run \`helios login -server ${url.origin}\` to connect this computer.`)
+		throw new Refusal(401, `Missing or invalid sync key. Run \`helios login -server ${url.origin}\` to connect this computer.`)
 	}
 	if (user.ban) throw new Refusal(403, banMessage())
 	if (tooOld(request.headers.get('X-Helios-Version'), env.MIN_VERSION)) {
-		throw new Refusal(426, `This site needs helios ${env.MIN_VERSION} or newer. Run \`helios update\`, then sync again; your records wait on your computer meanwhile.`)
+		throw new Refusal(426, `This site needs helios ${env.MIN_VERSION} or newer. Run \`helios update\`, then sync again. Your records stay on your computer until then.`)
 	}
 	return user
 }
@@ -352,7 +352,7 @@ async function reviewAPI(request: Request, env: Env, url: URL): Promise<Response
 	const call = `${request.method} ${path}`
 	const byKey = /^Bearer tdr_/.test(request.headers.get('Authorization') ?? '')
 	const actor = byKey ? await reviewKeyUser(request, env) : await sessionUser(request, env)
-	if (!actor) throw new Refusal(401, byKey ? 'That review key is not valid. It may have been revoked.' : 'Sign in first, or send a review key.')
+	if (!actor) throw new Refusal(401, byKey ? 'That review key isn’t valid. It may have been revoked.' : 'Sign in first, or send a review key.')
 	if (!byKey && request.method !== 'GET') sameOrigin(request)
 	const level = need(actor, 2)
 	const body = async (): Promise<Record<string, unknown>> => {
@@ -367,7 +367,7 @@ async function reviewAPI(request: Request, env: Env, url: URL): Promise<Response
 		try {
 			return decodeURIComponent(path.slice(prefix.length))
 		} catch {
-			throw new Refusal(400, 'That address is not valid.')
+			throw new Refusal(400, 'That address isn’t valid.')
 		}
 	}
 
@@ -379,7 +379,7 @@ async function reviewAPI(request: Request, env: Env, url: URL): Promise<Response
 
 	// A reviewer's own keys. A key can't make or revoke keys, so one that leaks can't keep itself alive.
 	if (path === '/keys' || path.startsWith('/keys/')) {
-		if (byKey) throw new Refusal(403, 'Keys are made and revoked while signed in, not with a key.')
+		if (byKey) throw new Refusal(403, 'Sign in to make or revoke keys. A key can’t do it.')
 		if (call === 'GET /keys') return json({ keys: await keys(env, actor) })
 		if (call === 'POST /keys') return json(await createKey(env, actor, await body()))
 		if (request.method === 'DELETE' && path.startsWith('/keys/')) {
@@ -394,7 +394,7 @@ async function reviewAPI(request: Request, env: Env, url: URL): Promise<Response
 		// A report in full, as it was signed: the one behind a log entry, or a computer's latest.
 		const entry = url.searchParams.get('entry')
 		const report = entry === null ? await computerReportJSON(env, url.searchParams.get('computer') ?? '') : await keptReportJSON(env, entry)
-		if (!report) throw new Refusal(404, entry === null ? 'No such computer.' : 'No report is kept for this entry.')
+		if (!report) throw new Refusal(404, entry === null ? 'No such computer.' : 'No report is stored for this entry.')
 		return jsonText(report)
 	}
 	if (call === 'GET /log') {

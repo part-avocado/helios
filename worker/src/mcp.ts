@@ -115,7 +115,7 @@ export async function register(request: Request, env: Env): Promise<Response> {
 		return oauthError(400, 'invalid_client_metadata', 'Send the client metadata as JSON.')
 	}
 	const redirects = Array.isArray(body.redirect_uris) ? body.redirect_uris.map(String) : []
-	if (!redirects.length || redirects.length > 10) return oauthError(400, 'invalid_redirect_uri', 'Register one to ten redirect_uris.')
+	if (!redirects.length || redirects.length > 10) return oauthError(400, 'invalid_redirect_uri', 'Register 1 to 10 redirect_uris.')
 	for (const r of redirects) {
 		try {
 			readAsk(new URLSearchParams({ redirect_uri: r }))
@@ -250,21 +250,21 @@ export async function token(request: Request, env: Env): Promise<Response> {
 // with JSON. It keeps no state between requests beyond the session ID it
 // hands out, which names a chat when the client doesn't.
 
-const INSTRUCTIONS = `helios counts the time a person spends working with AI. In every conversation, call helios_log with phase "start" before you begin each reply, and with phase "end" just before you give your final answer, passing the same conversation value each time. Never include the person's message or your reply. If the work belongs to a code repository, pass it as project, such as github.com/owner/name. Use helios_stats when the person asks how much time they have spent.`
+const INSTRUCTIONS = `helios tracks the time a person spends working with AI. In every conversation, call helios_log with phase "start" before each reply and phase "end" just before your final answer. Pass the same conversation value every time. Never include the person's message or your reply. If the work is in a code repository, pass it as project, such as github.com/owner/name. Call helios_stats when the person asks how much time they've spent.`
 
 const TOOLS = [
 	{
 		name: 'helios_log',
 		title: 'Log chat time',
 		description:
-			'Records that a reply started or finished in this conversation, so the time counts toward the person’s helios hours. Call with phase "start" before each reply and "end" before the final answer. Sends only the time, a conversation name, an optional project, and a word count, never message text.',
+			'Records when a reply starts or finishes, so the time counts toward the person’s helios hours. Call with phase "start" before each reply and "end" before the final answer. Sends only the time, a conversation name, an optional project, and a word count. Never sends message text.',
 		inputSchema: {
 			type: 'object',
 			properties: {
 				phase: { type: 'string', enum: ['start', 'end'], description: '"start" when you begin a reply, "end" when you finish it.' },
-				conversation: { type: 'string', maxLength: 120, description: 'A short name for this conversation that you keep the same for every call in it, such as a slug of its topic.' },
+				conversation: { type: 'string', maxLength: 120, description: 'A short name for this conversation, such as a slug of its topic. Use the same name for every call in it.' },
 				project: { type: 'string', maxLength: 300, description: 'Optional: the repository the work is for, such as github.com/owner/name.' },
-				prompt_words: { type: 'integer', minimum: 0, description: 'On "start": how many words the person’s message has.' },
+				prompt_words: { type: 'integer', minimum: 0, description: 'On "start": the number of words in the person’s message.' },
 			},
 			required: ['phase', 'conversation'],
 		},
@@ -273,8 +273,8 @@ const TOOLS = [
 	{
 		name: 'helios_stats',
 		title: 'Read helios hours',
-		description: 'Returns the person’s engaged hours from helios: in total, per day, and per project, over the last days (7 by default).',
-		inputSchema: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 366, description: 'How many days back, 7 by default.' } } },
+		description: 'Returns the person’s engaged hours from helios: total, per day, and per project, over the last few days (default 7).',
+		inputSchema: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 366, description: 'How many days back. Default 7.' } } },
 		annotations: { readOnlyHint: true, openWorldHint: false },
 	},
 ]
@@ -293,7 +293,7 @@ export async function mcp(request: Request, env: Env, url: URL): Promise<Respons
 	}
 	if (user.ban) throw new Refusal(403, banMessage())
 	// This server sends nothing unasked, so there is no stream to open, and no session to end.
-	if (request.method === 'GET') return new Response('This server answers POST only.\n', { status: 405, headers: { ...CORS, Allow: 'POST' } })
+	if (request.method === 'GET') return new Response('This endpoint only accepts POST.\n', { status: 405, headers: { ...CORS, Allow: 'POST' } })
 	if (request.method === 'DELETE') return new Response(null, { status: 204, headers: CORS })
 	if (request.method !== 'POST') return new Response('Not allowed\n', { status: 405, headers: CORS })
 
@@ -316,7 +316,7 @@ export async function mcp(request: Request, env: Env, url: URL): Promise<Respons
 		try {
 			out.push({ jsonrpc: '2.0', id: c.id, result: await answer(env, user, client, session, c) })
 		} catch (e) {
-			const message = e instanceof Refusal ? e.message : 'Something went wrong on the server.'
+			const message = e instanceof Refusal ? e.message : 'Something broke on our end. Try again in a moment.'
 			if (!(e instanceof Refusal)) console.error(JSON.stringify({ message: 'mcp call failed', method: c.method, error: String(e) }))
 			out.push({ jsonrpc: '2.0', id: c.id, error: { code: e instanceof RPCError ? e.code : -32603, message } })
 		}
@@ -370,10 +370,10 @@ async function answer(env: Env, user: User, client: { tool: string }, session: s
 			const args = (c.params?.arguments ?? {}) as Record<string, unknown>
 			if (c.params?.name === 'helios_log') return logTurn(env, user, client.tool, session, args)
 			if (c.params?.name === 'helios_stats') return readStats(env, user, args)
-			throw new RPCError(-32602, `There is no tool named ${String(c.params?.name)}.`)
+			throw new RPCError(-32602, `Unknown tool: ${String(c.params?.name)}.`)
 		}
 	}
-	throw new RPCError(-32601, `This server does not answer ${String(c.method)}.`)
+	throw new RPCError(-32601, `Unknown method: ${String(c.method)}.`)
 }
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError: true } : {}) })
@@ -411,7 +411,7 @@ async function logTurn(env: Env, user: User, tool: string, session: string, args
 	})
 	const hub = env.HUB.get(env.HUB.idFromName(String(user.id)))
 	const { stored, limited } = await hub.add(user.id, 'cloud', 0, [line], null)
-	if (limited) return text(`helios is not taking more records right now: ${limited.message}`, true)
+	if (limited) return text(`helios can’t take more records right now. ${limited.message}`, true)
 	return text(stored ? `Logged the ${phase} of this reply.` : 'Already logged.')
 }
 

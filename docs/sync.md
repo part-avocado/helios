@@ -1,9 +1,9 @@
 <a id="server"></a>
 # Sync
 
-`helios sync` sends your records to your account on the site: one per prompt and per turn end. A record holds its time, word counts, tokens, and lines. Never its text.
+`helios sync` sends your records to your account on the site: one per prompt and one per turn end. A record holds the time, word counts, tokens, and lines. Never any text.
 
-The first sync sends the past year. Later ones send only changes.
+The first sync sends the past year. Later syncs send only what changed.
 
 ## Connect a computer
 
@@ -13,35 +13,28 @@ helios login -server https://your-site
 
 1. helios prints a code such as `BCDF-GHJK` and opens the site's connect page.
 2. Sign in and type the code.
-3. Check that the computer ID on the page matches your terminal, then choose **Connect**.
+3. Check the computer ID on the page matches your terminal, then choose **Connect**.
 
-Settings, Setup on the site shows this command with your site filled in, and takes the code on its last step.
+helios saves a sync key for this computer and syncs. Settings, Setup on the site shows this command with your site filled in.
 
-helios then saves a sync key for this computer and syncs.
-
-Sync keys:
-
-- A password that lets one computer send your hours to the site.
-- One per computer, listed by computer ID under Settings, Setup, Sync keys.
-- Revoke one without touching the rest.
-
-Codes:
-
-- Last 10 minutes and work once.
-- Must be typed, not followed from a link. So nobody can send you a link that connects their computer to your account.
+A code lasts 10 minutes, works once, and must be typed. A link can't connect a computer, so nobody can send you one that connects their computer to your account.
 
 > [!WARNING]
-> Never type a code someone sent you. Allowing a code gives that computer a sync key to your account. The connect page shows the time and origin of each code request.
+> Never type a code someone sent you. It would give their computer a sync key to your account. The connect page shows when and where each code was requested.
+
+### Sync keys
+
+A sync key is a password that lets one computer send your hours. It can only upload: it can't read or change your account or settings. Each computer has its own, listed by computer ID under Settings, Setup, Sync keys. Revoke one without affecting the rest.
 
 ### No browser
 
-Run this there, then type the code on any other device:
+Run this, then type the code on any other device:
 
 ```
 helios login -server https://your-site -no-open
 ```
 
-Or make a sync key: under [Settings](../site/settings.html), Setup, Sync keys, name the key and choose **Make a sync key**. The site shows the command for that computer, key included, once:
+Or make a sync key: under [Settings](../site/settings.html), Setup, Sync keys, name it and choose **Make a sync key**. The site shows the command, key included, once:
 
 ```
 helios sync -server https://your-site -key tdk_…
@@ -49,29 +42,27 @@ helios sync -server https://your-site -key tdk_…
 
 ## After the first sync
 
-helios remembers the server and key. Later, run just `helios sync`.
+helios remembers the server and key, so later just run `helios sync`.
 
 Hooks also sync in the background when a reply finishes or you stop one:
 
-- **Amp** reports a stopped reply at once.
-- **Claude Code** runs no hook on stop. That sync happens at your next prompt or when the session closes.
+- **Amp** syncs a stopped reply at once.
+- **Claude Code** has no hook for stopping, so that sync happens at your next prompt or when the session closes.
 - **Codex** syncs through its `notify` program at each turn end.
 
-The key only sends records. It can't read or change your account or settings.
+If the server asks for your sync key, it was revoked. Run `helios login` again.
 
-If the server says it needs your sync key, run `helios login` again.
+## Who sees your stats
 
-## Visibility
-
-On the website, your stats are visible to you and to reviewers. Anyone can see what your [public profile](dashboard.md#profile) shows.
-
-- **Reviewer:** per project, your total and a timeline of work blocks: start, end, prompts, tokens, and lines changed.
-- **Neoadmins and superadmins:** everything you synced.
+- **You.** Everything.
+- **Reviewers.** Per project, your total and your work blocks: start, end, prompts, tokens, and lines changed.
+- **Neoadmins and superadmins.** Everything you synced.
+- **Anyone.** What your [public profile](dashboard.md#profile) shows.
 
 Deleting your account (Settings, Account) removes your stats. Admins keep your Slack ID and a record of what your computers reported, without project names.
 
 ## Credit
 
-helios credits nothing. Programs that pay or credit hours read your time through the [Stats API](run-server.md#stats-api) and decide what counts.
+helios doesn't credit hours. Programs that pay or credit hours read your time through the [Stats API](run-server.md#stats-api) and decide what counts.
 
 To host the site yourself, see [Running a server](run-server.md).

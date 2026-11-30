@@ -1,6 +1,6 @@
 # Antigravity
 
-`helios setup` (or `helios setup antigravity`) adds a `helios` group to Antigravity's global hooks file, `~/.gemini/config/hooks.json`. The App, CLI, and IDE all read it. Your other hook groups are kept.
+`helios setup` (or `helios setup antigravity`) adds a `helios` group to Antigravity's global hooks file, `~/.gemini/config/hooks.json`, which the App, CLI, and IDE all read. Your other hook groups are kept.
 
 ## Events
 
@@ -9,13 +9,11 @@ The group runs `helios hook antigravity` on three events:
 | Event | Recorded as |
 | --- | --- |
 | `SessionStart` | Session start. |
-| `PreInvocation`, on an execution's first model call | Your prompt, scored for effort and repeats, then discarded. |
+| `PreInvocation`, on the first model call of a run | Your prompt, scored for effort and repeats, then discarded. |
 | `Stop` | Turn end. |
 
-Notes:
-
-- `PreInvocation` runs before every model call. Only an execution's first call follows your prompt, so helios skips the rest.
-- The hooks report no tokens, so turns show no token counts.
+- `PreInvocation` runs before every model call, but only the first follows your prompt, so helios skips the rest.
+- The hooks report no tokens, so turns have no token counts.
 - Each hook prints `{}`, which Antigravity expects from a hook that changes nothing.
 
 ## Check
@@ -29,4 +27,4 @@ Notes:
 helios setup -remove-hooks antigravity
 ```
 
-Remote machine? See [Remote sessions](cloud.md).
+On a remote machine? See [Remote sessions](cloud.md).

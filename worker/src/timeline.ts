@@ -404,7 +404,7 @@ export function flags(all: (Rec & { event: string })[], dayTotals: { day: string
 	const out: Flag[] = []
 	// A day is credited 16 hours at most (DAY_CAP), so one that was cut says what its records held.
 	const long = dayTotals.filter((d) => d.witnessed_seconds >= LONG_DAY || d.uncapped_seconds)
-	if (long.length) out.push({ kind: 'long-day', text: `16 witnessed hours or more in a day across their computers, or a day cut to the 16 hours one is credited, on ${long.map((d) => (d.uncapped_seconds ? `${d.day} (its records held ${hours(d.uncapped_seconds * 1000)})` : d.day)).join(', ')}.` })
+	if (long.length) out.push({ kind: 'long-day', text: `16 or more witnessed hours in a day across their computers, or a day capped at 16 credited hours, on ${long.map((d) => (d.uncapped_seconds ? `${d.day} (its records held ${hours(d.uncapped_seconds * 1000)})` : d.day)).join(', ')}.` })
 	const prompts = recs.filter((r) => r.human).sort((a, b) => a.t - b.t)
 	const gaps = prompts.slice(1).map((r, i) => r.t - prompts[i]!.t).filter((g) => g < 30 * 60_000)
 	if (gaps.length >= 10) {
@@ -440,7 +440,7 @@ export function flags(all: (Rec & { event: string })[], dayTotals: { day: string
 			from = times[i] ?? 0
 		}
 	}
-	if (longest > MARATHON) out.push({ kind: 'no-break', text: `Active for ${hours(longest)} with no break of 2 hours.` })
+	if (longest > MARATHON) out.push({ kind: 'no-break', text: `Active for ${hours(longest)} without a 2-hour break.` })
 	const spans: { start: number; end: number }[] = []
 	for (const st of sessionsOf(recs).flatMap((l) => credit(l)).sort((a, b) => a.start - b.start)) {
 		const last = spans.at(-1)
@@ -458,7 +458,7 @@ export function flags(all: (Rec & { event: string })[], dayTotals: { day: string
 	const skewed = recs.filter((r) => Math.abs(r.skew ?? 0) > WITNESS)
 	if (skewed.length) {
 		const most = Math.max(...skewed.map((r) => Math.abs(r.skew!)))
-		out.push({ kind: 'clock-skew', text: `${skewed.length} record${skewed.length === 1 ? '' : 's'} came from a computer whose clock was off by more than 5 minutes (up to ${Math.round(most / 60_000)} minutes), and ${skewed.length === 1 ? 'was' : 'were'} corrected by 5 minutes at most: the rest of ${skewed.length === 1 ? 'its' : 'their'} lateness is unwitnessed.` })
+		out.push({ kind: 'clock-skew', text: `${skewed.length} record${skewed.length === 1 ? '' : 's'} came from a computer whose clock was off by more than 5 minutes (up to ${Math.round(most / 60_000)} minutes). Only 5 minutes can be corrected, so the rest is unwitnessed.` })
 	}
 	const clamped = all.filter((r) => r.clamped).length
 	if (clamped) out.push({ kind: 'clamped', text: `${clamped} record${clamped === 1 ? '' : 's'} claimed more than 200 million tokens or a million lines, and ${clamped === 1 ? 'was' : 'were'} cut to that.` })

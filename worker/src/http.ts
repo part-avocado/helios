@@ -64,7 +64,7 @@ export function randomToken(bytes: number): string {
  */
 export async function readText(request: Request, max: number): Promise<string> {
 	const limit = max >= 1 << 20 ? `${max >> 20} MB` : `${max >> 10} KB`
-	const tooLarge = new Refusal(413, `That is larger than the ${limit} this server accepts.`)
+	const tooLarge = new Refusal(413, `Too large. The limit is ${limit}.`)
 	if (Number(request.headers.get('Content-Length') ?? 0) > max) throw tooLarge
 	if (!request.body) return ''
 	const decoder = new TextDecoder()

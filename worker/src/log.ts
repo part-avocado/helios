@@ -247,7 +247,7 @@ const comparable = (e: Entry) => e.prev_generated_at != null && e.prev_engaged_s
 export function findings(e: Entry): string[] {
 	const out: string[] = []
 	if ((e.past_added_seconds ?? 0) > SLACK) {
-		out.push(`Added ${dur(e.past_added_seconds!)} to days that were already over when the report before it was made.`)
+		out.push(`Added ${dur(e.past_added_seconds!)} to days that had already ended before the previous report.`)
 	}
 	// A cloud report is counted from the events of every cloud thread. A thread
 	// only says that a turn is over when it is, and the minutes that earns lie
@@ -257,7 +257,7 @@ export function findings(e: Entry): string[] {
 		// Engaged time counts each moment once, so it can't grow faster than the clock.
 		const added = e.engaged_seconds - e.prev_engaged_seconds!
 		const passed = (e.at - e.prev_generated_at!) / 1000
-		if (added > passed + WATCHED + SLACK) out.push(`Added ${dur(added)} of engaged time, but only ${dur(passed)} had passed since the report before it.`)
+		if (added > passed + WATCHED + SLACK) out.push(`Added ${dur(added)} of engaged time, but only ${dur(passed)} had passed since the previous report.`)
 	}
 	return out
 }
@@ -266,20 +266,20 @@ export function findings(e: Entry): string[] {
 export function remarks(e: Entry): string[] {
 	if (e.refusal) return []
 	if (e.event === 'remove') return [`Removed in Settings. It had ${dur(e.engaged_seconds)}.`]
-	if (e.event === 'delete') return [`The person deleted their account in Settings. Its computers had ${dur(e.engaged_seconds)} between them.`]
+	if (e.event === 'delete') return [`The person deleted their account in Settings. Their computers had ${dur(e.engaged_seconds)} in total.`]
 	const out: string[] = []
-	if (parseStored<Detail>(e.detail)?.cloud) out.push('Counted from their Amp cloud threads. Time is not checked against the clock, because a turn that ends adds minutes from before the last report.')
+	if (parseStored<Detail>(e.detail)?.cloud) out.push('Counted from their Amp cloud threads. Not checked against the clock, because a finished turn can add minutes from before the last report.')
 	if (e.prev_generated_at == null) {
 		// A computer's first sync brings its earlier history with it, which nothing can be compared with.
 		if (e.engaged_seconds > 0) out.push(`First sync: ${dur(e.engaged_seconds)} of earlier history, unchecked.`)
 	} else if (!comparable(e)) {
 		out.push(
 			e.prev_since
-				? `Covers ${e.since || 'an unknown window'}; the report before it covered ${e.prev_since}, so the two could not be compared.`
-				: 'The report before it was stored before this log existed, so the two could not be compared.',
+				? `Covers ${e.since || 'an unknown window'}, but the previous report covered ${e.prev_since}, so they can’t be compared.`
+				: 'The previous report is older than this log, so they can’t be compared.',
 		)
 	} else if (e.past_added_seconds == null) {
-		out.push('The computer was removed and added again, so its days could not be compared.')
+		out.push('The computer was removed and added again, so its days can’t be compared.')
 	}
 	if (e.prev_teardrop_version != null && e.prev_teardrop_version !== e.teardrop_version) {
 		out.push(`helios changed from ${e.prev_teardrop_version || 'an unknown version'} to ${e.teardrop_version || 'an unknown version'} between the two reports. A new version can count past days differently.`)

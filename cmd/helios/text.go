@@ -55,9 +55,9 @@ const (
 	txtStatusAmpAppOnly         = "app only (cloud threads)"
 
 	// Said while setting up or removing hooks and plugins.
-	txtNoTerminal          = "\n  (no terminal to ask you on; rerun with -yes to apply)\n"
+	txtNoTerminal          = "\n  (no terminal to ask in; rerun with -yes to apply)\n"
 	txtSkipped             = "Skipped.\n"
-	txtSkippedRerun        = "  Skipped. `helios setup` brings it back.\n"
+	txtSkippedRerun        = "  Skipped. Run `helios setup` to add it later.\n"
 	txtDone                = "Done.\n"
 	txtCouldNotUpdate      = "  Could not update %s: %v\n"
 	txtCouldNotWrite       = "  Could not write %s: %v\n"
@@ -66,7 +66,7 @@ const (
 	txtRemovedHooksFrom    = "Removed hooks from %s\n"
 	txtRemovedHooksFromNL  = "\n  Removed hooks from %s\n"
 	txtUpdatedHookPath     = "\n  Updated hook path in %s\n"
-	txtNotOurs             = "\n  %s is not helios's file; left alone.\n"
+	txtNotOurs             = "\n  %s was not made by helios; left it unchanged.\n"
 	txtCreatesConfirm      = "  Create %s? [Y/n] "
 	txtEditsConfirm        = "  Edit %s? [Y/n] "
 	txtNotJSON             = "invalid JSON"
@@ -78,7 +78,7 @@ const (
 	// Talking to the site.
 	txtServerSaidPrefix = "server said "
 	txtServerSaid       = txtServerSaidPrefix + "%s: %s"
-	txtServerUnreadable = "unreadable server response: %w"
+	txtServerUnreadable = "could not read the site's response: %w"
 	txtCouldNotReach    = "could not reach %s: %w"
 	txtSiteAnswered     = "site answered %s"
 	txtNoSiteTime       = "site sent no time"
@@ -89,38 +89,38 @@ const (
 	// The commands people run. hook and relay are left out: tools run them,
 	// and the docs cover them.
 	txtUsage = `Usage: helios [flags]            show your timeline (-l for live)
-       helios setup              find tools and install hooks
+       helios setup              find your AI tools and add hooks
        helios setup amp          set up one tool: claude, codex, amp, opencode, copilot, or cursor
-       helios dashboard          open live stats in the browser
-       helios calibrate          show how time caps treat your logs (no upload)
-       helios export             write a signed report to upload under Settings
+       helios dashboard          open your stats in a browser
+       helios calibrate          show how idle gaps are counted (nothing uploaded)
+       helios export             save a signed report to upload on your site
        helios login -server URL  connect this computer to your account
-       helios sync               upload counts (time, prompts, tokens, lines; no text)
+       helios sync               send totals (time, prompts, tokens, lines; never text)
        helios status             show setup and sync status
-       helios doctor             find problems and fixes
+       helios doctor             find problems and how to fix them
        helios update             install the latest helios
        helios uninstall          remove hooks, plugins, PATH line, and helios
 
 `
 	txtFlagClaudeDirsDefault = "Claude Code config directories, comma-separated (default: $CLAUDE_CONFIG_DIR, ~/.claude, ~/.config/claude)"
 	txtFlagCodexDirsDefault  = "Codex home directories, comma-separated (default: $CODEX_HOME, ~/.codex)"
-	txtFlagSince             = "only events newer than this: 24h, 7d, 30d"
+	txtFlagSince             = "how far back to look: 24h, 7d, 30d"
 	txtFlagJSON              = "print JSON"
 	txtFlagVerbose           = "list unreadable log files"
 	txtFlagLive              = "live timeline (also -l)"
 	txtFlagLiveShort         = "short for -live"
-	txtFlagEvery             = "refresh interval for -live"
+	txtFlagEvery             = "how often -live refreshes"
 	txtFlagVersion           = "print version"
 
-	txtUnknownCommand    = "helios: never heard of %q. Here's what I know:\n\n"
+	txtUnknownCommand    = "helios: unknown command %q.\n\n"
 	txtVersion           = "helios %s\n"
-	txtLiveNoJSON        = "-live can't be combined with -json"
+	txtLiveNoJSON        = "-live and -json can't be used together"
 	txtBadSince          = "-since %q: use 24h, 7d, or 30d"
-	txtLastBackgroundErr = "\nThe last background %s failed %s. `helios doctor` knows why.\n"
-	txtSkippedLogs       = "helios: %s unreadable (-verbose lists them)\n"
+	txtLastBackgroundErr = "\nThe last background %s failed %s. Run `helios doctor` to see why.\n"
+	txtSkippedLogs       = "helios: could not read %s (-verbose lists them)\n"
 
-	txtEmptyWindow    = "Nothing in the last %s. Suspiciously quiet.\n"
-	txtEmptyNoLogs    = "Run `helios setup` to see where helios looks.\n"
+	txtEmptyWindow    = "No activity in the last %s.\n"
+	txtEmptyNoLogs    = "Run `helios setup` to check that helios finds your tools.\n"
 	txtEmptyTryLonger = "Or look further back: `helios -since 30d`.\n"
 
 	txtBarAnalyzing = "Analyzing"
@@ -130,22 +130,22 @@ const (
 	txtProjectsHeader   = "PROJECT\tENGAGED\tSESSION TIME\tPROMPTS\tSKIPPED\tTOKENS IN/OUT\tLINES +/-\tKEPT\tCOMMITTED"
 	txtTotalEngaged     = "\nEngaged: %s (%s, %s)\n"
 	txtSkippedPrompts   = "%s skipped, no time counted:\n"
-	txtSkippedNoise     = "  %d keyboard mashing\n"
+	txtSkippedNoise     = "  %d gibberish\n"
 	txtSkippedRepeat    = "  %d repeated (already asked twice in the last 5 prompts)\n"
-	txtSkippedAutopilot = "  %d steering only (\"continue\", \"yes\", \"fix it\"), third in a row\n"
+	txtSkippedAutopilot = "  %d just nudging (\"continue\", \"yes\", \"fix it\"), third in a row\n"
 )
 
 // helios -live (live.go).
 const (
-	txtLiveHead       = "helios live - last %s - updated %s - every %s - Ctrl-C to quit"
+	txtLiveHead       = "helios live - last %s - updated %s - every %s - Ctrl+C to quit"
 	txtLiveTimeFormat = "15:04:05"
 	txtLiveIdle       = "idle"
 	txtLiveActive     = "active"
 	txtLiveAgo        = "%s ago"
 	txtLiveJustNow    = "just now"
 	txtLiveStatus     = "%s in %s, last activity %s"
-	txtLiveSkipped    = "%s unreadable (helios -verbose lists them)"
-	txtLiveHidden     = "  … %s hidden; enlarge the window or shorten -since"
+	txtLiveSkipped    = "could not read %s (helios -verbose lists them)"
+	txtLiveHidden     = "  … %s hidden; make the window taller or shorten -since"
 )
 
 // helios setup (setup.go, adapters.go, amp.go, opencode.go, antigravity.go, hooks.go).
@@ -153,31 +153,31 @@ const (
 	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor]\n" +
 		"       Sets up every tool found, or only those named.\n" +
 		"       helios setup [claude] [codex] [antigravity] [opencode] -project\n" +
-		"       Sets up this repository's cloud sessions: Claude Code on the web,\n" +
+		"       Records time from this repository's cloud sessions: Claude Code on the web,\n" +
 		"       Codex cloud, and remote Antigravity or OpenCode.\n" +
 		"\n"
 	txtFlagYes         = "apply changes without asking"
 	txtFlagRemoveHooks = "remove hooks and plugins, keep helios (helios uninstall removes everything)"
-	txtFlagProject     = "add hooks to this repository, to commit, so its cloud sessions record time (claude, codex, antigravity, opencode; default all)"
+	txtFlagProject     = "add hooks to this repository so its cloud sessions record time; commit them after (claude, codex, antigravity, opencode; default all)"
 
 	txtSetupErrPrefix    = "helios setup:"
 	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, or cursor"
 	txtSetupProjectOnly  = "helios setup: -project supports Claude Code, Codex, Antigravity, and OpenCode, not %s\n"
-	txtSetupLooking      = "Scanning for AI coding tools...\n\n"
-	txtSetupUnreadable   = "\n  %s unreadable, skipped (`helios -verbose` lists them).\n"
-	txtSetupJournal      = "\n  Hook journal: %s from %s in %s\n"
+	txtSetupLooking      = "Looking for AI coding tools...\n\n"
+	txtSetupUnreadable   = "\n  Skipped %s that could not be read (`helios -verbose` lists them).\n"
+	txtSetupJournal      = "\n  Hook journal: %s from %s, in %s\n"
 	txtSetupNoGit        = "\n  Note: git not installed; projects are grouped by folder.\n"
-	txtSetupNoOpenCode   = "OpenCode not found. For a custom config location, set OPENCODE_CONFIG_DIR.\n"
-	txtSetupNoAntigrav   = "Antigravity not found; its settings live in %s.\n"
-	txtSetupToolNotFound = "%s not found. For a custom log location, pass -%s-dir.\n"
-	txtSetupNoTools      = "No supported tools found. If yours keep logs somewhere custom, pass\n" +
+	txtSetupNoOpenCode   = "OpenCode not found. If its config is somewhere else, set OPENCODE_CONFIG_DIR.\n"
+	txtSetupNoAntigrav   = "Antigravity not found (looked for its settings in %s).\n"
+	txtSetupToolNotFound = "%s not found. If its logs are somewhere else, pass -%s-dir.\n"
+	txtSetupNoTools      = "No supported tools found. If your logs are somewhere else, pass\n" +
 		"-claude-dir or -codex-dir.\n"
-	txtSetupDoneRemoved = "Done. The helios binary is yours to delete.\n"
+	txtSetupDoneRemoved = "Done. helios itself is still installed; `helios uninstall` removes it.\n"
 	txtSetupDone        = "Setup complete. Run `helios` to see your timeline.\n"
 
 	// Claude Code's transcript retention.
 	txtRetentionUnreadable = "\n  Could not read %s (%v).\n  To keep Claude Code history, set \"cleanupPeriodDays\": %d in it.\n"
-	txtRetentionAsk        = "\n  Claude Code deletes transcripts after %d days, removing older work from your stats.\n" +
+	txtRetentionAsk        = "\n  Claude Code deletes transcripts after %d days, which drops older work from your stats.\n" +
 		"  Keep them for %d days? This edits %s\n"
 	txtRetentionConfirm = "  (backup saved next to it) [Y/n] "
 	txtRetentionFailed  = "  Could not update: %v\n"
@@ -188,8 +188,8 @@ const (
 	txtClaudeSkipped     = "\n  Skipped Claude Code hooks: %v.\n"
 	txtClaudeSetupFailed = "\n  Could not set up Claude Code hooks in %s: %v\n"
 	txtClaudeInstalled   = "\n  Claude Code hooks: installed (%s)\n"
-	txtClaudeAsk         = "\n  Add helios hooks to Claude Code? They record time and folder (never prompt text)\n" +
-		"  in %s, so history survives transcript cleanup.\n"
+	txtClaudeAsk         = "\n  Add helios hooks to Claude Code? They save time and folder (never prompt text)\n" +
+		"  to %s, so your history outlasts Claude Code's cleanup.\n"
 	txtClaudeAdded = "  Added. New Claude Code sessions use them.\n"
 
 	// Codex hooks and notify.
@@ -200,7 +200,7 @@ const (
 	txtCodexAdded        = "  Added. One more step: in Codex, run /hooks and trust helios's hooks; Codex skips them until you do.\n"
 	txtCodexInstalled    = "\n  Codex hooks: installed (%s). If Codex hasn't run them, trust them in /hooks.\n"
 	txtCodexNotifyAdded  = "  Codex now syncs helios when a turn ends (notify in %s).\n"
-	txtCodexNotifyTheirs = "config.toml already has a notify program; left alone. Trust helios's hooks in /hooks instead."
+	txtCodexNotifyTheirs = "config.toml already has a notify program, so helios left it unchanged. In Codex, trust helios's hooks in /hooks instead."
 
 	// Cursor and Copilot hooks.
 	txtCursorSetupFailed = "\n  Could not set up Cursor hooks in %s: %v\n"
@@ -220,15 +220,15 @@ const (
 	txtAntigravAdded       = "  Added. New Antigravity conversations use them (see Customizations, Hooks).\n"
 
 	// The Amp plugin.
-	txtAmpAppOnly = "\n  Amp app found (%s), but no threads run on this computer.\n" +
-		"  App threads run in Amp's cloud, which helios can't see. To count them, either:\n" +
+	txtAmpAppOnly = "\n  Amp app found (%s), but its threads run in Amp's cloud, where helios can't see them.\n" +
+		"  To count them, either:\n" +
 		"  - Add helios's cloud plugin to Amp (steps on your helios site: Settings, Setup, Amp).\n" +
 		"  - Run threads here: in the app, turn on App Settings, Runner, then pick\n" +
 		"    \"This Mac\" when you start a thread.\n"
 	txtAmpRemoved   = "\n  Removed the Amp plugin (%s)\n"
 	txtAmpSkipped   = "\n  Skipped the Amp plugin: %v.\n"
 	txtAmpInstalled = "\n  Amp plugin: installed (%s)\n"
-	txtAmpNotFound  = "\n  Amp not found. The plugin can be added now; Amp loads it once installed.\n"
+	txtAmpNotFound  = "\n  Amp not found. You can add the plugin now; Amp loads it once installed.\n"
 	txtAmpAsk       = "\n  Add a helios plugin to Amp? It records time and folder (never prompt text).\n"
 	txtAmpUpdated   = "\n  Updated the Amp plugin (%s)\n"
 	txtAmpAdded     = "  Added. New Amp threads load it; in open ones, run `plugins: reload`.\n"
@@ -256,14 +256,13 @@ const (
 	txtProjectClaudeOK  = "Claude Code project hooks: installed (%s)\n"
 	txtProjectToolOK    = "%s project hooks: installed (%s)\n"
 	txtProjectClaudeAsk = "Add helios hooks to this repository's Claude Code settings? Where HELIOS_KEY\n" +
-		"is set, such as a cloud environment, they install helios if missing and\n" +
+		"is set (such as a cloud environment), they install helios if needed and\n" +
 		"record time. Elsewhere they do nothing.\n"
 	txtProjectEditsConfirm = "Edit %s? [Y/n] "
 	txtProjectToolConfirm  = "Add helios's %s hooks to this repository? They record time where HELIOS_KEY is set, and do nothing elsewhere. This writes %s [Y/n] "
-	txtProjectClaudeAdded  = "Added to %s. Commit it, and add HELIOS_SERVER and HELIOS_KEY as secrets\n" +
-		"of the cloud environment. If your own Claude Code settings have helios's hooks,\n" +
-		"each event is still recorded once.\n"
-	txtProjectToolAdded = "Added to %s. Commit it and ship.\n"
+	txtProjectClaudeAdded  = "Added to %s. Commit it, then add HELIOS_SERVER and HELIOS_KEY as secrets\n" +
+		"in the cloud environment. Your own helios hooks won't double count.\n"
+	txtProjectToolAdded = "Added to %s. Commit and push it.\n"
 )
 
 // helios hook (hooks.go). Only -check prints these; a hook run by a tool stays quiet.
@@ -279,7 +278,7 @@ const (
 // helios dashboard (dashboard.go).
 const (
 	txtFlagAddr          = "listen address (localhost only)"
-	txtDashboardNotLocal = "-addr %s: localhost only, so your stats stay on this machine"
+	txtDashboardNotLocal = "-addr %s: localhost only, so your stats stay on this computer"
 	txtDashboardURL      = "helios dashboard: %s\n"
 	txtDashboardUpdates  = "Refreshes every 30 seconds. Ctrl+C to stop.\n"
 	txtForbidden         = "forbidden"
@@ -289,11 +288,11 @@ const (
 // helios calibrate (calibrate.go).
 const (
 	txtFlagCalibrateSince = "only events newer than this"
-	txtCalibrateSessions  = "%s. Read-only: nothing uploaded.\n\n"
+	txtCalibrateSessions  = "%s. Nothing is uploaded.\n\n"
 	txtCalibrateHeader    = "Gap before\tcount\tmedian\t75%\t90%\tover cap\t"
 	txtCalibrateGapPrompt = "a prompt"
 	txtCalibrateGapAgent  = "agent output"
-	txtCalibrateGrid      = "\nEngaged total by compose cap (rows) and watch cap (columns); * = in use:\n"
+	txtCalibrateGrid      = "\nEngaged total by compose cap (rows) and watch cap (columns); * = current:\n"
 	txtCalibrateInUse     = "*"
 )
 
@@ -301,12 +300,12 @@ const (
 const (
 	txtFlagExportSince   = "only events newer than this: 30d, 365d"
 	txtFlagOut           = "output file (default: standard output)"
-	txtExportSigned      = "Signed by account %s. Key valid until %s; upload it under Settings on the website before then.\n"
+	txtExportSigned      = "Signed by account %s. Upload it on your site's Settings page before %s.\n"
 	txtExportUntilFormat = "Mon Jan 2 15:04"
 	txtKeyDamaged        = "%s is damaged; delete it to make a new account key"
 	txtNotSigned         = "not a signed helios file"
-	txtSignatureMismatch = "signature mismatch: changed after signing"
-	txtSignedInFuture    = "dated in the future; check the clock"
+	txtSignatureMismatch = "changed after signing (signature mismatch)"
+	txtSignedInFuture    = "dated in the future; check your clock"
 	txtSignedExpired     = "key expired on %s"
 	txtSignedTooLong     = "key is valid longer than helios allows"
 )
@@ -317,41 +316,41 @@ const (
 		"       Connects this computer to your account with a code you enter on the site.\n" +
 		"\n"
 	txtFlagLoginServer = "your helios site, such as https://helios.example.org (remembered)"
-	txtLoginNameSite   = "no site named: helios login -server https://your-site\n" +
-		"Copy the exact command from your site's dashboard, or Settings, Setup"
-	txtLoginConnected = "You're in. Connected to %s's account on %s.\n\n"
-	txtLoginEnvKey    = "HELIOS_KEY is set and overrides the key this login saved. Unset it, or set it to a sync key from the site's Settings page, then run `helios sync`"
-	txtLoginDoctorTip = "\nTrust, but verify: `helios doctor` checks that your time reaches the site.\n"
+	txtLoginNameSite   = "no site given. Run `helios login -server https://your-site`,\n" +
+		"or copy the exact command from your site's dashboard or Settings, Setup"
+	txtLoginConnected = "Connected to %s's account on %s.\n\n"
+	txtLoginEnvKey    = "HELIOS_KEY is set, so helios ignores the key this login saved. Unset it, or set it to a sync key from your site's Settings page, then run `helios sync`"
+	txtLoginDoctorTip = "\nRun `helios doctor` to check that your time reaches the site.\n"
 	txtLoginNoLogin   = "%s has no `helios login` yet; copy the command from its Settings, Setup instead"
 	txtLoginBadPage   = "%s sent an unexpected page (%q)"
-	txtLoginPrompt    = "To connect this computer (%s), open\n\n    %s\n\nand enter this code:\n\n    %s\n\nWaiting for the site to approve... (Ctrl+C to stop)\n\n"
+	txtLoginPrompt    = "To connect this computer (%s), open\n\n    %s\n\nand enter this code:\n\n    %s\n\nWaiting for you to approve it on the site... (Ctrl+C to stop)\n\n"
 	txtLoginBadKey    = "%s sent an unrecognized key"
 	txtLoginDenied    = "not connected: it was cancelled on the site. Run `helios login` to try again"
-	txtLoginExpired   = "not connected: the code timed out. Run `helios login` for a fresh one"
+	txtLoginExpired   = "not connected: the code timed out. Run `helios login` for a new one"
 )
 
 // helios sync (sync.go, records.go).
 const (
-	txtFlagSyncServer = "server URL (remembered)"
-	txtFlagSyncKey    = "sync key from the server's Settings page (remembered)"
+	txtFlagSyncServer = "your helios site URL (remembered)"
+	txtFlagSyncKey    = "sync key from your site's Settings page (remembered)"
 	txtFlagQuiet      = "errors only (used by hooks)"
 	txtFlagBackground = "skip if a background sync is running; sync again if a turn ended meanwhile (used by hooks)"
 	txtFlagDryRun     = "print records as JSON lines; send nothing"
 
 	txtBadServer     = "-server %q: use a URL such as https://helios.example.org"
-	txtNoServer      = "no server set; run `helios login -server https://your-site`"
+	txtNoServer      = "no site set; run `helios login -server https://your-site`"
 	txtSyncBusy      = "another sync is running"
 	txtDryRunSummary = "Would send %s. Dry run: nothing sent.\n"
 	txtSyncSent      = "Sent %s from this computer (%s); %d new.\n"
-	txtSyncFuture    = "The site refused %s dated over 5 minutes ahead of its clock.\n"
+	txtSyncFuture    = "The site rejected %s dated more than 5 minutes ahead of its clock.\n"
 	txtSeeDashboard  = "Dashboard: %s/dashboard\n"
 
 	// What a clock that is off does to the person's time.
 	txtClockAhead     = "ahead of"
 	txtClockBehind    = "behind"
-	txtClockSmallSkew = "Your clock is %s %s the site's. The site corrects for this, but takes a day to follow a clock change, and records sent meanwhile may not count. Set your clock to update automatically."
-	txtClockFarAhead  = "Your clock is %s ahead of the site's. The site corrects at most 5 minutes and refuses records dated further ahead, so that time doesn't count. Set your clock to update automatically."
-	txtClockFarBehind = "Your clock is %s behind the site's. The site corrects at most 5 minutes; past that, records look late and may earn no time. Set your clock to update automatically."
+	txtClockSmallSkew = "Your clock is %s %s the site's. The site adjusts for this, but after a clock change, time sent in the next day may not count. Set your clock to update automatically."
+	txtClockFarAhead  = "Your clock is %s ahead of the site's. The site rejects time from clocks more than 5 minutes ahead. Set your clock to update automatically."
+	txtClockFarBehind = "Your clock is %s behind the site's. From a clock more than 5 minutes behind, some time may not count. Set your clock to update automatically."
 )
 
 // helios relay (relay.go, cloud.go).
@@ -360,18 +359,18 @@ const (
 	txtFlagRelayVerbose = "say what was sent, or why not"
 	txtRelayNoKey       = "no sync key; set $HELIOS_KEY"
 	txtRelaySent        = "Sent.\n"
-	txtRelayFuture      = "The site refused %s dated over 5 minutes ahead of its clock. Run `helios sync` to compare clocks.\n"
+	txtRelayFuture      = "The site rejected %s dated more than 5 minutes ahead of its clock. Run `helios sync` to compare clocks.\n"
 	txtRelayCounted     = "Cloud threads counted and synced.\n"
-	txtNoCloudKey       = "server sent no key for signing cloud threads"
+	txtNoCloudKey       = "site sent no key for signing cloud threads"
 )
 
 // helios doctor and helios status (doctor.go).
 const (
-	txtStatusNeedsFix = "\nSomething's off. `helios doctor` has the details.\n"
+	txtStatusNeedsFix = "\nSomething needs fixing. Run `helios doctor` for details.\n"
 	txtDoctorMarkOK   = "ok"
 	txtDoctorMarkNote = "note"
 	txtDoctorMarkFix  = "FIX"
-	txtDoctorNothing  = "All clear. Nothing to fix.\n"
+	txtDoctorNothing  = "No problems found.\n"
 	txtDoctorToFix    = "%s to fix.\n"
 	txtAnd            = " and "
 	txtIsNot          = "is not"
@@ -397,16 +396,16 @@ const (
 
 	// What each check found, and what to do about it.
 	txtHeliosNoPath      = "%s (%v)"
-	txtHeliosFixPath     = "Install with the installer, so hooks have a fixed path."
+	txtHeliosFixPath     = "Reinstall with the installer so hooks have a fixed path."
 	txtHeliosAt          = "%s at %s"
 	txtUpdateOut         = "%s is out"
 	txtUpdateFix         = "Run `helios update`."
 	txtUpdateFixAuto     = "Auto-update installs it on the next background sync, or run `helios update`."
 	txtUpdateLatestAuto  = "latest; auto-update on"
 	txtUpdateLatest      = "latest"
-	txtCloudOn           = "on (%s set): hooks send events straight to the site, as the computer \"cloud\""
+	txtCloudOn           = "on (%s set): hooks send time straight to the site as the computer \"cloud\""
 	txtCloudOff          = "off: %s is set, but %s %s"
-	txtCloudOffFix       = "Add %s as a secret of this environment to send time without a sign-in. Otherwise this machine counts as its own computer."
+	txtCloudOffFix       = "Add %s as a secret of this environment to send time without signing in. Otherwise this environment counts as a separate computer."
 	txtSiteNoKey         = "%s is set, but no sync key"
 	txtSiteNoKeyCloud    = "Add HELIOS_KEY, a sync key from the site's Settings page, as a secret of this environment."
 	txtSiteFixLogin      = "Run `helios login -server %s`."
@@ -427,14 +426,14 @@ const (
 	txtLastSyncNever     = "never"
 	txtLastSyncFix       = "Run `helios sync`."
 	txtLastErrorFailed   = "%s failed %s: %s"
-	txtLastErrorFix      = "Run `%s` to check if it still fails."
-	txtCodexUntrusted    = "installed, but not run by Codex in two weeks of sessions"
+	txtLastErrorFix      = "Run `%s` to see if it still fails."
+	txtCodexUntrusted    = "installed, but Codex has not run them in two weeks"
 	txtCodexUntrustedFix = "In Codex, run /hooks and trust helios's hooks. Until then, prompts count late."
 	txtPluginOld         = "from an older helios"
 	txtHookFixSetup      = "Run `helios setup %s`."
 	txtHookMissing       = "not installed; prompts count late or not at all"
-	txtHookGone          = "run %s, which is no longer there; nothing is recorded"
-	txtHookOther         = "run another helios, at %s"
+	txtHookGone          = "point to %s, which is no longer there; nothing is recorded"
+	txtHookOther         = "point to another helios, at %s"
 	txtHookOtherFix      = "Run `helios setup %s` with the helios you use."
 	txtHookInstalled     = "installed"
 )
@@ -447,21 +446,21 @@ const (
 		"       Name a version, such as v0.5.0, to install that one, even if older.\n" +
 		"\n"
 	txtFlagCheck = "only check for a newer version"
-	txtFlagAuto  = "on: install new releases automatically, daily; off: only announce them"
+	txtFlagAuto  = "on: install new releases daily; off: only tell you about them"
 
-	txtAutoOn          = "Auto-update on: new releases install daily, after a checksum and run check. The previous binary is kept beside it, ending in .old. Turn off with `helios update -auto off`.\n"
-	txtAutoOff         = "Auto-update off. Manual mode: run `helios update` when a release lands.\n"
+	txtAutoOn          = "Auto-update on. helios checks daily and installs new releases once they pass a checksum and test run. The old binary is kept next to it, ending in .old. Turn off with `helios update -auto off`.\n"
+	txtAutoOff         = "Auto-update off. Run `helios update` to install new releases.\n"
 	txtAutoBad         = "-auto takes on or off, not %q"
 	txtUpdateNoPath    = "%v, then `helios update` keeps it current"
-	txtUpdateSetupErr  = "Updated, but setup tripped at the end. Run `helios setup` to finish.\n"
-	txtUpdateIsLatest  = "helios %s is the latest. Nothing to do."
-	txtUpdateIsOut     = "helios %s is out (you have %s). Grab it with `helios update`."
+	txtUpdateSetupErr  = "Updated, but setup failed. Run `helios setup` to finish.\n"
+	txtUpdateIsLatest  = "helios %s is the latest version."
+	txtUpdateIsOut     = "helios %s is out (you have %s). Run `helios update` to install it."
 	txtUpdateBadPick   = "%q is not a version; use one such as v0.5.0"
-	txtUpdateHavePick  = "helios %s is already installed. Nothing to do."
-	txtUpdateNoRelease = "no helios release %s. See %s"
-	txtUpdateNoReplace = "could not replace %s: %w. If helios was installed with admin rights, update it the same way"
+	txtUpdateHavePick  = "helios %s is already installed."
+	txtUpdateNoRelease = "no helios release %s; see %s"
+	txtUpdateNoReplace = "could not replace %s: %w. If you installed helios with admin rights, update it the same way"
 	txtUpdateInstalled = "Installed helios %s, replacing %s (%s)."
-	txtUpdateUpdated   = "Updated helios from %s to %s (%s). Fresh off the build."
+	txtUpdateUpdated   = "Updated helios from %s to %s (%s)."
 	txtNoSuchRelease   = "no such release"
 	txtLatestFailed    = "could not look up the latest version: %w"
 	txtLatestAnswered  = "could not look up the latest version: %s answered %s"
@@ -469,15 +468,15 @@ const (
 	txtSumsFailed      = "could not download %s/checksums.txt: server answered %d"
 	txtNoAsset         = "this release has no helios for %s/%s"
 	txtAssetFailed     = "could not download %s/%s: server answered %d"
-	txtChecksumBad     = "the download got scrambled (checksum mismatch). Nothing changed; run it again"
+	txtChecksumBad     = "the download was corrupted (checksum mismatch). Nothing changed; try again"
 	txtDownloadFailed  = "could not download %s: %w"
 	txtDownloadTooBig  = "could not download %s: larger than expected"
 	txtBarDownloading  = "Downloading"
 	txtAutoUpdateErr   = "could not auto-update to %s: %w"
 	txtTryTimedOut     = "timed out after 30 seconds"
 	txtTryFailed       = "the downloaded helios did not run as %s (%v, said %q); nothing changed"
-	txtSelfUpdated     = "helios updated itself from %s to %s. Run `helios setup` to update hooks and plugins. The previous binary is kept beside it, ending in .old."
-	txtUpdateNotice    = "Psst: helios %s is out (this is %s). Run `helios update`."
+	txtSelfUpdated     = "helios updated itself from %s to %s. Run `helios setup` to update hooks and plugins. The old binary is kept next to it, ending in .old."
+	txtUpdateNotice    = "helios %s is out (you have %s). Run `helios update`."
 )
 
 // helios uninstall (uninstall.go).
@@ -504,11 +503,11 @@ const (
 	txtDataKept          = "\n  Kept %s\n"
 	txtDataDeleteFailed  = "\n  Could not delete %s: %v\n"
 	txtDataDeleted       = "\n  Deleted %s\n"
-	txtUninstallNoBinary = "Done, almost: delete the helios binary yourself (%v).\n"
-	txtUninstallDone     = "Done. helios is uninstalled. Reinstall any time.\n"
-	txtUninstallWindows  = "Done, almost: delete %s after this window closes; Windows can't delete a running program.\n"
-	txtUninstallOutro    = "Your site account keeps its data; remove this computer under Settings, Computers.\n" +
-		"Claude Code's history setting and helios's backups (*.helios-backup) are left in place.\n"
+	txtUninstallNoBinary = "Almost done: delete the helios binary yourself (%v).\n"
+	txtUninstallDone     = "Done. helios is uninstalled.\n"
+	txtUninstallWindows  = "Almost done: delete %s after this window closes. Windows can't delete a running program.\n"
+	txtUninstallOutro    = "Your data stays on your site. To remove this computer, go to Settings, Computers.\n" +
+		"Claude Code's history setting and helios's backups (*.helios-backup) stay in place.\n"
 	txtWinPathFailed  = "\n  Could not edit your Path (%v). Remove %s in Settings > Edit environment variables for your account.\n"
 	txtWinPathRemoved = "\n  Removed %s from your Path\n"
 )

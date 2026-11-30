@@ -73,9 +73,9 @@
 			<!-- Amp's cloud threads need no computer: their own three steps, opened by settings.html#amp-cloud. -->
 			<div id="cloud-setup"></div>
 			<h3 data-i18n="settings.sync.h3">Sync keys</h3>
-			<p class="muted" data-i18n="settings.sync.lead">A sync key lets one computer or cloud session send your hours here. It can't read your stats. Each <code>helios login</code> adds one, listed by computer ID. Revoking one stops only that computer. To read stats from a script, make a read key under <a href="#api">API</a>.</p>
+			<p class="muted" data-i18n="settings.sync.lead">A sync key lets a computer or cloud session send hours to your account. It can't read your stats. Each <code>helios login</code> adds a key, named by computer ID. Revoking a key stops only that computer. To read stats from a script, make a read key under <a href="#api">API</a>.</p>
 			<form class="key-form" id="sync-key-form">
-				<label class="field"><span data-i18n="settings.keyUse">Give it a name!</span><input name="name" maxlength="60" autocomplete="off" placeholder="the greatest pc there ever is" data-i18n-attr="placeholder:settings.sync.placeholder" required></label>
+				<label class="field"><span data-i18n="settings.keyUse">Key name</span><input name="name" maxlength="60" autocomplete="off" placeholder="work laptop" data-i18n-attr="placeholder:settings.sync.placeholder" required></label>
 				<button class="btn small primary" data-i18n="settings.sync.make">New sync key</button>
 			</form>
 			<p class="msg" id="sync-key-msg" role="status" hidden></p>
@@ -94,12 +94,12 @@
 			<p class="msg" id="profile-msg" role="status" hidden></p>
 			<div id="badge" hidden>
 				<h3 data-i18n="settings.profile.badge.h3">Badge</h3>
-				<p class="muted" data-i18n="settings.profile.badge.p">A README badge of your hours, linked to your profile. For one project, add <code>?project=</code> and a public repository, such as <code>github.com/you/site</code>.</p>
+				<p class="muted" data-i18n="settings.profile.badge.p">A README badge that shows your hours and links to your profile. For a single project, add <code>?project=</code> with a public repository, such as <code>github.com/you/site</code>.</p>
 				<p><img id="badge-img" alt="Badge" height="20" data-i18n-attr="alt:settings.profile.badge.alt"></p>
 				<div class="cmdbox"><div class="cmd plain"><code id="badge-md"></code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
 			</div>
 			<h3 data-i18n="settings.profile.projects.h3">Projects</h3>
-			<p class="muted" data-i18n="settings.profile.projects.p">Set each project's visibility and GitHub repositories on its page, under <a href="projects.html">Projects</a>.</p>
+			<p class="muted" data-i18n="settings.profile.projects.p">To make a project public or link its GitHub repositories, open it under <a href="projects.html">Projects</a>.</p>
 		</section>
 
 		<section class="pane" id="computers" hidden>
@@ -128,7 +128,7 @@
 					<p class="msg" id="upload-msg" role="status" hidden></p>
 				</div></li>
 			</ol>
-			<p class="muted fine" data-i18n="settings.upload.fine">Holds times and counts, never prompt text. Edited files are refused.</p>
+			<p class="muted fine" data-i18n="settings.upload.fine">The file holds times and counts, never prompt text. Edited files are rejected.</p>
 			<h3 data-i18n="settings.export.h3">Export</h3>
 			<p class="muted" data-i18n="settings.export.p">One JSON file: your name, Slack ID, handle, and each computer's latest stats. No sync keys.</p>
 			<a class="btn small" href="/api/export" download data-i18n="settings.export.go">Download</a>
@@ -138,7 +138,7 @@
 			<h2 data-i18n="settings.api.h2">API</h2>
 			<p class="muted" data-i18n="settings.api.lead">A read key lets a script or site read your stats: name, Slack ID, projects, repositories, and hours per day. It can't change anything, shows no folders, and stops working while you're banned.</p>
 			<form class="key-form" id="api-form">
-				<label class="field"><span data-i18n="settings.keyUse">Give it a name!</span><input name="name" maxlength="60" autocomplete="off" placeholder="portfolio site, v37" data-i18n-attr="placeholder:settings.api.placeholder" required></label>
+				<label class="field"><span data-i18n="settings.keyUse">Key name</span><input name="name" maxlength="60" autocomplete="off" placeholder="portfolio site" data-i18n-attr="placeholder:settings.api.placeholder" required></label>
 				<button class="btn small primary" data-i18n="settings.api.make">New read key</button>
 			</form>
 			<p class="msg" id="api-msg" role="status" hidden></p>
@@ -158,7 +158,7 @@
 
 		<section class="pane" id="account" hidden>
 			<h2 data-i18n="settings.account.h2">Account</h2>
-			<p class="muted" data-i18n="settings.account.lead">Your name and Slack ID come from Hack Club Auth, and update at each sign-in.</p>
+			<p class="muted" data-i18n="settings.account.lead">Your name and Slack ID come from Hack Club Auth and update each time you sign in.</p>
 			<dl class="facts">
 				<div><dt data-i18n="settings.account.name">Name</dt><dd id="me-name"><span class="skeleton"></span></dd></div>
 				<div><dt data-i18n="settings.account.slack">Slack ID</dt><dd id="me-slack"><span class="skeleton"></span></dd></div>
@@ -167,7 +167,7 @@
 			</dl>
 			<form method="post" action="/logout"><button class="btn small" data-i18n="nav.signOut">Sign out</button></form>
 			<h3 data-i18n="settings.delete.h3">Delete account</h3>
-			<p class="muted" data-i18n="settings.delete.p">Removes your computers and stats from this site and signs you out. Your own computers aren't touched. Reviewers keep your Slack ID and a record of reported times and totals, without project names. Signing in again starts an empty account.</p>
+			<p class="muted" data-i18n="settings.delete.p">Deletes your computers and stats from this site and signs you out. Nothing on your computers changes. Reviewers keep your Slack ID and a record of your reported times and totals, without project names. If you sign in again, you start with an empty account.</p>
 			<label class="field"><span data-i18n="settings.delete.confirmLabel">Type <b>delete</b> to confirm</span>
 				<input id="delete-confirm" type="text" autocomplete="off" spellcheck="false">
 			</label>
@@ -178,13 +178,13 @@
 </main>
 <dialog class="modal" id="sync-dialog" aria-labelledby="sync-dialog-title">
 	<h2 id="sync-dialog-title" data-i18n="settings.dlg.syncKey">Your new sync key</h2>
-	<p data-i18n="settings.dlg.syncKeyP">Copy it now: this is its only appearance. On its computer, run:</p>
+	<p data-i18n="settings.dlg.syncKeyP">Copy it now. You won't see it again. On that computer, run:</p>
 	<div class="box"><div class="cmd"><code id="sync-key-connect"></code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
 	<form method="dialog" class="actions"><button class="btn primary small" data-i18n="common.done">Done</button></form>
 </dialog>
 <dialog class="modal" id="api-dialog" aria-labelledby="api-dialog-title">
 	<h2 id="api-dialog-title" data-i18n="settings.dlg.readKey">Your new read key</h2>
-	<p data-i18n="settings.dlg.readKeyP">Copy it now and keep it somewhere safe: this is its only appearance. Lost it? Revoke it and make another.</p>
+	<p data-i18n="settings.dlg.readKeyP">Copy it now and keep it safe. You won't see it again. If you lose it, revoke it and make a new one.</p>
 	<div class="box"><div class="cmd plain"><code id="api-key-value"></code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
 	<form method="dialog" class="actions"><button class="btn primary small" data-i18n="common.done">Done</button></form>
 </dialog>

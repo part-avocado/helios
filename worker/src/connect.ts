@@ -35,7 +35,7 @@ export async function startLogin(request: Request, env: Env, url: URL): Promise<
 		throw new Refusal(400, 'Send {"computer": "td-..."} as JSON.')
 	}
 	const computer = typeof body.computer === 'string' && /^td-[0-9a-f]{12}$/.test(body.computer) ? body.computer : ''
-	if (!computer) throw new Refusal(400, 'Name the computer by its td- ID.')
+	if (!computer) throw new Refusal(400, 'Send the computer’s td- ID.')
 	const code = 'tdl_' + randomToken(24)
 	const pick = crypto.getRandomValues(new Uint8Array(8))
 	const short = Array.from(pick, (b) => LETTERS[b % LETTERS.length]).join('')
@@ -59,7 +59,7 @@ export async function startLogin(request: Request, env: Env, url: URL): Promise<
 
 /** pollLogin answers GET /api/v1/login/{code}: pending, denied, or the key, once. */
 export async function pollLogin(env: Env, code: string): Promise<Response> {
-	const gone = new Refusal(410, 'That login has expired or was used already. Run `helios login` again.')
+	const gone = new Refusal(410, 'This login expired or was already used. Run `helios login` again.')
 	if (!/^tdl_[A-Za-z0-9_-]+$/.test(code)) throw gone
 	const hash = await keyHash(code)
 	const row = await env.DB.prepare('SELECT user_id, computer_id, expires_at, allowed_at, denied_at, collected_at FROM cli_logins WHERE hash = ?')
@@ -73,7 +73,7 @@ export async function pollLogin(env: Env, code: string): Promise<Response> {
 	if (!taken.meta.changes) throw gone
 	const user = await userByID(env, row.user_id)
 	if (!user) throw gone
-	if (user.ban) throw new Refusal(403, 'This account is banned, so no computer can be connected to it.')
+	if (user.ban) throw new Refusal(403, 'This account is banned, so you can’t connect computers to it.')
 	// A computer that logs in again gets a new key, and its old one stops.
 	// If none can be made, such as past the limit, the login waits to be polled again.
 	try {
@@ -103,19 +103,19 @@ export async function connect(request: Request, env: Env): Promise<Response> {
 	if (!row || Date.now() > row.expires_at || row.allowed_at != null || row.denied_at != null) {
 		// Ten wrong codes a minute (LOGINS), so no one guesses another person's code.
 		if (!(await env.LOGINS.limit({ key: `user:${user.id}` })).success) return codePage(429, 'Too many wrong codes. Try again in a minute.')
-		return codePage(400, 'That code isn’t one we’re waiting for. Check your terminal, or run `helios login` again. Codes last 10 minutes.')
+		return codePage(400, 'That code is wrong or expired. Check your terminal, or run `helios login` again. Codes last 10 minutes.')
 	}
 	const decision = form.get('decision')
 	if (decision === 'deny') {
 		await env.DB.prepare('UPDATE cli_logins SET denied_at = ? WHERE hash = ? AND allowed_at IS NULL').bind(Date.now(), row.hash).run()
-		return page(200, 'Not connected', '<p class="muted">The computer was not connected.</p>')
+		return page(200, 'Not connected', '<p class="muted">You cancelled. The computer isn’t connected.</p>')
 	}
 	if (decision !== 'allow') return allowPage(short, row.computer_id, row.created_at, row.place, user.name || user.slack_id)
 	const allowed = await env.DB.prepare('UPDATE cli_logins SET user_id = ?, allowed_at = ? WHERE hash = ? AND allowed_at IS NULL AND denied_at IS NULL')
 		.bind(user.id, Date.now(), row.hash)
 		.run()
 	if (!allowed.meta.changes) return codePage(400, 'That code was already used. Run `helios login` again.')
-	return page(200, 'Computer connected!', `<p class="muted">Computer <b class="site">${esc(row.computer_id)}</b> is connected. Your terminal takes it from here.</p>
+	return page(200, 'Computer connected!', `<p class="muted">Computer <b class="site">${esc(row.computer_id)}</b> is connected. You can go back to your terminal.</p>
 		<a class="btn primary" href="/dashboard.html">Open dashboard</a>`)
 }
 
@@ -127,7 +127,7 @@ function codePage(status: number, error: string): Response {
 			<input name="user_code" aria-label="Terminal code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="12" required autofocus>
 			<button class="btn primary">Continue</button>
 		</form>
-		<p class="fine muted">Only enter a code from your own terminal. Someone else’s code gives them your account.</p>`)
+		<p class="fine muted">Only enter a code from your own terminal. Entering someone else’s code gives them access to your account.</p>`)
 }
 
 function allowPage(short: string, computer: string, asked: number, place: string | null, who: string): Response {

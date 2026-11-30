@@ -4,24 +4,21 @@ Chat logs and prompt text never leave your computer.
 
 ## Read
 
-Timestamps, token counts, line counts, and working folders, from your logs.
+helios reads timestamps, token counts, line counts, and working folders from your logs.
 
-Prompt text is only scored in memory, to count recognized words. It is never stored, printed, or uploaded.
+Prompt text is only read in memory, to count recognized words. It is never stored, printed, or uploaded.
 
 ## Sent
 
-- **Amp's cloud.** The plugin sends your website each prompt's time, thread, folder, repository, and word counts. Never its text.
-- **Every other harness.** Its hooks send the same kind of record.
+Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, and word counts. Never its text.
 
 ## Kept
 
-- **Records.** Kept in R2 for good.
-- **Reports.** Each report your computers send, with those counts and times, kept for reviewers. Deleting your account deletes them.
-- **Public profile.** Shows your hours, days, and named projects to anyone, unless you make it private.
+- **Records** are kept in R2 for good.
+- **Reports** your computers send, with those counts and times, are kept for reviewers. Deleting your account deletes them.
+- **Your public profile** shows your hours, days, and named projects to anyone, unless you make it private.
 
-## Check
+## Check what's sent
 
-To see exactly what leaves your computer:
-
-- `helios sync -dry-run` prints the records the next sync would send, and sends nothing.
-- Pipe a hook payload into `helios hook -check <tool>`.
+- `helios sync -dry-run` prints the records the next sync would send, without sending.
+- `helios hook -check <tool>` prints what a hook payload on stdin would record.

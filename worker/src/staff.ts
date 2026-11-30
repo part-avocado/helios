@@ -27,7 +27,7 @@ const nameOf = (column: string) => `(SELECT name FROM users u WHERE u.slack_id =
 export function slackID(text: unknown): string {
 	const id = String(text ?? '').trim().replace(/^<@|>$/g, '').toUpperCase()
 	if (!/^[UW][A-Z0-9]{2,20}$/.test(id)) {
-		throw new Refusal(400, 'That is not a Slack ID. One looks like U012ABCDEF: in Slack, open the profile, choose ⋮, then Copy member ID.')
+		throw new Refusal(400, 'That isn’t a Slack ID. Slack IDs look like U012ABCDEF. To get one, open the Slack profile, choose ⋮, then Copy member ID.')
 	}
 	return id
 }
@@ -108,7 +108,7 @@ export async function addReviewer(env: Env, actor: User, body: { slack_id?: unkn
 	if (level !== 1 && level !== 2) throw new Refusal(400, 'Choose reviewer or neoadmin.')
 	if (level <= mine) throw new Refusal(403, 'Only a superadmin can add a neoadmin.')
 	const has = await rankOf(env, slack)
-	if (has === 0) throw new Refusal(409, `${slack} is a superadmin, set in the ADMINS variable.`)
+	if (has === 0) throw new Refusal(409, `${slack} is a superadmin. Superadmins are set in the ADMINS variable.`)
 	if (has <= mine) throw new Refusal(403, `${slack} is a ${RANK_NAMES[has]}, and only a superadmin can change that.`)
 	const note = String(body.note ?? '').trim().slice(0, 200)
 	await env.DB.batch([
@@ -128,7 +128,7 @@ export async function removeReviewer(env: Env, actor: User, id: string): Promise
 	const slack = slackID(id)
 	const has = await rankOf(env, slack)
 	if (has === MEMBER) throw new Refusal(404, `${slack} is not a reviewer.`)
-	if (has === 0) throw new Refusal(403, `${slack} is a superadmin. Take them out of the ADMINS variable instead.`)
+	if (has === 0) throw new Refusal(403, `${slack} is a superadmin. Remove them from the ADMINS variable instead.`)
 	if (has <= mine) throw new Refusal(403, `${slack} is a neoadmin, and only a superadmin can remove one.`)
 	await env.DB.batch([
 		env.DB.prepare('DELETE FROM reviewers WHERE slack_id = ?').bind(slack),
@@ -161,7 +161,7 @@ const inForce = (b: BanRow) => b.lifted_at == null
  * reason is for reviewers only, so it is left out.
  */
 export function banMessage(): string {
-	return 'This account is banned until a reviewer lifts the ban. Nothing new is taken from it: no syncs, uploads, or cloud events.'
+	return 'This account is banned until a reviewer lifts the ban. Until then, syncs, uploads, and cloud events are refused.'
 }
 
 /** bans lists bans, newest first, each marked with whether it is in force: everyone's, or one person's. */
@@ -180,15 +180,15 @@ export async function bans(env: Env, slack = '') {
 export async function issueBan(env: Env, actor: User, body: { slack_id?: unknown; reason?: unknown; days?: unknown }) {
 	const mine = need(actor, 1)
 	// A script that still asks for a length must not believe it issued a short ban.
-	if ('days' in body) throw new Refusal(400, 'Bans have no length: each lasts until someone lifts it. Leave days out.')
+	if ('days' in body) throw new Refusal(400, 'Bans don’t expire. Each one lasts until someone lifts it. Remove days from the request.')
 	const slack = slackID(body.slack_id)
 	const reason = String(body.reason ?? '').trim().slice(0, 500)
 	if (!reason) throw new Refusal(400, 'Give a reason. Only reviewers see it, never the person.')
 	const now = Date.now()
 	const has = await rankOf(env, slack)
-	if (has <= mine) throw new Refusal(403, `${slack} is a ${RANK_NAMES[has]}. You can ban only people below your own level.`)
+	if (has <= mine) throw new Refusal(403, `${slack} is a ${RANK_NAMES[has]}. You can only ban people below your level.`)
 	const current = (await bans(env, slack)).find((b) => b.active)
-	if (current && current.by_level < mine) throw new Refusal(403, 'A superadmin issued the ban they have now, so only a superadmin can change it.')
+	if (current && current.by_level < mine) throw new Refusal(403, 'A superadmin banned them, so only a superadmin can change the ban.')
 	const [, added] = await env.DB.batch([
 		env.DB.prepare('UPDATE bans SET lifted_at = ?1, lifted_by = ?2 WHERE slack_id = ?3 AND lifted_at IS NULL').bind(now, actor.slack_id, slack),
 		env.DB.prepare('INSERT INTO bans (slack_id, reason, by_slack_id, by_level, at) VALUES (?, ?, ?, ?, ?) RETURNING id').bind(slack, reason, actor.slack_id, mine, now),
@@ -205,7 +205,7 @@ export async function liftBan(env: Env, actor: User, id: string): Promise<void> 
 	const mine = need(actor, 1)
 	const now = Date.now()
 	const ban = /^\d{1,15}$/.test(id) ? await env.DB.prepare('SELECT * FROM bans WHERE id = ?').bind(Number(id)).first<BanRow>() : null
-	if (!ban || !inForce(ban)) throw new Refusal(404, 'No such ban, or it is already over.')
+	if (!ban || !inForce(ban)) throw new Refusal(404, 'No such ban, or it was already lifted.')
 	if (ban.by_level < mine) throw new Refusal(403, 'A superadmin issued this ban, so only a superadmin can lift it.')
 	await env.DB.batch([
 		env.DB.prepare('UPDATE bans SET lifted_at = ?, lifted_by = ? WHERE id = ?').bind(now, actor.slack_id, ban.id),
@@ -224,9 +224,9 @@ export async function keys(env: Env, actor: User) {
 export async function createKey(env: Env, actor: User, body: { name?: unknown }) {
 	need(actor, 2)
 	const name = String(body.name ?? '').trim().slice(0, 60)
-	if (!name) throw new Refusal(400, 'Give it a name!')
+	if (!name) throw new Refusal(400, 'Give it a name.')
 	const have = await env.DB.prepare('SELECT COUNT(*) AS n FROM review_keys WHERE slack_id = ?').bind(actor.slack_id).first<{ n: number }>()
-	if ((have?.n ?? 0) >= MAX_KEYS) throw new Refusal(409, `You have ${MAX_KEYS} keys, the max. Revoke one first.`)
+	if ((have?.n ?? 0) >= MAX_KEYS) throw new Refusal(409, `You’ve reached the limit of ${MAX_KEYS} keys. Revoke one first.`)
 	const key = 'tdr_' + randomToken(24)
 	const hint = key.slice(0, 9)
 	const row = await env.DB.prepare('INSERT INTO review_keys (slack_id, name, hash, hint, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id')

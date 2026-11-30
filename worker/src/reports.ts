@@ -96,7 +96,7 @@ async function store(env: Env, user: User, body: string, entry: Entry): Promise<
 	} catch {
 		throw refuse('it is not a signed helios report. Make one with: helios export -o stats.json')
 	}
-	if (p.kind) throw refuse('it is a project submission from an old helios, and this site no longer takes submissions')
+	if (p.kind) throw refuse('it’s a project submission from an old helios. This site no longer accepts submissions.')
 	const publicKey = fromBase64Url(p.account ?? '')
 	const signature = fromBase64Url(signed.key)
 	const bytes = new TextEncoder().encode(signed.payload)
@@ -119,7 +119,7 @@ async function store(env: Env, user: User, body: string, entry: Entry): Promise<
 	const today = await env.DB.prepare(`SELECT COALESCE(SUM(json_extract(detail, '$.bytes')), 0) AS n FROM account_log WHERE user_id = ? AND at > ? AND event IN ('sync', 'upload')`)
 		.bind(user.id, now - 86400_000)
 		.first<{ n: number }>()
-	if ((today?.n ?? 0) + bytes.length > cap) throw new Refusal(429, 'Report refused: this account has sent more reports today than the site keeps in a day. Try again tomorrow.', { 'Retry-After': '3600' })
+	if ((today?.n ?? 0) + bytes.length > cap) throw new Refusal(429, 'Report refused: this account hit today’s report limit. Try again tomorrow.', { 'Retry-After': '3600' })
 	Object.assign(entry, { computer_id: id, generated_at: Number.isFinite(generated) ? generated : null, teardrop_version: version, since, engaged_seconds: engaged, detail: JSON.stringify(held) })
 	// Refused or not, it is kept as it arrived. A failure further down leaves
 	// a file that no log row names, which costs a little space and nothing else.
@@ -132,10 +132,10 @@ async function store(env: Env, user: User, body: string, entry: Entry): Promise<
 	if (expires - generated > KEY_LIFETIME) throw new FlaggedRefusal(400, 'Report refused: its key is valid for longer than helios allows.')
 	const blocks = (Array.isArray(p.report?.blocks) ? p.report.blocks : []) as { end?: string }[]
 	if (blocks.some((b) => !(Date.parse(b?.end ?? '') <= generated + CLOCK_SKEW))) {
-		throw refuse('it has activity after the time it was made.')
+		throw refuse('it has activity dated after it was made.')
 	}
 
-	const taken = new FlaggedRefusal(409, 'This computer already syncs to another account. Remove it there, under Settings, then Computers, and sync again.')
+	const taken = new FlaggedRefusal(409, 'This computer already syncs to another account. Remove it from that account under Settings, then Computers, then sync again.')
 	const stale = new Refusal(409, 'The server already has a newer report from this computer.')
 	let existing = await env.DB.prepare('SELECT user_id, public_key, generated_at, engaged_seconds, teardrop_version, since, days, projects, report_key FROM computers WHERE id = ?')
 		.bind(id)
@@ -146,7 +146,7 @@ async function store(env: Env, user: User, body: string, entry: Entry): Promise<
 	// the same time again, so it is not taken.
 	const sends = await env.DB.prepare('SELECT 1 AS yes FROM prompt_days WHERE user_id = ?1 AND computer_id IN (?2, ?3) LIMIT 1').bind(user.id, id, await computerAlias(user.id, id)).first()
 	if (sends || (existing?.user_id === user.id && existing.since === RECORDS)) {
-		throw new Refusal(409, 'Report refused: this computer sends its time to the site as it happens, so its reports are no longer taken. Its time is on your dashboard already.')
+		throw new Refusal(409, 'Report refused: this computer already sends its time live, so its reports aren’t needed. Its time is already on your dashboard.')
 	}
 	// Another account's row made from records alone only named this ID. The
 	// report is signed with the ID's key, so the computer is this account's.

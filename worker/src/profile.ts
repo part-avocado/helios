@@ -104,7 +104,7 @@ export async function profileBadge(env: Env, handle: string, project: string | n
 		const [projects, choices] = await Promise.all([personProjects(env, user.id), projectChoices(env, user.id)])
 		const asked = githubRepo(project)?.toLowerCase()
 		const p = projects.find((x) => isShown(x.key, choices) && (repo(x.key) === project || x.name === project || reposOf(x.key, choices).some((r) => r.toLowerCase() === asked)))
-		if (!p) throw new Refusal(404, 'That profile names no such project.')
+		if (!p) throw new Refusal(404, 'That profile has no such project.')
 		label = `helios: ${p.name}`
 		seconds = p.engaged_seconds
 	} else {
@@ -141,13 +141,13 @@ export async function ownProjects(env: Env, user: User) {
  */
 export async function updateProject(env: Env, user: User, body: Record<string, unknown>): Promise<void> {
 	const key = body.key
-	if (typeof key !== 'string') throw new Refusal(400, 'Say which project with its key.')
+	if (typeof key !== 'string') throw new Refusal(400, 'Send the project’s key.')
 	if (!(await personProjects(env, user.id)).some((p) => p.key === key)) throw new Refusal(404, 'No such project.')
 	const choices = await projectChoices(env, user.id)
 	let shown = isShown(key, choices)
 	let repos: string[] | null = choices.get(key)?.repos ?? null
 	if (body.public !== undefined) {
-		if (typeof body.public !== 'boolean') throw new Refusal(400, 'Say whether the project is public with true or false.')
+		if (typeof body.public !== 'boolean') throw new Refusal(400, 'Set public to true or false.')
 		shown = body.public
 	}
 	if (body.repos !== undefined) {
@@ -161,7 +161,7 @@ export async function updateProject(env: Env, user: User, body: Record<string, u
 			seen.add(one.toLowerCase())
 			repos.push(one)
 		}
-		if (repos.length > MAX_REPOS) throw new Refusal(400, `A project links up to ${MAX_REPOS} repositories.`)
+		if (repos.length > MAX_REPOS) throw new Refusal(400, `A project can link at most ${MAX_REPOS} repositories.`)
 	}
 	await env.DB.prepare(
 		'INSERT INTO project_settings (user_id, project_key, shown, repos) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (user_id, project_key) DO UPDATE SET shown = ?3, repos = ?4',
@@ -178,13 +178,13 @@ export async function updateProfile(env: Env, user: User, body: Record<string, u
 	const changes: D1PreparedStatement[] = []
 	if (body.handle !== undefined) {
 		const handle = String(body.handle).trim().toLowerCase()
-		if (!HANDLE.test(handle)) throw new Refusal(400, 'A handle is 3 to 30 letters, digits, and hyphens, and starts and ends with a letter or digit.')
+		if (!HANDLE.test(handle)) throw new Refusal(400, 'Handles must be 3 to 30 letters, digits, or hyphens, and start and end with a letter or digit.')
 		const taken = await env.DB.prepare('SELECT 1 FROM users WHERE handle = ? AND id != ?').bind(handle, user.id).first()
 		if (taken) throw new Refusal(409, 'That handle is taken. Try another.')
 		changes.push(env.DB.prepare('UPDATE users SET handle = ? WHERE id = ?').bind(handle, user.id))
 	}
 	if (body.public !== undefined) {
-		if (typeof body.public !== 'boolean') throw new Refusal(400, 'Say whether the profile is public with true or false.')
+		if (typeof body.public !== 'boolean') throw new Refusal(400, 'Set public to true or false.')
 		changes.push(env.DB.prepare('UPDATE users SET profile_public = ? WHERE id = ?').bind(Number(body.public), user.id))
 	}
 	const hidden = body.public === false

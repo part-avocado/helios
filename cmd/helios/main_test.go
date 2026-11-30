@@ -74,9 +74,9 @@ func TestReportSaysWhyPromptsWereSkipped(t *testing.T) {
 	printReport(&out, rep, 2)
 	for _, want := range []string{
 		"7 prompts skipped, no time counted:\n",
-		"  3 keyboard mashing\n",
+		"  3 gibberish\n",
 		"  3 repeated (already asked twice in the last 5 prompts)\n",
-		"  1 steering only (\"continue\", \"yes\", \"fix it\"), third in a row\n",
+		"  1 just nudging (\"continue\", \"yes\", \"fix it\"), third in a row\n",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("report lacks %q:\n%s", want, &out)
@@ -86,7 +86,7 @@ func TestReportSaysWhyPromptsWereSkipped(t *testing.T) {
 	rep.Projects = []timeline.ProjectTotal{{Project: timeline.Project{Name: "game"}, Prompts: 9, RepeatPrompts: 1}}
 	out.Reset()
 	printReport(&out, rep, 1)
-	if s := out.String(); !strings.Contains(s, "1 prompt skipped, no time counted") || strings.Contains(s, "mashing") || strings.Contains(s, "steering") {
+	if s := out.String(); !strings.Contains(s, "1 prompt skipped, no time counted") || strings.Contains(s, "gibberish") || strings.Contains(s, "nudging") {
 		t.Errorf("with only a repeat skipped:\n%s", s)
 	}
 	rep.Projects[0].RepeatPrompts = 0

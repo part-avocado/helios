@@ -241,10 +241,10 @@ test('an account past its upload limits is told to wait, and its records are kep
 		// Recent records: five a day. One claims more tokens and lines than a record can, and is cut down.
 		const recent = [0, 1, 2, 3, 4].map((i) => line(now - 60_000 + i, i, i === 0 ? { in: 5e8, added: 2e6 } : {}))
 		assert.deepEqual(await (await post(recent)).json(), { stored: 0, records: 5 })
-		await refused(await post([line(now - 1000, 9)]), /5 records from the last two days today/, 86400)
+		await refused(await post([line(now - 1000, 9)]), /limit of 5 records from the last two days/, 86400)
 		// Older records have their own count: four of these five are kept before it is reached.
 		const day = 86400_000
-		await refused(await post([0, 1, 2, 3, 4].map((i) => line(now - 3 * day + i, 10 + i))), /4 older records today/, 86400)
+		await refused(await post([0, 1, 2, 3, 4].map((i) => line(now - 3 * day + i, 10 + i))), /limit of 4 older records/, 86400)
 		// Uploads: five at once, then one a second, so of six sent at once one is
 		// refused, however long the batches above took.
 		const burst = await Promise.all([0, 1, 2, 3, 4, 5].map(() => post([])))
@@ -266,7 +266,7 @@ test('an account past its upload limits is told to wait, and its records are kep
 		const signed = computer()
 		const report = (i: number) => site.fetch('/api/v1/reports', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: signed({ engaged_seconds: 600, blocks: [block(now - 9000)], pad: 'x'.repeat(1000) }, now - 3000 + i) })
 		assert.deepEqual([(await report(0)).status, (await report(1)).status], [200, 200])
-		await refused(await report(2), /more reports today than the site keeps in a day/, 3600)
+		await refused(await report(2), /hit today’s report limit/, 3600)
 		const kept = await env.DB.prepare(`SELECT COUNT(*) AS n FROM account_log WHERE user_id = ? AND report_key IS NOT NULL`).bind(id).first<{ n: number }>()
 		assert.equal(kept!.n, 2)
 	} finally {
@@ -503,7 +503,7 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	// An hour appears on a day that was long over.
 	row = await sync({ engaged_seconds: 9600, blocks: [], days: days({ 11: 1800, 10: 5400, 4: 600, 0: 1800 }) }, now - 2000)
 	assert.deepEqual([row.flagged, row.past_added_seconds], [1, 3600])
-	assert.match(row.findings.join(' '), /1h 00m to days that were already over/)
+	assert.match(row.findings.join(' '), /1h 00m to days that had already ended/)
 	assert.match(row.findings.join(' '), /only 0m had passed/)
 
 	// More time today than has passed since the last report.
@@ -932,7 +932,7 @@ test('reviewers have levels, which decide what they read, whom they add and ban,
 	// A request for a length is refused, so a script can't believe it issued a short ban.
 	for (const days of [1, 7, '', null]) {
 		const asked = await ban(neo, { slack_id: 'UPLAIN', reason: 'x', days })
-		assert.deepEqual([asked.status, /no length/.test(await asked.text())], [400, true], String(days))
+		assert.deepEqual([asked.status, /don’t expire/.test(await asked.text())], [400, true], String(days))
 	}
 	assert.equal((await me(member)).ban, null)
 	for (const above of ['UOTHERNEO', 'UNEO', 'UADMIN']) assert.equal((await ban(neo, { slack_id: above, reason: 'x' })).status, 403, above)
@@ -1816,7 +1816,7 @@ test('a report from a computer that sends records is refused, and its time count
 	// A newer report can't put the report's time back on top of the records'.
 	const again = await report(now - 1000)
 	assert.equal(again.status, 409)
-	assert.match(await again.text(), /sends its time to the site as it happens/)
+	assert.match(await again.text(), /already sends its time live/)
 	assert.deepEqual(await engaged(), [120, 120, 120])
 	// Nor does a row left that way by an older site count twice.
 	await env.DB.prepare(`UPDATE computers SET since = '365d', engaged_seconds = 600, days = ? WHERE id = ?`).bind(JSON.stringify({ [new Date(now).toISOString().slice(0, 10)]: 600 }), pc).run()
@@ -1888,7 +1888,7 @@ test('a day past 16 hours is cut to them, and reviewers still see what its recor
 	const long = stats.flags.find((f) => f.kind === 'long-day')
 	assert.match(long?.text ?? '', new RegExp(`${day} \\(its records held 18 hours\\)`))
 	const seen = (await (await call('/api/review/person?slack=UMARATHON', { cookie: admin })).json()) as { impossible_days: string[] }
-	assert.deepEqual(seen.impossible_days, [`${day}: their records add up to 17h 59m, which was cut to the 16 hours a day is credited.`])
+	assert.deepEqual(seen.impossible_days, [`${day}: their records add up to 17h 59m, capped at 16 credited hours.`])
 })
 
 test('a profile takes only so many live sockets, and closes them when it stops being public', async () => {

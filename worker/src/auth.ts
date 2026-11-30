@@ -190,7 +190,7 @@ export async function syncKeys(env: Env, user: User) {
  */
 export async function createSyncKey(env: Env, user: User, name: string, replace = false) {
 	name = name.trim().slice(0, 60)
-	if (!name) throw new Refusal(400, 'Give it a name!')
+	if (!name) throw new Refusal(400, 'Give it a name.')
 	const key = newKey()
 	const hint = key.slice(0, 9)
 	const hash = await keyHash(key)
@@ -206,7 +206,7 @@ export async function createSyncKey(env: Env, user: User, name: string, replace 
 		env.DB.prepare(`DELETE FROM sync_keys WHERE ?4 = 1 AND user_id = ?1 AND name = ?2 AND hash != ?3 AND EXISTS (SELECT 1 FROM sync_keys WHERE hash = ?3)`).bind(user.id, name, hash, replace ? 1 : 0),
 	])
 	const row = (made!.results as { id: number }[])[0]
-	if (!row) throw new Refusal(409, `You have ${MAX_SYNC_KEYS} sync keys, the max. Revoke one under Settings, then Setup.`)
+	if (!row) throw new Refusal(409, `You’ve reached the limit of ${MAX_SYNC_KEYS} sync keys. Revoke one under Settings, then Setup.`)
 	return { id: row.id, name, hint, key }
 }
 

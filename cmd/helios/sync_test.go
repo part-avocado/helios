@@ -109,7 +109,7 @@ func TestSyncWarnsAboutTheClock(t *testing.T) {
 		want  []string
 		not   []string
 	}{
-		{"slow clock", -10 * time.Minute, true, []string{"10 minutes behind the site's", "refused 2 records"}, []string{"ahead of the site's"}},
+		{"slow clock", -10 * time.Minute, true, []string{"10 minutes behind the site's", "rejected 2 records"}, []string{"ahead of the site's"}},
 		{"fast clock", 7 * time.Minute, true, []string{"7 minutes ahead of the site's"}, []string{"behind the site's"}},
 		{"right clock", 30 * time.Second, true, nil, []string{"Your clock"}},
 		{"site without whoami", -10 * time.Minute, false, nil, []string{"Your clock"}},

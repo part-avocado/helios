@@ -38,9 +38,9 @@ function ago(ms) {
 
 const LEVELS = ['Superadmin', 'Neoadmin', 'Reviewer']
 const CAN = [
-	'read every account, add and remove neoadmins and reviewers, and ban anyone but another superadmin',
-	'read every account, add and remove reviewers, and ban members and reviewers',
-	'look a person up by Slack ID, read their total and work-block timeline for each project',
+	'see every account, add and remove neoadmins and reviewers, and ban anyone except other superadmins',
+	'see every account, add and remove reviewers, and ban members and reviewers',
+	'look people up by Slack ID and see their total and work blocks for each project',
 ]
 // Who is signed in: {name, slack_id, level}.
 let me = null
@@ -53,7 +53,7 @@ async function api(path, init) {
 		location.href = '/login?next=' + encodeURIComponent('/review/')
 		throw new Error('Signing you in again…')
 	}
-	if (!res.ok) throw new Error((await res.text()).trim() || `The server answered ${res.status}.`)
+	if (!res.ok) throw new Error((await res.text()).trim() || `Request failed (${res.status}). Try again.`)
 	return res.json()
 }
 const send = (method, path, body) => api(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -98,7 +98,7 @@ function greeting() {
 
 async function home() {
 	const limited = me.level === 2
-	let note = "In Slack: open their profile, choose ⋮, then Copy member ID. As a reviewer you see a person's total and work-block timeline for each project, and not their computers, days, or log."
+	let note = "To get a Slack ID, open their Slack profile, choose ⋮, then Copy member ID. Reviewers see each project's total and work blocks, but not computers, days, or the log."
 	if (!limited) {
 		everyone = (await api('/people')).people
 		const flagged = everyone.filter((p) => p.flagged).length
@@ -132,7 +132,7 @@ async function showFound(form) {
 		.map((p) => `<a role="option" href="#/person/id:${p.id}"><span class="grow"><b>${esc(personName(p))}</b>${p.slack_id ? ` <code>${esc(p.slack_id)}</code>` : ''}</span>${p.banned ? '<span class="badge banned">Banned</span>' : ''}${p.flagged ? `<span class="badge flagged">${num(p.flagged)} flagged</span>` : ''}<small>${dur(p.engaged_seconds)}</small></a>`)
 	const id = asSlackID(input.value)
 	if (!hits.length && SLACK_ID.test(id)) rows.push(`<a role="option" href="#/person/${encodeURIComponent(id)}"><span class="grow">Look up Slack ID <code>${esc(id)}</code></span></a>`)
-	box.innerHTML = rows.join('') || '<p>No match. Enter a Slack ID, such as U012ABCDEF, to find someone who has not signed in.</p>'
+	box.innerHTML = rows.join('') || '<p>No match. To find someone who hasn\'t signed in, enter their Slack ID, such as U012ABCDEF.</p>'
 	box.querySelector('a')?.setAttribute('aria-selected', 'true')
 	box.hidden = !words.length || Boolean(table && hits.length)
 	input.setAttribute('aria-expanded', String(!box.hidden))
@@ -199,7 +199,7 @@ async function people() {
 // ---- One person
 
 function projectTable(projects) {
-	if (!projects.length) return '<p class="muted">No project has time yet.</p>'
+	if (!projects.length) return '<p class="muted">No project time yet.</p>'
 	const total = projects.reduce((sum, p) => sum + p.engaged_seconds, 0)
 	return `<div class="table-scroll"><table class="data left stack">
 		<tr><th>Project</th><th>Share</th><th>Engaged, past year</th></tr>
@@ -261,29 +261,29 @@ function checks(blocks) {
 		else working.delete(c)
 	}
 	out.push(overlap > 15 * 60_000
-		? ['bad', `${dur(overlap / 1000)} was worked on two computers at the same time.`, 'Each computer shows it. The total counts it once when both send records, and twice when either sends reports.']
-		: ['ok', 'No time counted on two computers at once.'])
+		? ['bad', `${dur(overlap / 1000)} was double counted on two computers.`]
+		: ['ok', 'No time double counted.'])
 	// Long stretches with attention on almost every minute.
 	const steady = blocks.filter((b) => b[B.end] - b[B.start] > 4 * HOUR && b[B.engaged] / ((b[B.end] - b[B.start]) / 1000) > 0.9)
 	out.push(steady.length
-		? ['bad', `${plural(steady.length, 'block')} of over 4 hours engaged for more than 90% of it.`, 'People take breaks. Look at these on the scatter below.']
+		? ['bad', `${plural(steady.length, 'block')} over 4 hours with almost no breaks.`, 'Engaged more than 90% of the time. See them on the scatter below.']
 		: ['ok', 'No long blocks without breaks.'])
 	// Code that changed without anyone asking for it.
 	const silent = blocks.filter((b) => b[B.added] + b[B.removed] > 0 && b[B.prompts] === 0)
 	out.push(silent.length
-		? ['warn', `${plural(silent.length, 'block')} changed lines without a single prompt.`, 'Could be hand-written code, or lines pasted in.']
-		: ['ok', 'Every block that changed lines had prompts.'])
+		? ['warn', `${plural(silent.length, 'block')} changed code with no prompts.`, 'May be hand-written or pasted code.']
+		: ['ok', 'Every block that changed code had prompts.'])
 	// Many lines for little time.
 	const engaged = blocks.reduce((s, b) => s + b[B.engaged], 0)
 	const added = blocks.reduce((s, b) => s + b[B.added], 0)
 	const pace = engaged ? added / (engaged / 3600) : 0
 	out.push(pace > 1500
-		? ['warn', `${num(Math.round(pace))} lines added per engaged hour.`, 'High even for an agent. Generated or vendored files can do this.']
+		? ['warn', `${num(Math.round(pace))} lines added per engaged hour.`, 'Unusually high, even for an agent. Often from generated or vendored files.']
 		: ['ok', `${num(Math.round(pace))} lines added per engaged hour.`])
 	// Days that are too long to be real.
 	const long = [...perLocalDay(blocks)].filter(([, s]) => s > 14 * 3600)
 	out.push(long.length
-		? ['bad', `${plural(long.length, 'day')} with over 14 hours on this project, by your time zone's days.`, long.slice(0, 3).map(([d, s]) => `${dayName(d)}: ${dur(s)}`).join(', ')]
+		? ['bad', `${plural(long.length, 'day')} over 14 hours on this project.`, 'In your time zone: ' + long.slice(0, 3).map(([d, s]) => `${dayName(d)}: ${dur(s)}`).join(', ')]
 		: ['ok', 'No day over 14 hours.'])
 	return out
 }
@@ -420,9 +420,9 @@ function spark(p) {
 
 // projectCards lists a person's projects, each a link to its own page.
 function projectCards(projects, base, c) {
-	if (!projects.length) return '<div class="panel"><p class="muted">No work blocks yet. Their computers have synced none, or synced before blocks were kept.</p></div>'
+	if (!projects.length) return '<div class="panel"><p class="muted">No work blocks yet. Their computers haven\'t synced any, or synced before the site stored blocks.</p></div>'
 	const shown = projects.map((p, i) => [c.cropped ? cropBlocks(p, c) : p, i]).filter(([p]) => !c.cropped || p.blocks.length || p.commits.length)
-	if (!shown.length) return '<div class="panel"><p class="muted">No project has work on these days.</p></div>'
+	if (!shown.length) return '<div class="panel"><p class="muted">No work on these days.</p></div>'
 	return `<section class="pcards">${shown.map(([p, i]) => {
 		const sum = (k) => p.blocks.reduce((s, b) => s + b[k], 0)
 		if (c.cropped) p.engaged_seconds = sum(B.engaged)
@@ -455,8 +455,8 @@ function cropBar(here, c, first, last, note, extra, whole) {
 		<label>From<input type="${c.kind}" name="from" value="${c.from}" min="${first}" max="${last}"></label>
 		<label>To<input type="${c.kind}" name="to" value="${c.to}" min="${first}" max="${last}"></label>
 		<div class="pcrop-btns">
-			<button class="btn small" type="button" data-crop="earlier" title="The same days, just before" aria-label="Earlier">◀</button>
-			<button class="btn small" type="button" data-crop="later" title="The same days, just after" aria-label="Later">▶</button>
+			<button class="btn small" type="button" data-crop="earlier" title="Previous period" aria-label="Earlier">◀</button>
+			<button class="btn small" type="button" data-crop="later" title="Next period" aria-label="Later">▶</button>
 			${extra}
 			${c.cropped ? `<button class="btn small" type="button" data-crop="all">${whole}</button>` : ''}
 		</div>
@@ -492,7 +492,7 @@ function projectPage(name, back, whole, here, query) {
 			? `${plural(p.blocks.length, 'block')} of ${num(whole.blocks.length)}, ${plural(p.commits.length, 'commit')} of ${num(whole.commits?.length ?? 0)}`
 			: 'Nothing on these days.'
 		: 'The whole project.'
-	const crop = span ? cropBar(here, c, ...span, note, dayButtons('the project') + '<button class="btn small" type="button" data-crop="view" title="The days the chart shows now, after scrolling to zoom">Crop to chart</button>', 'Whole project') : ''
+	const crop = span ? cropBar(here, c, ...span, note, dayButtons('the project') + '<button class="btn small" type="button" data-crop="view" title="Crop to the days the chart shows. Scroll the chart to zoom.">Crop to chart</button>', 'Whole project') : ''
 	const bl = p.blocks
 	const sum = (i) => bl.reduce((s, b) => s + b[i], 0)
 	const commits = [...(p.commits ?? [])].sort((a, b) => b.t - a.t)
@@ -509,24 +509,24 @@ function projectPage(name, back, whole, here, query) {
 			['Blocks', num(bl.length)],
 			['Prompts', `${num(sum(B.prompts))}<small>${compact(sum(B.tin))} tokens in, ${compact(sum(B.tout))} out</small>`],
 			['Lines', `+${compact(sum(B.added))} -${compact(sum(B.removed))}<small>${compact(sum(B.kept))} kept</small>`],
-			['Commits', `${num(commits.length)}<small>${!commits.length ? 'none reported' : p.commit_checks === false ? 'not checked on this site' : `${num(found)} found on the host${missing ? `, ${num(missing)} not` : ''}${shifted ? `, ${num(shifted)} dated differently` : ''}`}</small>`],
+			['Commits', `${num(commits.length)}<small>${!commits.length ? 'none reported' : p.commit_checks === false ? 'not checked on this site' : `${num(found)} found on GitHub${missing ? `, ${num(missing)} missing` : ''}${shifted ? `, ${num(shifted)} dated differently` : ''}`}</small>`],
 			['Active', bl.length ? `${esc(longDate(bl[0][B.start]))}<small>to ${esc(longDate(bl.at(-1)[B.end]))}</small>` : '-'],
 		].map(([k, x]) => `<div><span>${k}</span><b>${x}</b></div>`).join('')}</div>
 		<div class="panel pchart-panel">
 			<div class="pchips" role="group" aria-label="Series to draw">${SERIES.map((s) => `<button type="button" data-series="${s.id}" aria-pressed="${shown.has(s.id)}" style="--c: var(--s-${s.id})"${total[s.id] ? '' : ` class="empty" title="${cropped ? 'None on these days' : 'None in this project'}"`}><i></i>${s.name}${total[s.id] ? '' : ': none'}</button>`).join('')}</div>
 			<div class="plegend" id="plegend"></div>
 			<div class="pchart" id="pchart"></div>
-			<p class="muted fine">Top: each series' running total, as a share of its own total. Bottom: the same per day, or per hour under 10 days. Times are in your time zone. Scroll to zoom, drag to pan, hover for numbers. Chart by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts™</a>, copyright (c) 2025 TradingView, Inc.</p>
+			<p class="muted fine">Top: each series' running total, as a percent of its final total. Bottom: each series per day (per hour for projects under 10 days). Times are in your time zone. Scroll to zoom, drag to pan, hover for numbers. Chart by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts™</a>, copyright (c) 2025 TradingView, Inc.</p>
 		</div>
 		<ul class="act-checks">${checks(bl).map(([kind, text, more]) => `<li class="${kind}"><b>${esc(text)}</b>${more ? ` <span>${esc(more)}</span>` : ''}</li>`).join('')}</ul>
 		<div class="act-grid">
 			<figure><figcaption>Work times <small>weekday and hour in your time zone, orange before 6:00</small></figcaption>${punchCard(bl)}</figure>
 			<figure><figcaption>Blocks: length and share engaged <small>red: over 4 hours, engaged over 90%</small></figcaption>${blockScatter(bl)}</figure>
 		</div>
-		${commits.length ? `<div class="panel"><h2>Commits <small>newest first, the last ${commits.length} the site kept</small></h2>
-			${p.commit_checks === false ? '<p class="muted">Commits are not checked against GitHub: the Worker has no <code>GITHUB_TOKEN</code> secret.</p>' : ''}
+		${commits.length ? `<div class="panel"><h2>Commits <small>newest first, last ${commits.length} stored</small></h2>
+			${p.commit_checks === false ? '<p class="muted">Commits are not checked against GitHub because the Worker has no <code>GITHUB_TOKEN</code> secret.</p>' : ''}
 			<div class="table-scroll tall"><table class="data left stack">
-			<tr><th>Claimed time</th><th>Lines</th><th>On the host</th>${commits[0].sha ? '<th>GitHub account</th><th>Commit</th>' : ''}</tr>
+			<tr><th>Claimed time</th><th>Lines</th><th>On GitHub</th>${commits[0].sha ? '<th>GitHub account</th><th>Commit</th>' : ''}</tr>
 			${commits.map((c) => `<tr><td>${esc(when(c.t))}</td><td>+${num(c.added)} −${num(c.removed)}</td><td class="${c.found === false || c.moved ? 'bad' : ''}">${hostCheck(c)}</td>${c.sha ? `<td>${c.login ? `<a href="https://github.com/${esc(c.login)}" rel="nofollow noopener" target="_blank">@${esc(c.login)}</a>` : c.found ? '<span class="muted">none linked</span>' : ''}</td><td>${repo ? `<a href="${esc(repo)}/commit/${esc(c.sha)}" rel="nofollow noopener" target="_blank"><code>${esc(c.sha.slice(0, 7))}</code></a>` : `<code>${esc(c.sha.slice(0, 7))}</code>`}</td>` : ''}</tr>`).join('')}
 		</table></div></div>` : ''}
 		<p class="muted fine">From each computer's latest work blocks and reported commits. All numbers are self-reported.</p>
@@ -690,21 +690,21 @@ new MutationObserver(redraw).observe(root, { attributes: true, attributeFilter: 
 
 const banForm = (slack = '') => `<form class="rv-form" data-form="ban">
 	${slack ? `<input type="hidden" name="slack_id" value="${esc(slack)}">` : '<label>Slack ID<input name="slack_id" placeholder="U012ABCDEF" autocomplete="off" spellcheck="false" required></label>'}
-	<label class="grow">Reason, for reviewers only<input name="reason" maxlength="500" autocomplete="off" required></label>
+	<label class="grow">Reason (only reviewers see it)<input name="reason" maxlength="500" autocomplete="off" required></label>
 	<button class="btn danger">Ban until lifted</button>
 </form>
 <p class="msg" role="alert" hidden></p>`
 
 // ended says how a ban that is over ended: lifted by someone, or, for one
 // from before bans lost their length, run out at the end it was given.
-const ended = (b) => (b.lifted_by ? `. Lifted by ${named(b.lifted_by_name, b.lifted_by)}, ${esc(ago(b.lifted_at))}.` : `. It ran out ${esc(ago(b.lifted_at))}.`)
+const ended = (b) => (b.lifted_by ? `. Lifted by ${named(b.lifted_by_name, b.lifted_by)}, ${esc(ago(b.lifted_at))}.` : `. It expired ${esc(ago(b.lifted_at))}.`)
 
 // banRow draws one ban. withName names the person and links to their account
 // view, where bans are issued and lifted; canLift offers to lift one in force.
 const banRow = (b, withName, canLift = false) => `<div class="item">
-	<div class="grow">${withName ? `<a href="#/person/${encodeURIComponent(b.slack_id)}">${named(b.name, b.slack_id)}</a> ` : ''}<span class="badge${b.active ? ' banned' : ''}">${b.active ? 'Banned until lifted' : b.lifted_by ? 'Lifted' : 'Ran out'}</span>
+	<div class="grow">${withName ? `<a href="#/person/${encodeURIComponent(b.slack_id)}">${named(b.name, b.slack_id)}</a> ` : ''}<span class="badge${b.active ? ' banned' : ''}">${b.active ? 'Banned until lifted' : b.lifted_by ? 'Lifted' : 'Expired'}</span>
 		<div class="sub">${esc(b.reason)}</div>
-		<div class="sub">By ${named(b.by_name, b.by_slack_id)}, ${esc(ago(b.at))}${b.active ? '.' : ended(b)}${b.active && b.was_until ? ` It was set to end ${esc(when(b.was_until))}, before bans lost their length; lift it then if that still stands.` : ''}</div>
+		<div class="sub">By ${named(b.by_name, b.by_slack_id)}, ${esc(ago(b.at))}${b.active ? '.' : ended(b)}${b.active && b.was_until ? ` It was set to end ${esc(when(b.was_until))}. Bans no longer end on their own, so lift it then if that still applies.` : ''}</div>
 	</div>
 	${b.active && canLift ? `<button class="btn small" type="button" data-lift="${b.id}">Lift</button>` : ''}
 </div>`
@@ -712,15 +712,15 @@ const banRow = (b, withName, canLift = false) => `<div class="item">
 // accessPanel shows a person's place in the review app, and offers the
 // changes the visitor may make to it, as the server reported them.
 function accessPanel(slack, a) {
-	const has = a.level == null ? '<p class="muted">No place in the review app.</p>' : `<p>${badge(a.level)} <span class="muted">They can ${CAN[a.level]}.</span></p>`
+	const has = a.level == null ? '<p class="muted">No review access.</p>' : `<p>${badge(a.level)} <span class="muted">They can ${CAN[a.level]}.</span></p>`
 	const form = a.levels.length ? `<form class="rv-form" data-form="add">
 		<input type="hidden" name="slack_id" value="${esc(slack)}">
 		<label>${a.level == null ? 'Make them' : 'Change to'}<select name="level">${a.levels.map((l) => `<option value="${l}">${LEVELS[l]}</option>`).join('')}</select></label>
-		<label class="grow">Note, for the others<input name="note" maxlength="200" autocomplete="off" placeholder="Optional"></label>
+		<label class="grow">Note for other admins<input name="note" maxlength="200" autocomplete="off" placeholder="Optional"></label>
 		<button class="btn primary">${a.level == null ? 'Add' : 'Change'}</button>
 	</form>` : ''
 	const remove = a.remove ? `<button class="btn small danger" type="button" data-remove="${esc(slack)}">Remove access</button>` : ''
-	const none = form || remove ? '' : `<p class="muted fine">${a.level === 0 ? 'Superadmins are set in the ADMINS variable, not here.' : 'You can change the access only of people below your own level.'}</p>`
+	const none = form || remove ? '' : `<p class="muted fine">${a.level === 0 ? 'Superadmins are set in the ADMINS variable, not here.' : 'You can only change access for people below your level.'}</p>`
 	return `<div class="panel" data-area>
 		<h2>Access</h2>
 		${has}${form}${remove}${none}
@@ -730,9 +730,9 @@ function accessPanel(slack, a) {
 
 // banPanel lists a person's bans, with the form to ban them when the visitor may.
 function banPanel(slack, a, theirBans) {
-	const form = !slack ? '<p class="muted">This account has no Slack ID, and bans go by Slack ID.</p>'
+	const form = !slack ? '<p class="muted">This account has no Slack ID, so it can\'t be banned. Bans use Slack IDs.</p>'
 		: a.ban ? banForm(slack)
-		: `<p class="muted fine">${a.level != null && a.level <= me.level ? 'You can ban only people below your own level.' : 'A superadmin issued their ban, so only a superadmin can change or lift it.'}</p>`
+		: `<p class="muted fine">${a.level != null && a.level <= me.level ? 'You can only ban people below your level.' : 'A superadmin banned them, so only a superadmin can lift it.'}</p>`
 	return `<div class="panel" data-area>
 		<h2>Bans</h2>
 		${form}
@@ -748,10 +748,10 @@ function unknownView(b) {
 	const ban = b.bans.find((x) => x.active)
 	return `<div class="review">
 		<a class="back" href="#/people"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>All people</a>
-		${head(`<code>${esc(slack)}</code>`, `<span class="status">Has not signed in yet</span>${ban ? '<span class="badge banned">Banned</span>' : ''}${lookup()}`)}
+		${head(`<code>${esc(slack)}</code>`, `<span class="status">Hasn't signed in yet</span>${ban ? '<span class="badge banned">Banned</span>' : ''}${lookup()}`)}
 		${ban ? banBanner(ban) : ''}
 		<div class="panels">${accessPanel(slack, b.access)}${banPanel(slack, b.access, b.bans)}</div>
-		<p class="muted fine">No account has this Slack ID yet. Changes here apply from their first sign-in.</p>
+		<p class="muted fine">No account has this Slack ID yet. Changes here apply when they first sign in.</p>
 	</div>`
 }
 
@@ -759,7 +759,7 @@ function unknownView(b) {
 // the reason, which only reviewers see.
 const banBanner = (ban) => `<div class="ban-banner" role="alert">
 	<svg viewBox="0 0 16 16" width="30" height="30" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m3.8 3.8 8.4 8.4"/></svg>
-	<div><h2>Banned until lifted</h2><p>${esc(ban.reason)}</p><p class="fine">They see that they are banned, not why. No new data is accepted.</p></div>
+	<div><h2>Banned until lifted</h2><p>${esc(ban.reason)}</p><p class="fine">They can see they're banned, but not why. Their new data is refused.</p></div>
 </div>`
 
 // projectsSection leads a person's page: a card per project, each opening
@@ -797,7 +797,7 @@ function summaryView(b) {
 			<div class="stat"><div class="label">Flagged reports</div><div class="value${b.flagged_reports ? ' bad' : ''}">${b.flagged_reports}</div><div class="hint">${b.flagged_reports ? 'ask a neoadmin to read them' : 'nothing stood out'}</div></div>
 		</div>
 		${projectsSection(b)}
-		<p class="muted fine">Totals are self-reported: they show activity, not proof. Time on two computers at once counts once with records, twice with reports.${p.deleted_at ? ' Account deleted: nothing more will arrive.' : ''}</p>
+		<p class="muted fine">Totals are self-reported: they show activity, not proof. Time on two computers at once may be double counted.${p.deleted_at ? ' Account deleted: nothing more will arrive.' : ''}</p>
 	</div>`
 }
 
@@ -837,8 +837,8 @@ function entry(e) {
 		['made', e.generated_at == null ? 'unknown' : `${iso(e.generated_at)}, ${dur((e.at - e.generated_at) / 1000)} before it arrived`],
 		['window', e.since || 'unknown'],
 		['total', `${num(e.engaged_seconds)}s (${dur(e.engaged_seconds)})`],
-		['report before', e.prev_engaged_seconds == null ? 'none' : `${num(e.prev_engaged_seconds)}s (${dur(e.prev_engaged_seconds)}) over ${e.prev_since || 'unknown'}, made ${iso(e.prev_generated_at)}`],
-		...(compared ? [['change', `${signed(change)} in the ${dur((e.at - e.prev_generated_at) / 1000)} since the report before`]] : []),
+		['previous report', e.prev_engaged_seconds == null ? 'none' : `${num(e.prev_engaged_seconds)}s (${dur(e.prev_engaged_seconds)}) over ${e.prev_since || 'unknown'}, made ${iso(e.prev_generated_at)}`],
+		...(compared ? [['change', `${signed(change)} in the ${dur((e.at - e.prev_generated_at) / 1000)} since the previous report`]] : []),
 		['added to past days', e.past_added_seconds == null ? 'not compared' : `${num(e.past_added_seconds)}s (${dur(e.past_added_seconds)})`],
 		['helios', (e.teardrop_version || 'unknown') + (e.prev_teardrop_version != null && e.prev_teardrop_version !== e.teardrop_version ? `, was ${e.prev_teardrop_version || 'unknown'}` : '')],
 		...(d ? [
@@ -846,7 +846,7 @@ function entry(e) {
 			['work blocks', d.blocks ? `${num(d.blocks)}, from ${iso(d.first_block)} to ${iso(d.last_block)}` : '0'],
 			['days with time', num(d.active_days)],
 			['projects', num(d.project_count)],
-			['prompts', `${num(d.prompts)}, and ${num(d.skipped_prompts)} left out`],
+			['prompts', `${num(d.prompts)}, plus ${num(d.skipped_prompts)} skipped`],
 			['tokens', `${num(d.tokens_in)} read, ${num(d.tokens_out)} written`],
 			['lines', `${num(d.lines_added)} added, ${num(d.lines_removed)} removed, ${num(d.lines_kept)} kept`],
 			['tools', d.tools.join(', ') || 'none named'],
@@ -876,7 +876,7 @@ function entry(e) {
 			<dl>${raw.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 			${d ? changes(d.full ? 'Every day in this report' : 'Days that changed', 'Day', d.days, d.full) : ''}
 			${d ? changes(d.full ? 'Every project in this report' : 'Projects that changed', 'Project', d.projects, d.full, d.more_projects) : ''}
-			${d && !d.full && d.days && !d.days.length ? '<p class="remark">No day changed since the report before.</p>' : ''}
+			${d && !d.full && d.days && !d.days.length ? '<p class="remark">No days changed since the previous report.</p>' : ''}
 		</details>
 	</li>`
 }
@@ -901,7 +901,7 @@ function fullView(b) {
 		['Account', `#${p.id}`],
 		...(p.deleted_at ? [['Deleted', esc(longDate(p.deleted_at)) + '. Its log is kept.']] : []),
 	]
-	const none = open.show ? `No ${open.show} entries${open.computer ? ' for this computer' : ''}.` : open.computer ? 'No entries for this computer.' : 'Nothing yet. Entries appear from the first sync after this log was added.'
+	const none = open.show ? `No ${open.show} entries${open.computer ? ' for this computer' : ''}.` : open.computer ? 'No entries for this computer.' : 'Nothing logged yet. Entries appear as they sync.'
 	return `<div class="review">
 		<a class="back" href="#/people"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>All people</a>
 		${head(esc(name), `<span class="status">${p.slack_id ? `<code>${esc(p.slack_id)}</code>` : 'No Slack ID'}</span>${banned ? '<span class="badge banned">Banned</span>' : ''}${lookup()}`)}
@@ -909,7 +909,7 @@ function fullView(b) {
 		${k.bar}
 		<div class="stats">
 			<div class="stat"><div class="label">Engaged, as synced</div><div class="value">${dur(k.c.cropped ? k.engaged : engaged)}</div><div class="hint">${k.c.cropped ? 'on these days, from work blocks' : computers.length === 1 ? 'from 1 computer' : `from ${computers.length} computers`}</div></div>
-			<div class="stat"><div class="label">Unchecked</div><div class="value">${dur(b.unchecked_seconds)}</div><div class="hint">earlier history from first syncs</div></div>
+			<div class="stat"><div class="label">Unchecked</div><div class="value">${dur(b.unchecked_seconds)}</div><div class="hint">past history sent on first sync</div></div>
 			<div class="stat"><div class="label">Flagged reports</div><div class="value${counts.flagged ? ' bad' : ''}">${counts.flagged}</div><div class="hint">${counts.flagged ? 'read these first' : 'nothing stood out'}</div></div>
 			<div class="stat"><div class="label">Refused reports</div><div class="value">${counts.refused}</div><div class="hint">of ${counts.entries} log entries</div></div>
 		</div>
@@ -929,7 +929,7 @@ function fullView(b) {
 					${computers.map((c) => `<tr${c.id === open.computer ? ' class="sel"' : ''}><td><code>${esc(c.id)}</code></td><td>${dur(c.engaged_seconds)}</td>
 						<td>${esc(c.teardrop_version || 'unknown')}</td><td title="${esc(exact(c.synced_at))}">${esc(ago(c.synced_at))}</td>
 						<td class="acts"><button type="button" class="link" data-computer="${esc(c.id)}">History</button><a href="/api/review/report?computer=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" title="Its latest report in full, with every work block">Full report</a></td></tr>`).join('') ||
-					`<tr><td colspan="5" class="muted">${p.deleted_at ? 'None. They deleted their account.' : 'None. They have signed in, but nothing has synced.'}</td></tr>`}
+					`<tr><td colspan="5" class="muted">${p.deleted_at ? 'None. They deleted their account.' : 'None. They signed in but haven\'t synced.'}</td></tr>`}
 				</table></div>
 			</div>
 			${p.slack_id ? accessPanel(p.slack_id, b.access) : ''}
@@ -947,7 +947,7 @@ function fullView(b) {
 				<button class="btn small" id="more" data-before="${b.more ?? ''}"${b.more ? '' : ' hidden'}>Older entries</button>
 			</div>
 		</div>
-		<p class="muted fine">Each entry is one report from one computer. Details shows the server's notes; Full report opens the report as it arrived. Reports hold counts and times, never prompt text. Numbers are self-reported: activity, not proof. A flag means a report doesn't fit the one before it: read it, then ask.</p>
+		<p class="muted fine">Each entry is one report from one computer. Details shows the server's notes. Full report shows the report as it arrived. Reports contain counts and times, never prompt text. Numbers are self-reported: activity, not proof. A flag means a report doesn't match the previous one. Read it, then ask the person.</p>
 	</div>`
 }
 
@@ -976,16 +976,16 @@ async function team() {
 	const t = await api('/team')
 	const row = (r) => `<div class="item">
 		<div class="grow"><a href="#/person/${encodeURIComponent(r.slack_id)}">${named(r.name, r.slack_id)}</a>${r.banned ? ' <span class="badge banned">Banned</span>' : ''}
-			<div class="sub">${r.name == null ? 'Has not signed in yet. ' : ''}Added by ${named(r.added_by_name, r.added_by)}, ${esc(ago(r.added_at))}${r.note ? `: ${esc(r.note)}` : ''}</div>
+			<div class="sub">${r.name == null ? 'Hasn\'t signed in yet. ' : ''}Added by ${named(r.added_by_name, r.added_by)}, ${esc(ago(r.added_at))}${r.note ? `: ${esc(r.note)}` : ''}</div>
 		</div>
 	</div>`
 	const list = (level, none) => t.reviewers.filter((r) => r.level === level).map(row).join('') || `<div class="item"><div class="grow muted">${none}</div></div>`
-	const ACTIONS = { add: 'added', change: 'changed', remove: 'removed', ban: 'banned', unban: 'lifted the ban on', permanent: 'made permanent the ban on', approve: 'approved a submission by', adjust: 'adjusted a submission by', reject: 'rejected a submission by', accept: 'accepted time for' }
+	const ACTIONS = { add: 'added', change: 'changed', remove: 'removed', ban: 'banned', unban: 'lifted the ban on', permanent: 'removed the end date from the ban on', approve: 'approved a submission by', adjust: 'adjusted a submission by', reject: 'rejected a submission by', accept: 'accepted time for' }
 	return head('Reviewers', lookup()) + `<div class="panel">
-		<p class="muted">To add someone, change their level, or remove them, open their account: look them up above, or choose them below. In Slack: open their profile, choose ⋮, then Copy member ID. They don't need to have signed in before.</p>
+		<p class="muted">To add, change, or remove someone, open their account: search above or pick them below. They don't need to have signed in. To get a Slack ID, open their Slack profile, choose ⋮, then Copy member ID.</p>
 		<h2>Superadmins ${badge(0)}</h2>
-		<p class="muted">They can ${CAN[0]}. Set by the Worker's <code>ADMINS</code> variable in the Cloudflare dashboard.</p>
-		<div class="list">${t.superadmins.map((s) => `<div class="item"><div class="grow">${named(s.name, s.slack_id)}${s.name == null ? '<div class="sub">Has not signed in yet.</div>' : ''}</div></div>`).join('') || '<div class="item"><div class="grow muted">None. ADMINS is empty.</div></div>'}</div>
+		<p class="muted">They can ${CAN[0]}. Set in the Worker's <code>ADMINS</code> variable in the Cloudflare dashboard.</p>
+		<div class="list">${t.superadmins.map((s) => `<div class="item"><div class="grow">${named(s.name, s.slack_id)}${s.name == null ? '<div class="sub">Hasn\'t signed in yet.</div>' : ''}</div></div>`).join('') || '<div class="item"><div class="grow muted">None. ADMINS is empty.</div></div>'}</div>
 		<h2>Neoadmins ${badge(1)}</h2>
 		<p class="muted">They can ${CAN[1]}. Only a superadmin can add or remove one.</p>
 		<div class="list">${list(1, 'None yet.')}</div>
@@ -1009,13 +1009,13 @@ async function banList() {
 	const now = bans.filter((b) => b.active)
 	const past = bans.filter((b) => !b.active)
 	return head('Bans', lookup()) + `<div class="panel">
-		<p class="muted">Every ban lasts until someone lifts it. While banned, nothing new is taken from the person: no syncs, uploads, or cloud events. They see that they are banned, but not the reason, which is for reviewers only. A banned reviewer can't review. To ban someone or lift a ban, open their account: look them up above, or choose them below. You can ban only people below your own level.</p>
+		<p class="muted">Bans last until someone lifts them. A banned person can't sync, upload, or send cloud events. They see that they're banned, but not the reason. Banned reviewers can't review. To ban someone or lift a ban, open their account: search above or pick them below. You can only ban people below your level.</p>
 	</div>
 	<div class="panel">
 		<h2>In force</h2>
 		<div class="list">${now.slice(0, 5).map((b) => banRow(b, true)).join('') || '<div class="item"><div class="grow muted">No one is banned.</div></div>'}</div>
 		${now.length > 5 ? `<details class="more"><summary>${plural(now.length - 5, 'more ban')} in force</summary><div class="list">${now.slice(5).map((b) => banRow(b, true)).join('')}</div></details>` : ''}
-		${past.length ? `<details class="more"><summary>Over <small>${num(past.length)}</small></summary><div class="list">${past.map((b) => banRow(b, true)).join('')}</div></details>` : ''}
+		${past.length ? `<details class="more"><summary>Past <small>${num(past.length)}</small></summary><div class="list">${past.map((b) => banRow(b, true)).join('')}</div></details>` : ''}
 	</div>`
 }
 
@@ -1024,8 +1024,8 @@ async function banList() {
 async function keyList() {
 	const { keys } = await api('/keys')
 	const all = [
-		['GET /api/review/stats?slack=U012ABCDEF&start=…&end=…', `A person's witnessed and unwitnessed time: total, per project, and per day between two optional dates, plus their ban.${me.level === 2 ? ' Project names only.' : ''} Also takes project and flags=true.`],
-		['GET /api/review/person?slack=U012ABCDEF', me.level === 2 ? "A person's total and work-block timeline for each project." : "Everything about a person: computers, projects, bans, and a page of their log. Also takes id, show, computer, and before."]]
+		['GET /api/review/stats?slack=U012ABCDEF&start=…&end=…', `A person's witnessed and unwitnessed time: total, per project, and per day between two optional dates, plus their ban.${me.level === 2 ? ' Project names only.' : ''} Optional: project, flags=true.`],
+		['GET /api/review/person?slack=U012ABCDEF', me.level === 2 ? "A person's total and work-block timeline for each project." : "Everything about a person: computers, projects, bans, and a page of their log. Optional: id, show, computer, before."]]
 	if (me.level < 2) all.push(
 		['GET /api/review/people', 'Everyone with an account.'],
 		['GET /api/review/log?slack=…', "A person's whole log."],
@@ -1034,14 +1034,14 @@ async function keyList() {
 		['POST /api/review/team', 'Add a reviewer: {"slack_id", "level", "note"}.'],
 		['DELETE /api/review/team/U012ABCDEF', 'Remove a reviewer.'],
 		['GET /api/review/bans', 'Every ban.'],
-		['POST /api/review/bans', 'Ban someone until lifted: {"slack_id", "reason"}. A request with days is refused.'],
+		['POST /api/review/bans', 'Ban someone until lifted: {"slack_id", "reason"}. Requests with days are refused.'],
 		['DELETE /api/review/bans/12', 'Lift a ban.'],
 	)
 	return head('API keys') + `<div class="panel" data-area>
 		<h2>Make a key</h2>
-		<p class="muted">A key lets a script or bot call the review API as you. As a ${LEVELS[me.level].toLowerCase()}, it can ${CAN[me.level]}. Its access follows your level, and it stops working if you are removed or banned.</p>
+		<p class="muted">A key lets a script or bot call the review API as you. As a ${LEVELS[me.level].toLowerCase()}, it can ${CAN[me.level]}. It has your access level, and stops working if you're removed or banned.</p>
 		<form class="rv-form" data-form="key">
-			<label class="grow">Give it a name!<input name="name" maxlength="60" autocomplete="off" placeholder="review bot" required></label>
+			<label class="grow">Name<input name="name" maxlength="60" autocomplete="off" placeholder="review bot" required></label>
 			<button class="btn primary">Make key</button>
 		</form>
 		<p class="msg" role="alert" hidden></p>
@@ -1053,13 +1053,13 @@ async function keyList() {
 	</div>
 	<div class="panel">
 		<h2>Usage</h2>
-		<p class="muted">Send it as a bearer token. Answers are JSON; refusals are plain text.</p>
+		<p class="muted">Send it as a bearer token. Responses are JSON; errors are plain text.</p>
 		<div class="cmdbox"><div class="cmd"><code>curl -H "Authorization: Bearer $KEY" "${esc(location.origin)}/api/review/stats?slack=U012ABCDEF&amp;start=2026-01-01&amp;end=2026-03-31"</code><button class="copy" type="button">Copy</button></div></div>
 		<div class="table-scroll"><table class="data left api">
 			<tr><th>Call</th><th>Description</th></tr>
 			${all.map(([call, what]) => `<tr><td>${esc(call)}</td><td>${esc(what)}</td></tr>`).join('')}
 		</table></div>
-		<p class="muted fine">Keys are made and revoked here, signed in. A key can't make or revoke keys.</p>
+		<p class="muted fine">Make and revoke keys here. A key can't make or revoke keys.</p>
 	</div>`
 }
 
@@ -1088,7 +1088,7 @@ async function route() {
 	try {
 		html = await ROUTES[page](arg)
 	} catch (e) {
-		html = notice('That didn’t load', e.message)
+		html = notice('Couldn’t load this page', e.message)
 	}
 	if (mine !== turn) return
 	document.body.dataset.page = page

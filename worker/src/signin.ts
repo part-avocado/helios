@@ -30,11 +30,11 @@ export function readAsk(params: URLSearchParams): Ask {
 	try {
 		redirect = new URL(redirect_uri)
 	} catch {
-		throw new Refusal(400, 'The site that sent you here gave no address to send you back to, so you can’t sign in to it with helios.')
+		throw new Refusal(400, 'The site that sent you here didn’t say where to send you back, so you can’t sign in to it with helios.')
 	}
 	const local = ['localhost', '127.0.0.1', '[::1]'].includes(redirect.hostname)
 	if (!(redirect.protocol === 'https:' || (redirect.protocol === 'http:' && local)) || redirect.username || redirect.password || redirect.hash || redirect_uri.length > 2000) {
-		throw new Refusal(400, 'The site that sent you here asked to be sent back to an address helios doesn’t send people to. It must use https.')
+		throw new Refusal(400, 'The site that sent you here gave a return address helios can’t use. It must use https.')
 	}
 	const challenge = params.get('code_challenge') ?? ''
 	if (challenge && (!/^[A-Za-z0-9_-]{43}$/.test(challenge) || (params.get('code_challenge_method') ?? 'S256') !== 'S256')) {
@@ -181,7 +181,7 @@ export async function tradeCode(request: Request, env: Env): Promise<Response> {
 		throw bad
 	}
 	if (Date.now() > row.expires_at) throw bad
-	if (String(body.redirect_uri ?? '') !== row.redirect_uri) throw new Refusal(400, 'redirect_uri is not the one the code was made for.')
+	if (String(body.redirect_uri ?? '') !== row.redirect_uri) throw new Refusal(400, 'redirect_uri doesn’t match the one this code was made for.')
 	if (row.challenge) {
 		const verifier = new TextEncoder().encode(String(body.code_verifier ?? ''))
 		if (toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', verifier))) !== row.challenge) throw new Refusal(400, 'code_verifier does not match the code_challenge.')
