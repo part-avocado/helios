@@ -89,7 +89,7 @@ export async function pollLogin(env: Env, code: string): Promise<Response> {
 export async function connect(request: Request, env: Env): Promise<Response> {
 	const user = await sessionUser(request, env)
 	if (!user) return redirect(`/login?next=${encodeURIComponent('/connect')}`)
-	if (user.ban) return page(403, 'This account is banned', '<p class="muted">No computer can be connected to a banned account.</p>')
+	if (user.ban) return page(403, 'Account banned', '<p class="muted">A banned account can’t connect computers.</p>')
 	if (request.method === 'GET') return codePage(200, '')
 
 	sameOrigin(request)
@@ -102,42 +102,42 @@ export async function connect(request: Request, env: Env): Promise<Response> {
 		: null
 	if (!row || Date.now() > row.expires_at || row.allowed_at != null || row.denied_at != null) {
 		// Ten wrong codes a minute (LOGINS), so no one guesses another person's code.
-		if (!(await env.LOGINS.limit({ key: `user:${user.id}` })).success) return codePage(429, 'Too many codes that didn’t match. Wait a minute, then type the code again.')
-		return codePage(400, 'That code is not one helios is waiting for. Check it against your terminal, or run `helios login` again: a code lasts 10 minutes.')
+		if (!(await env.LOGINS.limit({ key: `user:${user.id}` })).success) return codePage(429, 'Too many wrong codes. Try again in a minute.')
+		return codePage(400, 'That code isn’t one we’re waiting for. Check your terminal, or run `helios login` again. Codes last 10 minutes.')
 	}
 	const decision = form.get('decision')
 	if (decision === 'deny') {
 		await env.DB.prepare('UPDATE cli_logins SET denied_at = ? WHERE hash = ? AND allowed_at IS NULL').bind(Date.now(), row.hash).run()
-		return page(200, 'Not connected', '<p class="muted">The computer was not connected. Your terminal will say so.</p>')
+		return page(200, 'Not connected', '<p class="muted">The computer was not connected.</p>')
 	}
 	if (decision !== 'allow') return allowPage(short, row.computer_id, row.created_at, row.place, user.name || user.slack_id)
 	const allowed = await env.DB.prepare('UPDATE cli_logins SET user_id = ?, allowed_at = ? WHERE hash = ? AND allowed_at IS NULL AND denied_at IS NULL')
 		.bind(user.id, Date.now(), row.hash)
 		.run()
-	if (!allowed.meta.changes) return codePage(400, 'That code was used already. Run `helios login` again.')
-	return page(200, 'Computer connected', `<p class="muted">Computer <b class="site">${esc(row.computer_id)}</b> is connected. Go back to your terminal; helios takes it from there.</p>
-		<a class="btn primary" href="/dashboard.html">Go to your dashboard</a>`)
+	if (!allowed.meta.changes) return codePage(400, 'That code was already used. Run `helios login` again.')
+	return page(200, 'Computer connected!', `<p class="muted">Computer <b class="site">${esc(row.computer_id)}</b> is connected. Your terminal takes it from here.</p>
+		<a class="btn primary" href="/dashboard.html">Open dashboard</a>`)
 }
 
 function codePage(status: number, error: string): Response {
 	return page(status, 'Connect a computer', `
-		<p class="muted">Type the code <code>helios login</code> shows in your terminal.</p>
+		<p class="muted">Enter the code from <code>helios login</code>.</p>
 		${error ? `<p class="msg bad" role="alert">${esc(error).replace(/`([^`]+)`/g, '<code>$1</code>')}</p>` : ''}
 		<form method="post" action="/connect">
-			<input name="user_code" aria-label="The code from your terminal" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="12" required autofocus>
+			<input name="user_code" aria-label="Terminal code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="12" required autofocus>
 			<button class="btn primary">Continue</button>
 		</form>
-		<p class="fine muted">Only type a code from your own terminal. If someone sent you a code, don’t: it would give them your account.</p>`)
+		<p class="fine muted">Only enter a code from your own terminal. Someone else’s code gives them your account.</p>`)
 }
 
 function allowPage(short: string, computer: string, asked: number, place: string | null, who: string): Response {
 	const minutes = Math.floor((Date.now() - asked) / 60_000)
 	const when = minutes < 1 ? 'just now' : `${minutes} minute${minutes === 1 ? '' : 's'} ago`
 	return page(200, 'Connect this computer?', `
-		<p class="muted">Computer <b class="site">${esc(computer)}</b> asked to connect to your account ${when}${place ? `, from near <b>${esc(place)}</b>` : ''}. Check that <code>helios login</code> shows the same ID, and that you ran it then and there. If you didn't, cancel: someone sent you their code.</p>
+		<p class="muted">Computer <b class="site">${esc(computer)}</b> asked to connect to your account ${when}${place ? `, from near <b>${esc(place)}</b>` : ''}. Check that <code>helios login</code> shows the same ID and that you just ran it. If not, cancel.</p>
 		<ul class="grants">
-			<li>It gets a sync key, so it can send records as you</li>
-			<li>Revoking its key under Settings, then Setup, disconnects it alone</li>
+			<li>Gets a sync key to send records as you</li>
+			<li>Disconnect it any time: revoke its key under Settings, then Setup</li>
 		</ul>
 		<form method="post" action="/connect">
 			<input type="hidden" name="user_code" value="${esc(short)}">

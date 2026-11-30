@@ -29,7 +29,7 @@ func TestLogin(t *testing.T) {
 		{name: "a 502 and a 429 on the way", polls: []string{"502 Bad gateway", "429 Slow down", `{"status":"done","key":"tdk_abc","name":"Ada"}`}, key: "tdk_abc", polls3: true},
 		{name: "cancelled", polls: []string{`{"status":"denied"}`}, wantErr: "cancelled on the site"},
 		{name: "refused", polls: []string{"410 That login has expired or was used already."}, wantErr: "That login has expired"},
-		{name: "a page elsewhere", url: "https://evil.example/connect", wantErr: "isn't its own"},
+		{name: "a page elsewhere", url: "https://evil.example/connect", wantErr: "unexpected page"},
 		{name: "a site without login", url: "404", wantErr: "no `helios login` yet"},
 	}
 	for _, c := range cases {

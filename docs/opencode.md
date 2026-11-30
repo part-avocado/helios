@@ -1,10 +1,10 @@
 # OpenCode
 
-`helios setup` (or `helios setup opencode`) writes a plugin to `~/.config/opencode/plugins/helios.ts`. When `$OPENCODE_CONFIG_DIR` is set, it goes in that folder's `plugins` folder instead. OpenCode 1 and 2 both load it.
+`helios setup` (or `helios setup opencode`) writes a plugin to `~/.config/opencode/plugins/helios.ts`. With `$OPENCODE_CONFIG_DIR` set, it goes in that folder's `plugins` folder. OpenCode 1 and 2 both load it.
 
-The plugin runs `helios hook opencode` when you send a prompt and when a turn ends, whether it finished, failed, or was stopped. It records the time and folder, never the prompt text.
+The plugin runs `helios hook opencode` at each prompt and each turn end: finished, failed, or stopped. It records time and folder, never prompt text.
 
-Two limits:
+Limits:
 
-- Prompts in a subagent's session come from the agent, so they aren't counted as yours.
-- OpenCode keeps its history in a database helios doesn't read, so time before the plugin was added doesn't count.
+- Prompts in a subagent's session come from the agent and aren't counted.
+- OpenCode keeps history in a database helios doesn't read. Time before the plugin doesn't count.

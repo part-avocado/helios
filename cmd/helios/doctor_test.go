@@ -70,7 +70,7 @@ func TestDoctor(t *testing.T) {
 		}),
 		// Past this, queueRelay keeps no new records, so time is lost until it is sent.
 		with(func(s *state) {
-			s.queued, s.name, s.level, s.detail, s.failsDoc = maxOutboxBytes/3+1, "Outbox", levelFix, "full, so new records are not being kept", true
+			s.queued, s.name, s.level, s.detail, s.failsDoc = maxOutboxBytes/3+1, "Outbox", levelFix, "full; new records are dropped", true
 		}),
 		with(func(s *state) {
 			s.lastErr, s.name, s.level, s.detail, s.failsDoc = true, "Last error", levelFix, "sync failed", true
@@ -169,7 +169,7 @@ func TestDoctorInTheCloud(t *testing.T) {
 		noLastSync    bool
 		noLoginAdvice bool
 	}{
-		{name: "both secrets", flag: "CLAUDE_CODE_REMOTE", server: true, key: true, finding: "Cloud mode", level: levelOK, detail: "on, since CLAUDE_CODE_REMOTE is set", noLastSync: true},
+		{name: "both secrets", flag: "CLAUDE_CODE_REMOTE", server: true, key: true, finding: "Cloud mode", level: levelOK, detail: "on (CLAUDE_CODE_REMOTE set)", noLastSync: true},
 		{name: "no key", flag: "CODESPACES", server: true, finding: "Cloud mode", level: levelNote, detail: "CODESPACES is set, but HELIOS_KEY is not", fix: "Add HELIOS_KEY as a secret"},
 		{name: "no key, so no login", flag: "CODESPACES", server: true, finding: "Site", level: levelFix, detail: "no sync key", fix: "Add HELIOS_KEY", noLoginAdvice: true},
 		{name: "no secrets", flag: "HELIOS_CLOUD", finding: "Cloud mode", level: levelNote, detail: "HELIOS_SERVER and HELIOS_KEY are not", fix: "Add HELIOS_SERVER and HELIOS_KEY"},

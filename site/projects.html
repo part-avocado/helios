@@ -24,7 +24,7 @@
 		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
 		<a href="https://github.com/part-avocado/helios" class="opt local-only" data-i18n="nav.github">GitHub</a>
 	</div>
-	<button class="theme" type="button" data-theme-toggle aria-label="Switch between dark and light" title="Switch between dark and light" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5a5.5 5.5 0 0 1-7-7 5.5 5.5 0 1 0 7 7z"/></svg></button>
+	<button class="theme" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5a5.5 5.5 0 0 1-7-7 5.5 5.5 0 1 0 7 7z"/></svg></button>
 	<button class="theme lang" type="button" data-lang-toggle>日本語</button>
 	<a class="btn primary small guest-only" href="login.html" data-i18n="nav.signIn">Sign in</a>
 	<details class="account hosted-only">
@@ -55,14 +55,14 @@
 <main class="wrap dash">
 	<div class="ban-banner" id="ban-banner" role="alert" hidden>
 		<svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m3.8 3.8 8.4 8.4"/></svg>
-		<div><h2 data-i18n="ban.title">This account is banned</h2><p id="ban-text"></p></div>
+		<div><h2 data-i18n="ban.title">Your account has been banned</h2><p id="ban-text"></p></div>
 	</div>
 	<div class="dash-head">
 		<div class="dash-title">
 			<h1 id="title" data-i18n="projects.h1">Your projects</h1>
 			<p class="status-line"><span class="status" id="status"></span></p>
 		</div>
-		<div class="seg" id="range" role="group" aria-label="Time range" hidden data-i18n-attr="aria-label:dash.timeRange">
+		<div class="seg" id="range" role="group" aria-label="Range" hidden data-i18n-attr="aria-label:dash.timeRange">
 			<button data-days="7" data-i18n="dash.range7">7 days</button>
 			<button data-days="30" aria-pressed="true" data-i18n="dash.range30">30 days</button>
 			<button data-days="365" data-i18n="dash.rangeYear">Year</button>
@@ -83,7 +83,7 @@
 	</div>
 
 	<!-- Until the first answer arrives: the page's own shapes, so nothing jumps when the projects do. -->
-	<div id="loading" class="loading" role="status" aria-label="Loading your projects" data-i18n-attr="aria-label:projects.loading">
+	<div id="loading" class="loading" role="status" aria-label="Loading your projects…" data-i18n-attr="aria-label:projects.loading">
 		<div class="project-tools"><span class="skeleton search"></span></div>
 		<div class="project-grid">
 			<div class="project-card"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span><span class="skeleton hint"></span></div>

@@ -1,30 +1,32 @@
 # Antigravity
 
-`helios setup` (or `helios setup antigravity`) offers to add a `helios` group to Antigravity's global hooks file, `~/.gemini/config/hooks.json`. The App, the CLI, and the IDE all read that file. Your other hook groups are kept.
+`helios setup` (or `helios setup antigravity`) adds a `helios` group to Antigravity's global hooks file, `~/.gemini/config/hooks.json`. The App, CLI, and IDE all read it. Your other hook groups are kept.
 
-## What the hooks record
+## Events
 
 The group runs `helios hook antigravity` on three events:
 
 | Event | Recorded as |
 | --- | --- |
-| `SessionStart` | the session starting |
-| `PreInvocation`, on an execution's first model call | your prompt, scored for effort and repeats, then thrown away |
-| `Stop` | the turn ending |
+| `SessionStart` | Session start. |
+| `PreInvocation`, on an execution's first model call | Your prompt, scored for effort and repeats, then discarded. |
+| `Stop` | Turn end. |
 
-Two things to know:
+Notes:
 
-- Antigravity runs `PreInvocation` before every model call. Only the first call of an execution follows a prompt of yours, so helios skips the rest.
-- Antigravity's hooks report no tokens, so its turns show no token counts.
+- `PreInvocation` runs before every model call. Only an execution's first call follows your prompt, so helios skips the rest.
+- The hooks report no tokens, so turns show no token counts.
+- Each hook prints `{}`, which Antigravity expects from a hook that changes nothing.
 
-Each hook prints `{}`, which is what Antigravity needs from a hook that changes nothing.
+## Check
 
-## Check that the hooks loaded
+- **App:** agent side panel, Customizations, Hooks.
+- **CLI:** `/hooks`.
 
-In the app, open the agent side panel, then Customizations, then Hooks. In the CLI, run `/hooks`.
+## Remove
 
-## Remove the hooks
+```
+helios setup -remove-hooks antigravity
+```
 
-`helios setup -remove-hooks antigravity` takes the group out again.
-
-For Antigravity on a remote machine, see [Remote sessions](cloud.md).
+Remote machine? See [Remote sessions](cloud.md).

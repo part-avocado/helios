@@ -1,26 +1,26 @@
 # helios setup
 
-`helios setup` first shows every place helios looks for logs, how many sessions it found, and when the newest one is from.
+`helios setup` first lists each place it looks for logs, the sessions found, and the newest session's date.
 
-Then it offers each of these changes, one at a time:
+Then it offers each change, one at a time:
 
-- **Keep Claude Code history.** Claude Code deletes transcripts after 30 days by default. Setup offers to raise `cleanupPeriodDays` to 3650.
-- **Add Claude Code hooks**, which record your work as it happens. See [Claude Code](claude-code.md).
-- **Add Codex hooks.** See [Codex](codex.md).
-- **Add the Amp plugin.** See [Amp](amp.md).
-- **Add the OpenCode plugin.** See [OpenCode](opencode.md).
-- **Add Copilot and Cursor hooks.** See [Copilot and Cursor](copilot-cursor.md).
-- **Add Antigravity hooks.** See [Antigravity](antigravity.md).
+- **Keep Claude Code history.** Claude Code deletes transcripts after 30 days. Setup raises `cleanupPeriodDays` to 3650.
+- **Claude Code hooks.** Record work as it happens. See [Claude Code](claude-code.md).
+- **Codex hooks.** See [Codex](codex.md).
+- **Amp plugin.** See [Amp](amp.md).
+- **OpenCode plugin.** See [OpenCode](opencode.md).
+- **Copilot and Cursor hooks.** See [Copilot and Cursor](copilot-cursor.md).
+- **Antigravity hooks.** See [Antigravity](antigravity.md).
 
 > [!NOTE]
-> Setup never changes anything without a yes. It keeps your own hooks and settings, saves a backup the first time it edits a file, and is safe to run again. Pass `-yes` to accept everything without prompts.
+> Setup changes nothing without a yes. It keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. `-yes` accepts everything.
 
-## Set up one tool only
+## One tool
 
-Name the tool: `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, or `cursor`. You can name more than one.
+Name it: `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, or `cursor`. Several names work too.
 
-Setup offers the Amp plugin even on a computer where Amp isn't installed yet, so the plugin is in place when Amp is.
+Setup offers the Amp plugin even before Amp is installed.
 
-## Set up cloud sessions
+## Cloud sessions
 
-Cloud sessions of a repository, such as Claude Code on the web or Codex cloud, need hooks in the repository itself. Run `helios setup -project` in the repository instead. See [Remote sessions](cloud.md).
+Cloud sessions, such as Claude Code on the web or Codex cloud, need hooks in the repository. Run `helios setup -project` there. See [Remote sessions](cloud.md).

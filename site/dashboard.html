@@ -24,7 +24,7 @@
 		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
 		<a href="https://github.com/part-avocado/helios" class="opt local-only" data-i18n="nav.github">GitHub</a>
 	</div>
-	<button class="theme" type="button" data-theme-toggle aria-label="Switch between dark and light" title="Switch between dark and light" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5a5.5 5.5 0 0 1-7-7 5.5 5.5 0 1 0 7 7z"/></svg></button>
+	<button class="theme" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5a5.5 5.5 0 0 1-7-7 5.5 5.5 0 1 0 7 7z"/></svg></button>
 	<button class="theme lang" type="button" data-lang-toggle>日本語</button>
 	<a class="btn primary small guest-only" href="login.html" data-i18n="nav.signIn">Sign in</a>
 	<details class="account hosted-only">
@@ -55,18 +55,18 @@
 <main class="wrap dash">
 	<div class="ban-banner" id="ban-banner" role="alert" hidden>
 		<svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m3.8 3.8 8.4 8.4"/></svg>
-		<div><h2 data-i18n="ban.title">This account is banned</h2><p id="ban-text"></p></div>
+		<div><h2 data-i18n="ban.title">Your account has been banned</h2><p id="ban-text"></p></div>
 	</div>
 	<div class="profile-note" id="profile-note" hidden>
-		<p data-i18n="dash.profileNote">Your profile is public at <a id="profile-note-link"></a>. It shows your handle, hours, and public repositories, never your name or Slack ID. <a href="settings.html#profile">Change what it shows</a></p>
-		<button class="btn small" type="button" id="profile-note-ok" data-i18n="dash.gotIt">Got it</button>
+		<p data-i18n="dash.profileNote">Heads up: your profile is public at <a id="profile-note-link"></a>. <a href="settings.html#profile">Change it</a> any time.</p>
+		<button class="btn small" type="button" id="profile-note-ok" data-i18n="dash.gotIt">Okey!</button>
 	</div>
 	<div class="dash-head">
 		<div class="dash-title">
 			<h1 id="title" data-i18n="dash.yourStats">Your stats</h1>
 			<p class="status-line"><span class="status" id="status"></span><span class="status" id="live-now" aria-live="polite" hidden></span></p>
 		</div>
-		<div class="seg" id="range" role="group" aria-label="Time range" hidden data-i18n-attr="aria-label:dash.timeRange">
+		<div class="seg" id="range" role="group" aria-label="Range" hidden data-i18n-attr="aria-label:dash.timeRange">
 			<button data-days="7" data-i18n="dash.range7">7 days</button>
 			<button data-days="30" aria-pressed="true" data-i18n="dash.range30">30 days</button>
 			<button data-days="365" data-i18n="dash.rangeYear">Year</button>
@@ -76,8 +76,8 @@
 	<!-- Signed in, with nothing synced yet. Its code form posts to /connect, which asks to allow the computer. -->
 	<div id="setup" class="empty" hidden>
 		<div id="setup-steps"></div>
-		<p class="waiting" role="status"><span class="dot live"></span><span data-i18n="dash.setup.waiting">Waiting for your first sync. This page updates on its own.</span></p>
-		<p class="muted fine" data-i18n="dash.setup.upload">Can't reach this site from that computer? <a href="settings.html#data">Upload a stats file</a> instead.</p>
+		<p class="waiting" role="status"><span class="dot live"></span><span data-i18n="dash.setup.waiting">Listening for your first sync…</span></p>
+		<p class="muted fine" data-i18n="dash.setup.upload">Can't reach this site from that computer? <a href="settings.html#data">Upload a stats file</a>.</p>
 	</div>
 
 	<!-- Nothing to show, and nothing the visitor can set up from here. -->
@@ -88,7 +88,7 @@
 	</div>
 
 	<!-- Until the first answer arrives: the page's own shapes, so nothing jumps when the stats do. -->
-	<div id="loading" class="loading" role="status" aria-label="Loading your stats" data-i18n-attr="aria-label:dash.loading">
+	<div id="loading" class="loading" role="status" aria-label="Crunching your hours…" data-i18n-attr="aria-label:dash.loading">
 		<div class="stats six">
 			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
 			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
@@ -125,7 +125,7 @@
 		<div class="stats six">
 			<div class="stat"><div class="label" data-i18n="common.engaged">Engaged</div><div class="value" id="s-total">-</div><div class="hint" id="s-total-hint"></div></div>
 			<div class="stat"><div class="label" data-i18n="dash.stat.today">Today</div><div class="value" id="s-today">-</div><div class="hint" id="s-today-hint"></div></div>
-			<div class="stat"><div class="label" data-i18n="common.streak">Streak</div><div class="value" id="s-streak">-</div><div class="hint" data-i18n="common.streakHint">days in a row with activity</div></div>
+			<div class="stat"><div class="label" data-i18n="common.streak">Streak</div><div class="value" id="s-streak">-</div><div class="hint" data-i18n="common.streakHint">days in a row</div></div>
 			<div class="stat"><div class="label" data-i18n="dash.stat.topProject">Top project</div><div class="value" id="s-top">-</div><div class="hint" id="s-top-hint"></div></div>
 			<div class="stat"><div class="label" data-i18n="dash.stat.prompts">Prompts</div><div class="value" id="s-prompts">-</div><div class="hint" id="s-prompts-hint"></div></div>
 			<div class="stat"><div class="label" data-i18n="dash.stat.tokens">Tokens</div><div class="value" id="s-tokens">-</div><div class="hint" id="s-tokens-hint"></div></div>

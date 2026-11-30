@@ -24,7 +24,7 @@
 		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
 		<a href="https://github.com/part-avocado/helios" class="opt local-only" data-i18n="nav.github">GitHub</a>
 	</div>
-	<button class="theme" type="button" data-theme-toggle aria-label="Switch between dark and light" title="Switch between dark and light" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5a5.5 5.5 0 0 1-7-7 5.5 5.5 0 1 0 7 7z"/></svg></button>
+	<button class="theme" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5a5.5 5.5 0 0 1-7-7 5.5 5.5 0 1 0 7 7z"/></svg></button>
 	<button class="theme lang" type="button" data-lang-toggle>日本語</button>
 	<a class="btn primary small guest-only" href="/login" data-i18n="nav.signIn">Sign in</a>
 	<details class="account hosted-only">
@@ -56,7 +56,7 @@
 	</div>
 
 	<!-- Until the profile arrives: the page's own shapes, so nothing jumps when it does. -->
-	<div id="loading" class="loading" role="status" aria-label="Loading this profile" data-i18n-attr="aria-label:profile.loading">
+	<div id="loading" class="loading" role="status" aria-label="Loading this profile…" data-i18n-attr="aria-label:profile.loading">
 		<div class="stats">
 			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
 			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
@@ -71,10 +71,10 @@
 
 	<div id="content" hidden>
 		<div class="stats">
-			<div class="stat"><div class="label" data-i18n="common.engaged">Engaged</div><div class="value" id="s-total">-</div><div class="hint" data-i18n="profile.pastYear">in the past year</div></div>
+			<div class="stat"><div class="label" data-i18n="common.engaged">Engaged</div><div class="value" id="s-total">-</div><div class="hint" data-i18n="profile.pastYear">past year</div></div>
 			<div class="stat"><div class="label" data-i18n="profile.thisWeek">This week</div><div class="value" id="s-week">-</div><div class="hint" id="s-week-hint"></div></div>
-			<div class="stat"><div class="label" data-i18n="common.streak">Streak</div><div class="value" id="s-streak">-</div><div class="hint" data-i18n="common.streakHint">days in a row with activity</div></div>
-			<div class="stat"><div class="label" data-i18n="profile.activeDays">Active days</div><div class="value" id="s-days">-</div><div class="hint" data-i18n="profile.pastYear">in the past year</div></div>
+			<div class="stat"><div class="label" data-i18n="common.streak">Streak</div><div class="value" id="s-streak">-</div><div class="hint" data-i18n="common.streakHint">days in a row</div></div>
+			<div class="stat"><div class="label" data-i18n="profile.activeDays">Active days</div><div class="value" id="s-days">-</div><div class="hint" data-i18n="profile.pastYear">past year</div></div>
 		</div>
 		<div class="panels">
 			<div class="panel wide"><h2 data-i18n="common.activity">Activity</h2><div class="heatmap" id="heatmap"></div>

@@ -141,7 +141,7 @@ export async function authorizeConnector(request: Request, env: Env, url: URL): 
 		params = new URLSearchParams(await readText(request, 16 << 10))
 	}
 	const client = await readClient(env, params.get('client_id') ?? '')
-	if (!client) return page(400, 'Can’t connect', `<p class="muted">The app that sent you here isn’t registered with this site. Remove the connector and add it again.</p>`)
+	if (!client) return page(400, 'Can’t connect', `<p class="muted">This app isn’t registered here. Remove the connector and add it again.</p>`)
 	let ask: Ask
 	try {
 		ask = readAsk(params)
@@ -157,7 +157,7 @@ export async function authorizeConnector(request: Request, env: Env, url: URL): 
 		const again = new URLSearchParams([...params].filter(([k]) => k !== 'decision'))
 		return redirect(`/login?next=${encodeURIComponent(`/oauth/authorize?${again}`)}`)
 	}
-	if (user.ban) return page(403, 'This account is banned', `<p class="muted">A banned account can’t connect apps.</p>`)
+	if (user.ban) return page(403, 'Account banned', `<p class="muted">A banned account can’t connect apps.</p>`)
 	if (request.method === 'GET') return allowPage(ask, client, params.get('client_id')!, user)
 	if (params.get('decision') !== 'allow') return redirect(back(ask, { error: 'access_denied' }))
 	const code = 'tdm_' + randomToken(24)
@@ -190,12 +190,12 @@ function allowPage(ask: Ask, client: Client, id: string, user: User): Response {
 		.map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
 		.join('')
 	return page(200, `Connect ${client.name}`, `
-		<p class="muted"><b class="site">${esc(client.name)}</b> (${esc(ask.redirect.origin)}) would like to add time to your helios hours.</p>
+		<p class="muted"><b class="site">${esc(client.name)}</b> (${esc(ask.redirect.origin)}) wants to add time to your helios hours.</p>
 		<ul class="grants">
-			<li>Record when a chat starts and finishes a reply, counted as <code>${esc(client.tool)}</code></li>
-			<li>Read your hours and projects, to answer your questions about them</li>
+			<li>Record when replies start and finish, counted as <code>${esc(client.tool)}</code></li>
+			<li>Read your hours and projects</li>
 		</ul>
-		<p class="fine muted">It never sends your messages or Claude’s replies, only times and word counts. It gets a sync key named “${esc(client.name)} connector”: revoke it under Settings, then Setup, to disconnect it.</p>
+		<p class="fine muted">It sends only times and word counts, never messages or replies. To disconnect, revoke the “${esc(client.name)} connector” sync key under Settings, then Setup.</p>
 		<form method="post" action="/oauth/authorize">${hidden}
 			<button class="btn primary" name="decision" value="allow">Allow</button>
 			<button class="btn" name="decision" value="deny">Cancel</button>

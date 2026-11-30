@@ -76,7 +76,7 @@ export async function authorize(request: Request, env: Env, url: URL): Promise<R
 		return redirect(`/login?next=${encodeURIComponent(`/authorize?${again}`)}`)
 	}
 	if (user.ban) {
-		return page(403, 'This account is banned', `<p class="muted">A banned account can’t sign in to other sites with helios.</p>
+		return page(403, 'Account banned', `<p class="muted">A banned account can’t sign in to other sites.</p>
 			<a class="btn" href="${esc(back(ask, { error: 'access_denied' }))}">Back to ${esc(ask.redirect.host)}</a>`)
 	}
 	if (request.method === 'GET') return allowPage(ask, user)
@@ -106,13 +106,13 @@ function allowPage(ask: Ask, user: User): Response {
 		.map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`)
 		.join('')
 	return page(200, `Sign in to ${ask.name}`, `
-		<p class="muted"><b class="site">${esc(ask.redirect.origin)}</b> would like to read your helios stats.</p>
+		<p class="muted"><b class="site">${esc(ask.redirect.origin)}</b> wants to read your helios stats.</p>
 		<ul class="grants">
 			<li>Your name and Slack ID</li>
-			<li>Your projects, with their repositories and hours</li>
-			<li>Your hours on each day</li>
+			<li>Your projects, repositories, and hours</li>
+			<li>Your hours per day</li>
 		</ul>
-		<p class="fine muted">It can’t upload, change, or delete anything, and never sees folders on your computer. Revoke it any time under Settings, then API.</p>
+		<p class="fine muted">It can’t change anything and never sees your folders. Revoke it any time under Settings, then API.</p>
 		<form method="post" action="/authorize">${hidden}
 			<button class="btn primary" name="decision" value="allow">Allow</button>
 			<button class="btn" name="decision" value="deny">Cancel</button>

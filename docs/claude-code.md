@@ -1,94 +1,94 @@
 # Claude Code
 
-helios counts Claude Code in two ways: it reads the transcripts Claude Code saves, and, with hooks installed, it records each event as it happens.
+helios counts Claude Code two ways: saved transcripts, and hooks that record each event live.
 
 ## Transcripts
 
-helios reads transcripts from `$CLAUDE_CONFIG_DIR` (which may list several folders), `~/.claude`, and `~/.config/claude`.
+Read from `$CLAUDE_CONFIG_DIR` (may list several folders), `~/.claude`, and `~/.config/claude`.
 
-It tells your prompts apart from tool results, compaction summaries, background notices, and subagent activity. Subagent transcripts are ignored: their time, tokens, and edits do not count.
+helios separates your prompts from tool results, compaction summaries, background notices, and subagent activity. Subagent transcripts are ignored: their time, tokens, and edits don't count.
 
 ## Hooks
 
-With hooks installed, Claude Code runs `helios hook claude-code` when a session starts or ends, when you send a prompt, and when Claude finishes.
+Claude Code runs `helios hook claude-code` at session start and end, at each prompt, and when Claude finishes.
 
-Each run adds one line to a local journal. The line holds the time, session, folder, and the prompt's word counts and fingerprint, never its text. If Claude Code deletes a transcript, the journal still has that session.
+Each run adds one line to a local journal: time, session, folder, and the prompt's word counts and fingerprint. Never its text. If Claude Code deletes a transcript, the journal still has the session.
 
 <a id="claude-code-in-the-cloud-codespaces-and-remote-machines"></a>
-## Claude Code in the cloud, Codespaces, and remote machines
+## Cloud, Codespaces, and remote machines
 
-Which setup fits depends on whether the machine lasts.
+The setup depends on whether the machine lasts.
 
-### A machine you keep, such as an SSH box
+### A machine you keep
 
-Install helios there and connect it like any computer. With no browser on it, you have three ways to connect:
+Such as an SSH box. Install helios and connect it like any computer. Without a browser, pick one:
 
-- **A code.** Run `helios login -server https://your-site -no-open`. It prints a code to type on the site from any other device.
-- **A sync key.** Make one on the site under Settings, Setup, Sync keys, and run `helios sync -server https://your-site -key tdk_…`.
-- **Environment variables.** Set `HELIOS_SERVER` and `HELIOS_KEY` in the box's environment. This needs no login. Hooks then send each event as it happens and sync in the background, just as after a login.
+- **Code.** `helios login -server https://your-site -no-open` prints a code to type on the site from another device.
+- **Sync key.** Make one under Settings, Setup, Sync keys, then run `helios sync -server https://your-site -key tdk_…`.
+- **Environment variables.** Set `HELIOS_SERVER` and `HELIOS_KEY`. No login needed.
 
-The box keeps its own journal, is listed as a computer of its own, and syncs in the background.
+The box keeps its own journal, is listed as its own computer, and syncs in the background.
 
-### A machine that goes away: cloud sessions, Codespaces, dev containers
+### A machine that goes away
 
-Transcripts and the journal in a cloud container disappear with it. So there helios sends each hook event straight to your site instead of keeping a journal. This is called cloud mode.
+Cloud sessions, Codespaces, dev containers. Transcripts and the journal vanish with the container, so helios sends each hook event straight to your site. This is cloud mode.
 
-Cloud mode is on when both of these are true:
+Cloud mode is on when both hold:
 
-- `HELIOS_SERVER` and `HELIOS_KEY` are both set.
-- One of `CLAUDE_CODE_REMOTE`, `CODESPACES`, or `HELIOS_CLOUD` is `1` or `true`. Claude Code on the web sets the first by itself, and GitHub Codespaces sets the second.
+- `HELIOS_SERVER` and `HELIOS_KEY` are set.
+- One of `CLAUDE_CODE_REMOTE`, `CODESPACES`, or `HELIOS_CLOUD` is `1` or `true`. Claude Code on the web sets the first; GitHub Codespaces sets the second.
 
-To set it up:
+Setup:
 
-1. On the site, make a sync key under Settings, Setup, Sync keys. Copy it when it shows: the site shows it once.
-2. Add two secrets to the environment: `HELIOS_SERVER` (your site) and `HELIOS_KEY` (the key). For Codespaces, add them as Codespaces secrets of your account or the repository. Also set `HELIOS_CLOUD=1`, unless the environment sets `CLAUDE_CODE_REMOTE` or `CODESPACES` itself.
-3. Add this to the environment's setup script. For a Codespace or dev container, add it to `postCreateCommand` in `devcontainer.json`:
+1. Make a sync key under Settings, Setup, Sync keys. Copy it: the site shows it once.
+2. Add two secrets to the environment: `HELIOS_SERVER` (your site) and `HELIOS_KEY` (the key). For Codespaces, use Codespaces secrets of your account or the repository. Set `HELIOS_CLOUD=1` too, unless the environment sets `CLAUDE_CODE_REMOTE` or `CODESPACES`.
+3. Add this line to the environment's setup script. For a Codespace or dev container, that is `postCreateCommand` in `devcontainer.json`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh | HELIOS_CLOUD=1 sh
 ```
 
-That line installs helios, creates `~/.claude` if no Claude Code folder exists, and adds the hooks of every tool it finds, without asking.
+The line installs helios, creates `~/.claude` if no Claude Code folder exists, and adds hooks for every tool found, without asking.
 
-To check, run `helios doctor`. It says whether cloud mode is on, and which secret is missing when it is not.
+Check with `helios doctor`. It reports whether cloud mode is on and which secret is missing.
 
 <a id="or-commit-the-hooks-to-the-repository"></a>
-### Or commit the hooks to the repository
+### Or commit the hooks
 
-If you can't edit the environment's setup script, run this once in the repository, on your own computer, and commit the file it writes:
+Can't edit the setup script? Run this once in the repository, on your own computer, and commit the file it writes:
 
 ```sh
 helios setup claude -project
 ```
 
-It adds hooks to the repository's `.claude/settings.json`, keeping whatever is there. You still add the two secrets to the environment.
+It adds hooks to the repository's `.claude/settings.json` and keeps what is there. You still add the two secrets.
 
-What the committed hooks do depends on where they run:
+Behavior of the committed hooks:
 
-- **Where `HELIOS_KEY` is set**, the session's start installs helios if it is missing. Each prompt and reply then runs `helios hook claude-code -project`, found on `PATH` or in `~/.local/bin`.
-- **Where `HELIOS_KEY` is not set**, they do nothing. Nothing is installed or recorded for teammates who don't use helios.
-- **Where your own Claude Code settings already have helios's hooks**, they also do nothing, so each event is recorded once. That is the case on your own computer, or on a machine the setup script set up.
+- **`HELIOS_KEY` set:** session start installs helios if missing. Each prompt and reply runs `helios hook claude-code -project`, found on `PATH` or in `~/.local/bin`.
+- **`HELIOS_KEY` not set:** nothing happens. Teammates without helios are unaffected.
+- **Your own Claude Code settings already have helios's hooks:** nothing happens, so each event is recorded once. True on your own computer and on machines the setup script set up.
 
-If the repository's hooks don't end in `-project`, an older helios added them, and those don't check for your own hooks. Run `helios setup claude -project` again and commit the change.
+Hooks that don't end in `-project` come from an older helios and skip that last check. Rerun `helios setup claude -project` and commit.
 
-To take the hooks out again, run `helios setup claude -project -remove-hooks`.
+Remove them with `helios setup claude -project -remove-hooks`.
 
-### What cloud mode sends
+### Data sent in cloud mode
 
-Each event goes to your site as it happens. It holds what a journal line holds: the time, tool, session, and a prompt's word counts and fingerprint, never its text.
+Each event goes to your site as it happens, with what a journal line holds: time, tool, session, and the prompt's word counts and fingerprint. Never its text.
 
-The site can't look the folder up later, so the event also carries:
+The site can't look up the folder later, so the event also carries:
 
-- the repository, named from its `origin` remote, without any sign-in the remote holds;
-- the folder's path inside the container, such as `/home/user/repo`.
+- the repository, from its `origin` remote, without any sign-in the remote holds;
+- the folder's path in the container, such as `/home/user/repo`.
 
-A reply's end also carries the tokens and lines of that turn, read from the transcript, and your commits in the repository since the last one.
+A reply's end also carries that turn's tokens and lines, read from the transcript, and your commits in the repository since the last one.
 
 No sync runs there, and no account key is made.
 
-### How cloud sessions are counted
+### Counting
 
-- **One computer.** Cloud sessions all count as one computer, called "cloud", however many containers ran them. So a new container never adds a computer to your list.
-- **No clock correction.** That computer's records are used at the times the container gave them.
-- **No time zone of its own.** Its days are counted at the UTC offset your own computers pinned for your account.
-- **No subagents.** Subagent activity is not counted there either.
+- **One computer.** All cloud sessions count as one computer, "cloud", across any number of containers.
+- **No clock correction.** Records use the container's times.
+- **No time zone.** Days use the UTC offset your own computers pinned for your account.
+- **No subagents.** Subagent activity isn't counted.

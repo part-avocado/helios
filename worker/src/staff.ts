@@ -224,9 +224,9 @@ export async function keys(env: Env, actor: User) {
 export async function createKey(env: Env, actor: User, body: { name?: unknown }) {
 	need(actor, 2)
 	const name = String(body.name ?? '').trim().slice(0, 60)
-	if (!name) throw new Refusal(400, 'Name the key after what will use it, so you can tell your keys apart.')
+	if (!name) throw new Refusal(400, 'Give it a name!')
 	const have = await env.DB.prepare('SELECT COUNT(*) AS n FROM review_keys WHERE slack_id = ?').bind(actor.slack_id).first<{ n: number }>()
-	if ((have?.n ?? 0) >= MAX_KEYS) throw new Refusal(409, `You have ${MAX_KEYS} keys, which is the most one person can have. Revoke one first.`)
+	if ((have?.n ?? 0) >= MAX_KEYS) throw new Refusal(409, `You have ${MAX_KEYS} keys, the max. Revoke one first.`)
 	const key = 'tdr_' + randomToken(24)
 	const hint = key.slice(0, 9)
 	const row = await env.DB.prepare('INSERT INTO review_keys (slack_id, name, hash, hint, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id')

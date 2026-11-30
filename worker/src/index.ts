@@ -27,7 +27,7 @@ export default {
 		} catch (e) {
 			if (e instanceof Refusal) return guard(new Response(e.message + '\n', { status: e.status, headers: { 'Cache-Control': 'no-store', ...e.headers } }))
 			console.error(JSON.stringify({ message: 'request failed', path: new URL(request.url).pathname, error: String(e), stack: (e as Error)?.stack }))
-			return guard(new Response('Something went wrong on the server. Try again in a moment.\n', { status: 500 }))
+			return guard(new Response('Something broke on our end. Try again in a moment.\n', { status: 500 }))
 		}
 	},
 	// Hourly: ask GitHub which claimed commits exist.

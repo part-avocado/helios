@@ -1,6 +1,6 @@
 # Install
 
-## macOS, Linux, and Git Bash on Windows
+## macOS, Linux, Git Bash on Windows
 
 ```
 curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh | sh
@@ -12,56 +12,62 @@ curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh
 irm https://raw.githubusercontent.com/part-avocado/helios/main/install.ps1 | iex
 ```
 
-## What the installer does
+## Installer steps
 
-1. Downloads the right binary for your computer.
-2. Checks it against the release's `checksums.txt`. This needs `sha256sum`, `shasum`, or `openssl`. Without one of them, it installs nothing.
-3. Installs it to `~/.local/bin`, or `%LOCALAPPDATA%\Programs\helios` on Windows. No admin rights are needed.
+1. Downloads the binary for your computer.
+2. Checks it against the release's `checksums.txt`. Needs `sha256sum`, `shasum`, or `openssl`; without one, it installs nothing.
+3. Installs to `~/.local/bin`, or `%LOCALAPPDATA%\Programs\helios` on Windows. No admin rights.
 4. Adds that folder to your PATH.
 5. Runs `helios setup`.
 
-When `helios` starts working depends on which command you ran:
+After installing:
 
-- **The first command** writes the PATH change to your shell's profile. Open a new terminal before you run `helios` yourself.
-- **The PowerShell command** also adds the folder to the window you installed from, so `helios` works there straight away. Restart any other terminal that was already open.
+- **Shell installer:** open a new terminal before running `helios`.
+- **PowerShell installer:** `helios` works at once in that window. Restart other open terminals.
 
-## Updating
+## Update
 
-| Command | What it does |
+| Command | Action |
 | --- | --- |
-| `helios update` | Installs the latest version. Running the install command again does the same. |
-| `helios update -check` | Only says whether a newer version is out. |
-| `helios update v0.5.0` | Installs one version in particular, even an older one. |
+| `helios update` | Install the latest version. Same as running the installer again. |
+| `helios update -check` | Only report whether a newer version is out. |
+| `helios update v0.5.0` | Install one version, even an older one. |
 
-`helios update` and the installer both run `helios setup` again with the new version, to bring hooks and plugins up to date.
+Both `helios update` and the installer rerun `helios setup` to refresh hooks and plugins.
 
 ### Automatic updates
 
-Once a day, a background sync checks for a newer release. When there is one, `helios` prints one line to say so. It installs nothing by itself.
+A background sync checks for a new release once a day. By default `helios` prints one line about it and installs nothing.
 
-To have helios update itself, run `helios update -auto on`. From then on, the daily check:
+`helios update -auto on` makes the daily check:
 
-- installs each new release once it matches the release's checksums and runs as that version;
-- keeps the version it replaced beside it, with `.old` on the end;
-- says that it updated, for three days.
+- install each new release, once it matches the release's checksums and runs as that version;
+- keep the replaced version beside it, with `.old` on the end;
+- report the update for three days.
 
-After an update like this, run `helios setup` to bring hooks and plugins up to date. To stop automatic updates, run `helios update -auto off`.
+After an automatic update, run `helios setup` to refresh hooks and plugins.
 
-The checksums come from the same release as the binary. So auto-update trusts GitHub and helios's release workflow as much as the installer does.
+`helios update -auto off` stops it.
+
+The checksums come from the same release as the binary. Auto-update trusts GitHub and the release workflow, as the installer does.
 
 ## Installer options
 
-These optional environment variables change what the installer does:
+Optional environment variables:
 
 | Variable | Effect |
 | --- | --- |
-| `HELIOS_VERSION` | Install a specific release, such as `v0.1.0`. |
+| `HELIOS_VERSION` | Install one release, such as `v0.1.0`. |
 | `HELIOS_INSTALL_DIR` | Install to another folder. |
-| `HELIOS_NO_MODIFY_PATH` | Don't edit your shell profile or PATH. Print the line to add instead. |
-| `HELIOS_NO_SETUP` | Don't run `helios setup` afterwards. |
-| `HELIOS_CLOUD` | Set to `1` in a cloud environment, Codespace, or dev container. It sets up Claude Code and every other tool found, without asking. Also set `HELIOS_SERVER` and `HELIOS_KEY` there; see [Claude Code in the cloud](claude-code.md#claude-code-in-the-cloud-codespaces-and-remote-machines). |
-| `HELIOS_BASE_URL` | Download the binary and `checksums.txt` from this URL, such as a mirror, instead of the GitHub release. |
+| `HELIOS_NO_MODIFY_PATH` | Leave your shell profile and PATH alone. Print the line to add. |
+| `HELIOS_NO_SETUP` | Skip `helios setup`. |
+| `HELIOS_CLOUD` | `1` in a cloud environment, Codespace, or dev container. Sets up every tool found, without asking. Also set `HELIOS_SERVER` and `HELIOS_KEY`; see [Claude Code in the cloud](claude-code.md#claude-code-in-the-cloud-codespaces-and-remote-machines). |
+| `HELIOS_BASE_URL` | Download the binary and `checksums.txt` from this URL, such as a mirror. |
 
 ## Install with Go
 
-With Go 1.25 or later you can also run `go install github.com/part-avocado/helios/cmd/helios@latest`.
+Needs Go 1.25 or later:
+
+```
+go install github.com/part-avocado/helios/cmd/helios@latest
+```
