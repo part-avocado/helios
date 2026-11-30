@@ -153,7 +153,7 @@ jobs:
           $out = & "$dir\helios.exe" uninstall -yes -keep-data | Out-String
           Write-Host $out
           if (& $inPath) { throw 'uninstall left the folder in the user Path' }
-          if ($out -notmatch 'once this window closes') { throw 'uninstall did not say to delete the running binary' }
+          if ($out -notmatch 'after this window closes') { throw 'uninstall did not say to delete the running binary' }
       - name: Windows PowerShell 5.1 runs install.ps1 too
         if: runner.os == 'Windows'
         shell: powershell
