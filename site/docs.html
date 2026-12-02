@@ -189,7 +189,7 @@
 		<tr><td>SPAN / SESSION TIME</td><td>Clock time from first to last activity.</td></tr>
 		<tr><td>PROMPTS</td><td>Prompts that earned time.</td></tr>
 		<tr><td>SKIPPED</td><td>Prompts that earned no time.</td></tr>
-		<tr><td>TOKENS IN/OUT</td><td>Tokens the model read (including cached) and wrote.</td></tr>
+		<tr><td>TOKENS IN/OUT</td><td>New input tokens the model read (uncached input plus cache writes) and tokens it wrote. Cache reads, where the model rereads the whole conversation on every tool call, are left out because they dwarf the rest; <code>-json</code> gives them as <code>tokens_cached</code>.</td></tr>
 		<tr><td>TOOLS</td><td>AI tools used in the block.</td></tr>
 	</table>
 	<p>Flags:</p>
@@ -286,6 +286,7 @@
 		<tr><td>Codex</td><td>The usage saved with each response, from the increase in its running totals.</td></tr>
 		<tr><td>Amp</td><td>The usage Amp gives the helios plugin at each turn end. Needs helios v0.6.0 or later; older Amp turns have no tokens.</td></tr>
 	</table>
+	<p><strong>In</strong> counts the input the model read fresh: uncached input plus tokens written to the prompt cache. Each tool call in a turn sends the whole conversation again, and most of it comes back from the cache, so cache reads alone often run to tens of millions of tokens a day. They are kept apart as <code>tokens_cached</code> in <code>helios -json</code> rather than added to <strong>In</strong>. For Codex, whose input count includes its cached input, the cached part is moved to <code>tokens_cached</code> the same way.</p>
 
 	<h2 id="claude-code">Claude Code</h2>
 	<p>helios reads Claude Code's saved transcripts, and its hooks record each event as it happens.</p>
