@@ -8,10 +8,14 @@ import (
 	"github.com/part-avocado/helios/internal/timeline"
 )
 
+// ClaudeParser parses one Claude Code transcript. A response saved more than
+// once in the file counts once. Each counted response and edit is also noted
+// as a claim, so Dedupe can drop the copies a resumed session carries over
+// from another file; that lets files be parsed in parallel.
 func ClaudeParser() Parser {
-	counted := map[string]bool{}
 	return func(r io.Reader, id string) (Raw, error) {
 		out := Raw{Tool: "claude-code", ID: id}
+		counted := map[string]bool{}
 		err := lines(r, func(b []byte) {
 			var rec claudeRecord
 			if json.Unmarshal(b, &rec) != nil || (rec.Type != "user" && rec.Type != "assistant") {
@@ -47,7 +51,8 @@ func ClaudeParser() Parser {
 				key := msg.ID + "\x00" + rec.RequestID
 				if u := msg.Usage; key != "\x00" && !counted[key] {
 					counted[key] = true
-					ev.In, ev.Out = u.Input+u.CacheCreate+u.CacheRead, u.Output
+					ev.In, ev.Out, ev.Cached = u.Input+u.CacheCreate, u.Output, u.CacheRead
+					out.claims = append(out.claims, claim{event: len(out.Events), key: key, in: ev.In, out: ev.Out, cached: ev.Cached})
 				}
 				var edit Edit
 				var calls []struct {
@@ -64,6 +69,7 @@ func ClaudeParser() Parser {
 					if e, ok := claudeEdit(c.Name, c.Input); ok {
 						if c.ID != "" {
 							counted["tool\x00"+c.ID] = true
+							out.claims = append(out.claims, claim{event: len(out.Events), key: "tool\x00" + c.ID, edit: e})
 						}
 						edit.merge(e)
 					}

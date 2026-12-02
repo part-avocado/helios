@@ -19,7 +19,7 @@ func init() {
 	for _, w := range strings.Fields(`continue cont go on ahead proceed yes yeah yep yup y ok okay k sure
 		do it that this again try keep going fix please pls plz still broken doesnt dont isnt not no work
 		works working same error lgtm next more and the thanks thx ty good great nice cool now just
-		run retry redo whatever anything fine`) {
+		run retry redo whatever anything fine carry resume sounds c where you left off until done finish alright`) {
 		lowEffort[w] = true
 	}
 }

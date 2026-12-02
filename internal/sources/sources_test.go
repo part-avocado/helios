@@ -103,18 +103,30 @@ func sum(r Raw) (in, out int64) {
 	return
 }
 
+func cached(r Raw) (n int64) {
+	for _, e := range r.Events {
+		n += e.Cached
+	}
+	return
+}
+
 func TestTokens(t *testing.T) {
 	resp := `{"type":"assistant","timestamp":"2026-11-20T15:00:05.000Z","requestId":"r1","message":{"id":"m1","content":"x","usage":{"input_tokens":10,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000,"output_tokens":7}}}
 {"type":"assistant","timestamp":"2026-11-20T15:00:06.000Z","requestId":"r1","message":{"id":"m1","content":"y","usage":{"input_tokens":10,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000,"output_tokens":7}}}
 `
 	parse := ClaudeParser()
 	r, _ := parse(strings.NewReader(resp+`{"type":"assistant","timestamp":"2026-11-20T15:01:00.000Z","requestId":"r2","message":{"id":"m2","content":"z","usage":{"input_tokens":5,"output_tokens":3}}}`), "a")
-	if in, out := sum(r); in != 1115 || out != 10 {
-		t.Errorf("claude tokens = %d/%d, want 1115/10", in, out)
+	if in, out := sum(r); in != 115 || out != 10 || cached(r) != 1000 {
+		t.Errorf("claude tokens = %d/%d cached %d, want 115/10 cached 1000", in, out, cached(r))
 	}
-	r, _ = parse(strings.NewReader(resp), "resumed")
-	if in, out := sum(r); in != 0 || out != 0 || len(r.Events) != 2 {
+	resumed, _ := parse(strings.NewReader(resp), "resumed")
+	raws := []Raw{r, resumed}
+	Dedupe(raws)
+	if in, out := sum(raws[1]); in != 0 || out != 0 || cached(raws[1]) != 0 || len(raws[1].Events) != 2 {
 		t.Errorf("copied response counted again: %d/%d", in, out)
+	}
+	if in, _ := sum(raws[0]); in != 115 {
+		t.Errorf("first copy lost its tokens: %d", in)
 	}
 
 	codex := `{"timestamp":"2026-11-20T15:00:00.000Z","type":"session_meta","payload":{"id":"c1","cwd":"/src","source":"cli"}}
@@ -124,8 +136,8 @@ func TestTokens(t *testing.T) {
 {"timestamp":"2026-11-20T15:00:09.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":2500,"cached_input_tokens":1900,"output_tokens":90}}}}
 `
 	r, _ = ParseCodex(strings.NewReader(codex), "c")
-	if in, out := sum(r); in != 2500 || out != 90 {
-		t.Errorf("codex tokens = %d/%d, want 2500/90", in, out)
+	if in, out := sum(r); in != 600 || out != 90 || cached(r) != 1900 {
+		t.Errorf("codex tokens = %d/%d cached %d, want 600/90 cached 1900", in, out, cached(r))
 	}
 }
 
@@ -195,8 +207,11 @@ func TestEdits(t *testing.T) {
 	parse := ClaudeParser()
 	r, _ := parse(strings.NewReader(claude), "s")
 	fork, _ := parse(strings.NewReader(claude[strings.Index(claude, "\n")+1:]), "fork")
+	raws := []Raw{r, fork}
+	Dedupe(raws)
+	r = raws[0]
 	got := [][3]int{}
-	for _, raw := range []Raw{r, fork} {
+	for _, raw := range raws {
 		for _, e := range raw.Events {
 			got = append(got, [3]int{e.Added, e.Removed, len(raw.Edits)})
 		}

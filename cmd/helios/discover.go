@@ -36,7 +36,7 @@ func locations(claudeFlag, codexFlag string) []location {
 	claude := pick(claudeFlag, os.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(home, ".claude"), filepath.Join(xdg, "claude"))
 	codex := pick(codexFlag, os.Getenv("CODEX_HOME"), filepath.Join(home, ".codex"))
 
-	parseClaude := sources.ClaudeParser() // shared, so copied usage counts once across dirs
+	parseClaude := sources.ClaudeParser() // load's Dedupe counts copied usage once across dirs
 	var out []location
 	for _, d := range claude {
 		out = append(out, location{"Claude Code", d, []string{filepath.Join(d, "projects")}, parseClaude})
@@ -103,20 +103,27 @@ func load(locs []location, since time.Time) (raws []sources.Raw, stats []found, 
 	}
 	bar := newBar("Reading logs", int64(len(files)), "files")
 	defer bar.done()
-	for n, f := range files {
-		r, w := sources.ParseFile(f.path, locs[f.loc].Parser)
-		if w != "" {
-			warnings = append(warnings, w)
+	paths := make([]string, len(files))
+	for i, f := range files {
+		paths[i] = f.path
+	}
+	done := int64(0)
+	parsed := sources.ParseAll(paths, func(i int) sources.Parser { return locs[files[i].loc].Parser }, func() {
+		done++
+		bar.set(done)
+	})
+	for n, r := range parsed {
+		if r.Warning != "" {
+			warnings = append(warnings, r.Warning)
 		}
 		if len(r.Events) > 0 {
-			raws = append(raws, r)
-			st := &stats[f.loc]
+			raws = append(raws, r.Raw)
+			st := &stats[files[n].loc]
 			st.Sessions++
 			if last := r.Events[len(r.Events)-1].Time; last.After(st.Newest) {
 				st.Newest = last
 			}
 		}
-		bar.set(int64(n + 1))
 	}
 	return raws, stats, warnings
 }

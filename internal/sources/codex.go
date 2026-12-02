@@ -11,7 +11,7 @@ import (
 func ParseCodex(r io.Reader, id string) (Raw, error) {
 	out := Raw{Tool: "codex", ID: id}
 	subagent, seenMeta := false, false
-	var lastIn, lastOut int64
+	var lastIn, lastOut, lastCached int64
 	patched := map[string]bool{}
 	err := lines(r, func(b []byte) {
 		var rec struct {
@@ -82,12 +82,15 @@ func ParseCodex(r io.Reader, id string) (Raw, error) {
 			var info struct {
 				Total struct {
 					Input  int64 `json:"input_tokens"`
+					Cached int64 `json:"cached_input_tokens"`
 					Output int64 `json:"output_tokens"`
 				} `json:"total_token_usage"`
 			}
 			if json.Unmarshal(p.Info, &info) == nil && (info.Total.Input > lastIn || info.Total.Output > lastOut) {
-				ev.In, ev.Out = max(0, info.Total.Input-lastIn), max(0, info.Total.Output-lastOut)
-				lastIn, lastOut = info.Total.Input, info.Total.Output
+				// Codex's input_tokens includes the cached part; count it apart.
+				cached := min(max(0, info.Total.Cached-lastCached), max(0, info.Total.Input-lastIn))
+				ev.In, ev.Out, ev.Cached = max(0, info.Total.Input-lastIn)-cached, max(0, info.Total.Output-lastOut), cached
+				lastIn, lastOut, lastCached = info.Total.Input, info.Total.Output, max(lastCached, info.Total.Cached)
 			}
 		case "user_message", "item_completed":
 			text, ok := codexPrompt(p.Type, p.Message, p.Item)

@@ -27,8 +27,10 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"text/tabwriter"
 	"time"
 
@@ -186,6 +188,58 @@ func newLookups(resolve func(sources.Raw) (timeline.Project, string)) *lookups {
 	return &lookups{resolve: resolve, vocabs: map[string]textscore.Vocab{}, commits: map[string]*commitLines{}}
 }
 
+// prefetch reads, a few repositories at a time, the commits and vocabularies
+// buildSessions will ask for one by one, so the slow part (git and file reads)
+// runs in parallel. It reads only what buildSessions would read anyway.
+func (look *lookups) prefetch(raws []sources.Raw, root func(int) string, cutoff time.Time) {
+	needCommits, needVocab := map[string]bool{}, map[string]bool{}
+	for i, r := range raws {
+		dir := root(i)
+		for j, e := range r.Events {
+			if !e.Time.After(cutoff) {
+				continue
+			}
+			if _, ok := look.commits[dir]; !ok {
+				needCommits[dir] = true
+			}
+			if s, ok := r.Scores[j]; ok && s.Sim != 0 && len(s.Unknown) > 0 {
+				if _, ok := look.vocabs[dir]; !ok {
+					needVocab[dir] = true
+				}
+			}
+		}
+	}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, runtime.GOMAXPROCS(0))
+	run := func(f func()) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			f()
+		}()
+	}
+	for dir := range needCommits {
+		run(func() {
+			c := readCommits(dir, cutoff)
+			mu.Lock()
+			look.commits[dir] = c
+			mu.Unlock()
+		})
+	}
+	for dir := range needVocab {
+		run(func() {
+			v := textscore.RepoVocab(dir)
+			mu.Lock()
+			look.vocabs[dir] = v
+			mu.Unlock()
+		})
+	}
+	wg.Wait()
+}
+
 // buildReport credits the events of raws after cutoff.
 func buildReport(raws []sources.Raw, cutoff time.Time, rules timeline.Rules) (timeline.Report, []timeline.Session) {
 	return buildReportWith(newLookups(localProjects()), raws, cutoff, rules)
@@ -210,13 +264,18 @@ func buildSessions(raws []sources.Raw, cutoff time.Time, look *lookups) ([]timel
 	var sessions []timeline.Session
 	bar := newBar(txtBarAnalyzing, int64(len(raws)), txtBarSessions)
 	defer bar.done()
+	type place struct {
+		project timeline.Project
+		root    string
+	}
+	places := make([]place, len(raws))
+	for i, r := range raws {
+		places[i].project, places[i].root = look.resolve(r)
+	}
+	look.prefetch(raws, func(i int) string { return places[i].root }, cutoff)
 	for i, r := range raws {
 		bar.set(int64(i))
-		var p struct {
-			project timeline.Project
-			root    string
-		}
-		p.project, p.root = look.resolve(r)
+		p := places[i]
 		// Classify the whole session, so prompts before the window still count
 		// as context for repeats and autopilot runs.
 		all := slices.Clone(r.Events)

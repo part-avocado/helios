@@ -20,8 +20,9 @@ const (
 type Event struct {
 	Time                 time.Time
 	Kind                 Kind
-	In                   int64
+	In                   int64 // input the model read fresh: uncached input plus cache writes
 	Out                  int64
+	Cached               int64 // input read back from the prompt cache
 	Added, Removed, Kept int
 }
 
@@ -121,6 +122,7 @@ type Block struct {
 	Prompts int       `json:"prompts"`
 	In      int64     `json:"tokens_in"`
 	Out     int64     `json:"tokens_out"`
+	Cached  int64     `json:"tokens_cached"`
 	Lines
 	Tools []string `json:"tools"`
 }
@@ -145,6 +147,7 @@ type ProjectTotal struct {
 	AutopilotPrompts int     `json:"autopilot_prompts"`
 	In               int64   `json:"tokens_in"`
 	Out              int64   `json:"tokens_out"`
+	Cached           int64   `json:"tokens_cached"`
 	Lines
 	Committed int `json:"lines_committed"`
 }
@@ -216,7 +219,7 @@ func Build(sessions []Session, r Rules) Report {
 			case Noise, Repeat, Autopilot:
 				a.skipped[e.Kind-Noise]++
 			}
-			if e.In > 0 || e.Out > 0 || e.Added > 0 || e.Removed > 0 {
+			if e.In > 0 || e.Out > 0 || e.Cached > 0 || e.Added > 0 || e.Removed > 0 {
 				a.usage = append(a.usage, e)
 			}
 		}
@@ -243,7 +246,7 @@ func Build(sessions []Session, r Rules) Report {
 			AutopilotPrompts: a.skipped[2],
 		}
 		for _, e := range a.usage {
-			pt.In, pt.Out = pt.In+e.In, pt.Out+e.Out
+			pt.In, pt.Out, pt.Cached = pt.In+e.In, pt.Out+e.Out, pt.Cached+e.Cached
 			pt.Lines.add(e)
 		}
 		rep.Projects = append(rep.Projects, pt)
@@ -261,7 +264,7 @@ func Build(sessions []Session, r Rules) Report {
 			}
 			for _, e := range a.usage {
 				if !e.Time.Before(span.Start) && !e.Time.After(span.End) {
-					b.In, b.Out = b.In+e.In, b.Out+e.Out
+					b.In, b.Out, b.Cached = b.In+e.In, b.Out+e.Out, b.Cached+e.Cached
 					b.Lines.add(e)
 				}
 			}

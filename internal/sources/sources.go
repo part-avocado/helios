@@ -9,7 +9,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/klauspost/compress/zstd"
@@ -27,6 +29,59 @@ type Raw struct {
 	Events []timeline.Event
 	Scores map[int]textscore.Score
 	Edits  map[int]Edit
+	claims []claim
+}
+
+// claim is usage or an edit an event counted under a key that another file,
+// such as a resumed session's copy, may count again.
+type claim struct {
+	event           int
+	key             string
+	in, out, cached int64
+	edit            Edit
+}
+
+// Dedupe keeps each claim only in the first raw, in order, that makes it, and
+// takes it out of the later ones. Parse files in any order, then call it once
+// with the raws in a fixed order so the result doesn't depend on timing.
+func Dedupe(raws []Raw) {
+	seen := map[string]bool{}
+	for ri := range raws {
+		r := &raws[ri]
+		var dropped map[int]bool
+		keep := r.claims[:0:0]
+		for _, c := range r.claims {
+			if !seen[c.key] {
+				seen[c.key] = true
+				keep = append(keep, c)
+				continue
+			}
+			ev := &r.Events[c.event]
+			ev.In, ev.Out, ev.Cached = ev.In-c.in, ev.Out-c.out, ev.Cached-c.cached
+			if c.edit.Added > 0 || c.edit.Removed > 0 || len(c.edit.Hashes) > 0 {
+				if dropped == nil {
+					dropped = map[int]bool{}
+				}
+				dropped[c.event] = true
+			}
+		}
+		for i := range dropped {
+			var e Edit
+			for _, c := range keep {
+				if c.event == i {
+					e.merge(c.edit)
+				}
+			}
+			ev := &r.Events[i]
+			ev.Added, ev.Removed = e.Added, e.Removed
+			if e.Added > 0 || e.Removed > 0 {
+				r.Edits[i] = e
+			} else {
+				delete(r.Edits, i)
+			}
+		}
+		r.claims = nil
+	}
 }
 
 func (r *Raw) addAgent(ev timeline.Event, e Edit) {
@@ -86,16 +141,64 @@ func ParseFile(path string, parse Parser) (r Raw, warning string) {
 
 func Walk(root string, parse Parser, since time.Time) (out []Raw, warnings []string) {
 	paths, warnings := List(root, since)
-	for _, path := range paths {
-		r, w := ParseFile(path, parse)
-		if w != "" {
-			warnings = append(warnings, w)
+	all := ParseAll(paths, func(int) Parser { return parse }, nil)
+	for i, r := range all {
+		if r.Warning != "" {
+			warnings = append(warnings, r.Warning)
 		}
-		if len(r.Events) > 0 {
-			out = append(out, r)
+		if len(all[i].Events) > 0 {
+			out = append(out, all[i].Raw)
 		}
 	}
 	return out, warnings
+}
+
+// Parsed is one file's result from ParseAll.
+type Parsed struct {
+	Raw
+	Warning string
+}
+
+// ParseAll parses paths on every CPU, with parser(i) for paths[i], and
+// returns the results in the order of paths, already passed through Dedupe.
+// progress, if not nil, is called once per finished file from one goroutine.
+func ParseAll(paths []string, parser func(i int) Parser, progress func()) []Parsed {
+	out := make([]Parsed, len(paths))
+	next := make(chan int)
+	finished := make(chan struct{})
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), max(1, len(paths))) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				out[i].Raw, out[i].Warning = ParseFile(paths[i], parser(i))
+				finished <- struct{}{}
+			}
+		}()
+	}
+	go func() {
+		for i := range paths {
+			next <- i
+		}
+		close(next)
+		wg.Wait()
+		close(finished)
+	}()
+	for range finished {
+		if progress != nil {
+			progress()
+		}
+	}
+	raws := make([]Raw, len(out))
+	for i := range out {
+		raws[i] = out[i].Raw
+	}
+	Dedupe(raws)
+	for i := range out {
+		out[i].Raw = raws[i]
+	}
+	return out
 }
 
 func openLog(path string) (io.Reader, func(), error) {
