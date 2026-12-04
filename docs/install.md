@@ -32,13 +32,16 @@ Then open a new terminal before running `helios`. On Windows, the PowerShell win
 
 Both `helios update` and the installer rerun `helios setup` to refresh hooks and plugins.
 
+<a id="automatic-updates"></a>
 ### Automatic updates
 
-helios checks for a new release once a day. By default it only prints a line about it.
+helios updates itself. Once a day, the first hook that runs, at a prompt or the end of a turn, starts a background check for a new release. Nothing waits for it, and you don't need to be logged in. A failed check is silent and tries again the next day.
 
-`helios update -auto on` installs each new release instead, once it matches the release's checksums and runs. The old version is kept beside it with `.old` on the end, and `helios` mentions the update for three days. Run `helios setup` afterwards to refresh hooks and plugins.
+A new release is installed once it matches the release's checksums and runs as that version. The old version is kept beside it with `.old` on the end, and `helios` mentions the update for three days. Run `helios setup` afterwards to refresh hooks and plugins.
 
-`helios update -auto off` turns it off.
+If your site needs a newer helios than you have, the next background sync checks right away instead of waiting for the next day.
+
+To only be told about new releases, turn it off with `helios setup -auto-update off` (or `helios update -auto off`). `-auto-update on` turns it back on. `helios doctor` shows whether it's on and when it last checked.
 
 The checksums come from the same release as the binary, so automatic updates trust GitHub and the release workflow, as the installer does.
 

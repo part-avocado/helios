@@ -40,15 +40,31 @@ Or make a sync key: under [Settings](../site/settings.html), Setup, Sync keys, n
 helios sync -server https://your-site -key tdk_…
 ```
 
+<a id="auto-sync"></a>
 ## After the first sync
 
-helios remembers the server and key, so later just run `helios sync`.
+helios syncs by itself once you log in, so your dashboard stays current. Hooks start a sync in the background, and nothing waits for it:
 
-Hooks also sync in the background when a reply finishes or you stop one:
+- **When a reply finishes or you stop one.** Turns that end while a sync runs share the next one.
+- **Every 15 minutes while you work**, at your prompts, even if no turn ends.
+
+How each tool reports a stopped reply:
 
 - **Amp** syncs a stopped reply at once.
 - **Claude Code** has no hook for stopping, so that sync happens at your next prompt or when the session closes.
 - **Codex** syncs through its `notify` program at each turn end.
+
+Each time it sends only what changed. A sync that fails tries again at the next turn end, or within 15 minutes. Hooks fire only while you use a coding tool, so every day you work gets synced, and a day without work has nothing new to send. On a computer that isn't logged in, hooks don't sync.
+
+To sync by hand, run `helios sync`. helios remembers the server and key.
+
+### Turn off automatic sync
+
+```
+helios setup -auto-sync off
+```
+
+`helios sync -auto off` does the same. Hooks still send each prompt and turn end to the site as it happens, so the site can count it. Tokens, lines, and commits wait until you run `helios sync`. `-auto-sync on` turns it back on. `helios doctor` shows whether it's on.
 
 If the server asks for your sync key, it was revoked. Run `helios login` again.
 

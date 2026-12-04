@@ -99,7 +99,17 @@ func runSync(args []string) {
 	claudeDir := fs.String("claude-dir", "", txtFlagClaudeDirs)
 	codexDir := fs.String("codex-dir", "", txtFlagCodexDirs)
 	dryRun := fs.Bool("dry-run", false, txtFlagDryRun)
+	auto := fs.String("auto", "", txtFlagSyncAuto)
 	fs.Parse(args)
+	if *auto != "" {
+		check(setAutoSync(*auto))
+		if autoSyncOn() {
+			fmt.Print(txtAutoSyncOn)
+		} else {
+			fmt.Print(txtAutoSyncOff)
+		}
+		return
+	}
 	if *dryRun {
 		// Before serverURL and syncKey, which remember -server and -key.
 		_, _, body, n, err := pendingRecords(*claudeDir, *codexDir, false)
@@ -144,8 +154,7 @@ func runSync(args []string) {
 		} else {
 			keepError("sync", err)
 		}
-		exe, _ := heliosPath()
-		checkForUpdate(&http.Client{Timeout: 5 * time.Minute}, releasesURL, exe)
+		upgradeIfRefused(err, &http.Client{Timeout: 5 * time.Minute}, releasesURL)
 		check(err)
 		return
 	}
@@ -253,11 +262,12 @@ func syncQueued(dir string, sync func() error) error {
 // errSyncBusy is syncQueued finding another sync running, which then syncs for it.
 var errSyncBusy = errors.New(txtSyncBusy)
 
-// syncSoon starts a background sync when a server is set. With now, because
-// a turn just ended, it starts one at once. Otherwise it starts one only if
-// the last was more than syncEvery ago. Hooks call it, so it never waits.
+// syncSoon starts a background sync when a server is set and auto-sync is
+// on. With now, because a turn just ended, it starts one at once. Otherwise
+// it starts one only if the last was more than syncEvery ago. Hooks call it,
+// so it never waits.
 func syncSoon(now bool) {
-	if !siteSet() {
+	if !siteSet() || !autoSyncOn() {
 		return
 	}
 	if now {
@@ -266,12 +276,19 @@ func syncSoon(now bool) {
 	} else if !due(filepath.Join(dataDir(), "last-sync"), syncEvery) {
 		return
 	}
+	spawn("sync.log", "sync", "-quiet", "-background")
+}
+
+// spawn starts this helios with args in the background, detached, with its
+// output in log in the data folder, and doesn't wait for it. Tests replace
+// it to see what would start.
+var spawn = func(log string, args ...string) {
 	exe, err := os.Executable()
 	if err != nil {
 		return
 	}
-	logf, _ := os.OpenFile(filepath.Join(dataDir(), "sync.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	cmd := exec.Command(exe, "sync", "-quiet", "-background")
+	logf, _ := os.OpenFile(filepath.Join(dataDir(), log), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	cmd := exec.Command(exe, args...)
 	cmd.Stdout, cmd.Stderr = logf, logf
 	detach(cmd)
 	if cmd.Start() == nil {

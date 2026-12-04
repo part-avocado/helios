@@ -133,6 +133,7 @@ func runRelay(args []string) {
 		return true, countCloud(client, server, key, time.Now())
 	}()
 	keepError("relay", err)
+	upgradeIfRefused(err, &http.Client{Timeout: 5 * time.Minute}, releasesURL)
 	if *verbose {
 		check(err)
 		fmt.Print(txtRelaySent)
@@ -193,6 +194,21 @@ func sendLines(b []byte, send func(lines []byte) (int, error)) error {
 	return nil
 }
 
+// serverError is the site answering with a status other than 200.
+type serverError struct {
+	Status  int
+	Message string
+}
+
+func (e *serverError) Error() string { return e.Message }
+
+// upgradeRequired reports whether err is the site refusing this version of
+// helios, as older than its MIN_VERSION.
+func upgradeRequired(err error) bool {
+	var e *serverError
+	return errors.As(err, &e) && e.Status == http.StatusUpgradeRequired
+}
+
 // relayRequest calls the site's events API with the sync key. It decodes a
 // JSON answer into out, when given one, and returns the HTTP status.
 func relayRequest(client *http.Client, method, address, key string, body []byte, out any) (int, error) {
@@ -221,7 +237,7 @@ func relayRequestWith(client *http.Client, method, address, key string, body []b
 	defer res.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(res.Body, 8<<20))
 	if res.StatusCode != http.StatusOK {
-		return res.StatusCode, fmt.Errorf(txtServerSaid, res.Status, strings.TrimSpace(string(b)))
+		return res.StatusCode, &serverError{res.StatusCode, fmt.Sprintf(txtServerSaid, res.Status, strings.TrimSpace(string(b)))}
 	}
 	if out != nil {
 		if err := json.Unmarshal(b, out); err != nil {

@@ -150,10 +150,11 @@
 		<tr><td><code>helios update v0.5.0</code></td><td>Install a specific version, even an older one.</td></tr>
 	</table>
 	<p>Both <code>helios update</code> and the installer rerun <code>helios setup</code> to refresh hooks and plugins.</p>
-	<h4>Automatic updates</h4>
-	<p>helios checks for a new release once a day. By default it only prints a line about it.</p>
-	<p><code>helios update -auto on</code> installs each new release instead, once it matches the release's checksums and runs. The old version is kept beside it with <code>.old</code> on the end, and <code>helios</code> mentions the update for three days. Run <code>helios setup</code> afterwards to refresh hooks and plugins.</p>
-	<p><code>helios update -auto off</code> turns it off.</p>
+	<h4 id="automatic-updates">Automatic updates</h4>
+	<p>helios updates itself. Once a day, the first hook that runs, at a prompt or the end of a turn, starts a background check for a new release. Nothing waits for it, and you don't need to be logged in. A failed check is silent and tries again the next day.</p>
+	<p>A new release is installed once it matches the release's checksums and runs as that version. The old version is kept beside it with <code>.old</code> on the end, and <code>helios</code> mentions the update for three days. Run <code>helios setup</code> afterwards to refresh hooks and plugins.</p>
+	<p>If your site needs a newer helios than you have, the next background sync checks right away instead of waiting for the next day.</p>
+	<p>To only be told about new releases, turn it off with <code>helios setup -auto-update off</code> (or <code>helios update -auto off</code>). <code>-auto-update on</code> turns it back on. <code>helios doctor</code> shows whether it's on and when it last checked.</p>
 	<p>The checksums come from the same release as the binary, so automatic updates trust GitHub and the release workflow, as the installer does.</p>
 	<h3>Installer options</h3>
 	<p>Optional environment variables:</p>
@@ -177,6 +178,11 @@
 		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, and <a href="#antigravity">Antigravity</a>. They record your work as it happens.</li>
 	</ul>
 	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Setup changes nothing unless you say yes. It keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. <code>-yes</code> accepts everything.</p></div>
+	<h3>Automatic updates and sync</h3>
+	<p>helios <a href="#automatic-updates">updates itself</a> once a day and, once you run <code>helios login</code>, <a href="#auto-sync">syncs by itself</a>. Both are on by default. Setup ends by showing them. Turn either off, or back on:</p>
+	<pre><code>helios setup -auto-update off
+helios setup -auto-sync off</code></pre>
+	<p><code>helios doctor</code> shows both.</p>
 	<h3>One tool</h3>
 	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, or <code>cursor</code>. You can name several.</p>
 	<p>The Amp plugin is offered even before Amp is installed.</p>
@@ -645,15 +651,15 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, or <code>cursor</code>.</td></tr>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
-		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
+		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
 		<tr><td><code>helios hook -check &lt;tool&gt;</code></td><td>Print the record a hook payload on stdin would make. Writes nothing.</td></tr>
 	</table>
-	<p><code>helios setup</code> takes <code>-yes</code> and <code>-remove-hooks</code>, before or after a tool name.</p>
+	<p><code>helios setup</code> takes <code>-yes</code> and <code>-remove-hooks</code>, before or after a tool name. It also takes <code>-auto-update on|off</code> and <code>-auto-sync on|off</code>, which turn automatic <a href="#automatic-updates">updates</a> and <a href="#auto-sync">sync</a> on or off. Both are on by default.</p>
 	<h3>Sync and export</h3>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios login</code></td><td>Connect this computer by typing a code on the site. Pass <code>-server URL</code> the first time. <code>-no-open</code> prints the address instead of opening a browser.</td></tr>
-		<tr><td><code>helios sync</code></td><td>Send your records to your account. Pass <code>-server URL -key KEY</code> the first time; both are remembered. <code>-dry-run</code> prints the records without sending.</td></tr>
+		<tr><td><code>helios sync</code></td><td>Send your records to your account. Pass <code>-server URL -key KEY</code> the first time; both are remembered. <code>-dry-run</code> prints the records without sending. Hooks sync on their own after you log in; <code>-auto off</code> stops that, <code>-auto on</code> restarts it.</td></tr>
 		<tr><td><code>helios export</code></td><td>Write a signed report to upload under Settings, Data. Takes <code>-o file</code> and <code>-since</code> (default <code>365d</code>).</td></tr>
 	</table>
 	<h3>Update and uninstall</h3>
@@ -662,7 +668,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>helios update</code></td><td>Install the latest version, checked against the release's checksums, and rerun setup.</td></tr>
 		<tr><td><code>helios update -check</code></td><td>Only check for a newer version.</td></tr>
 		<tr><td><code>helios update v0.5.0</code></td><td>Install a specific version, even an older one.</td></tr>
-		<tr><td><code>helios update -auto on</code></td><td>Install new releases automatically. <code>-auto off</code> turns it off.</td></tr>
+		<tr><td><code>helios update -auto off</code></td><td>Only tell you about new releases instead of installing them by itself, once a day. <code>-auto on</code>, the default, turns it back on.</td></tr>
 		<tr><td><code>helios uninstall</code></td><td>Remove hooks, plugins, and the PATH line; ask about the data folder; delete the binary. Takes <code>-yes</code> and <code>-keep-data</code>. See <a href="#uninstall">Uninstall</a>.</td></tr>
 	</table>
 
@@ -706,14 +712,23 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<pre><code>helios login -server https://your-site -no-open</code></pre>
 	<p>Or make a sync key: under <a href="settings.html">Settings</a>, Setup, Sync keys, name it and choose <strong>Make a sync key</strong>. The site shows the command, key included, once:</p>
 	<pre><code>helios sync -server https://your-site -key tdk_…</code></pre>
-	<h3>After the first sync</h3>
-	<p>helios remembers the server and key, so later just run <code>helios sync</code>.</p>
-	<p>Hooks also sync in the background when a reply finishes or you stop one:</p>
+	<h3 id="auto-sync">After the first sync</h3>
+	<p>helios syncs by itself once you log in, so your dashboard stays current. Hooks start a sync in the background, and nothing waits for it:</p>
+	<ul>
+		<li><strong>When a reply finishes or you stop one.</strong> Turns that end while a sync runs share the next one.</li>
+		<li><strong>Every 15 minutes while you work</strong>, at your prompts, even if no turn ends.</li>
+	</ul>
+	<p>How each tool reports a stopped reply:</p>
 	<ul>
 		<li><strong>Amp</strong> syncs a stopped reply at once.</li>
 		<li><strong>Claude Code</strong> has no hook for stopping, so that sync happens at your next prompt or when the session closes.</li>
 		<li><strong>Codex</strong> syncs through its <code>notify</code> program at each turn end.</li>
 	</ul>
+	<p>Each time it sends only what changed. A sync that fails tries again at the next turn end, or within 15 minutes. Hooks fire only while you use a coding tool, so every day you work gets synced, and a day without work has nothing new to send. On a computer that isn't logged in, hooks don't sync.</p>
+	<p>To sync by hand, run <code>helios sync</code>. helios remembers the server and key.</p>
+	<h4>Turn off automatic sync</h4>
+	<pre><code>helios setup -auto-sync off</code></pre>
+	<p><code>helios sync -auto off</code> does the same. Hooks still send each prompt and turn end to the site as it happens, so the site can count it. Tokens, lines, and commits wait until you run <code>helios sync</code>. <code>-auto-sync on</code> turns it back on. <code>helios doctor</code> shows whether it's on.</p>
 	<p>If the server asks for your sync key, it was revoked. Run <code>helios login</code> again.</p>
 	<h3>Who sees your stats</h3>
 	<ul>

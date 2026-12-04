@@ -150,6 +150,7 @@ func diagnose(claudeDir, codexDir string, client *http.Client, releases string) 
 			add(finding{txtCheckUpdate, levelOK, txtUpdateLatest, ""})
 		}
 	}
+	out = append(out, autoFindings(time.Now())...)
 
 	server, err := serverURL("")
 	key := ""
@@ -237,6 +238,34 @@ func diagnose(claudeDir, codexDir string, client *http.Client, releases string) 
 			again = "helios update"
 		}
 		add(finding{txtCheckLastError, levelFix, fmt.Sprintf(txtLastErrorFailed, e.Command, ago(e.Time), e.Message), fmt.Sprintf(txtLastErrorFix, again)})
+	}
+	return out
+}
+
+// autoFindings says whether helios updates and syncs by itself, and when it
+// last did. A build that is not a release never updates itself, and a cloud
+// machine never syncs, so neither is told about that chore.
+func autoFindings(now time.Time) []finding {
+	var out []finding
+	if releaseVersion.MatchString(version) {
+		switch info, err := os.Stat(filepath.Join(dataDir(), "update-checked")); {
+		case !autoUpdateOn():
+			out = append(out, finding{txtCheckAutoUpdate, levelNote, txtAutoUpdateOff, txtAutoUpdateOnFix})
+		case err != nil:
+			out = append(out, finding{txtCheckAutoUpdate, levelOK, txtAutoUpdateNotYet, ""})
+		default:
+			out = append(out, finding{txtCheckAutoUpdate, levelOK, fmt.Sprintf(txtAutoUpdateChecked, ago(info.ModTime())), ""})
+		}
+	}
+	if !cloudEnv() {
+		switch {
+		case !autoSyncOn():
+			out = append(out, finding{txtCheckAutoSync, levelNote, txtAutoSyncOffNote, txtAutoSyncOnFix})
+		case !siteSet():
+			out = append(out, finding{txtCheckAutoSync, levelOK, txtAutoSyncNoSite, ""})
+		default:
+			out = append(out, finding{txtCheckAutoSync, levelOK, txtAutoSyncOnNote, ""})
+		}
 	}
 	return out
 }

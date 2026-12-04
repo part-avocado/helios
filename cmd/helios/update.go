@@ -36,6 +36,7 @@ func runUpdate(args []string) {
 	fs := flag.NewFlagSet("update", flag.ExitOnError)
 	checkOnly := fs.Bool("check", false, txtFlagCheck)
 	auto := fs.String("auto", "", txtFlagAuto)
+	background := fs.Bool("background", false, txtFlagUpdateBackground)
 	fs.Usage = func() {
 		fmt.Fprint(os.Stderr, txtUpdateUsage)
 		fs.PrintDefaults()
@@ -44,6 +45,14 @@ func runUpdate(args []string) {
 	if len(picked) > 1 || (len(picked) == 1 && *checkOnly) {
 		fs.Usage()
 		os.Exit(2)
+	}
+	if *background {
+		if len(picked) > 0 || *checkOnly || *auto != "" {
+			fs.Usage()
+			os.Exit(2)
+		}
+		updateInBackground()
+		return
 	}
 	if *auto != "" {
 		if len(picked) > 0 || *checkOnly {
@@ -282,16 +291,23 @@ func replaceExecutable(target string, binary []byte) error {
 	return nil
 }
 
-// checkForUpdate looks up the latest release at most once a day and keeps
-// the answer in the data folder, for updateNotice. Background syncs call it,
-// so it never slows a command a person runs. With auto-update on, it also
-// installs that release over the helios at exe; a failure is kept for
-// `helios doctor`, and the notice stays.
+// checkForUpdate looks up the latest release at most once a day (see
+// auto.go) and keeps the answer in the data folder, for updateNotice.
+// `helios update -background`, which hooks start, calls it, so it never
+// slows a command a person runs.
 func checkForUpdate(client *http.Client, releases, exe string) {
-	notice := filepath.Join(dataDir(), "update-available")
-	if !releaseVersion.MatchString(version) || !due(filepath.Join(dataDir(), "update-checked"), 24*time.Hour) {
+	if !releaseVersion.MatchString(version) || !due(filepath.Join(dataDir(), "update-checked"), updateEvery) {
 		return
 	}
+	lookForUpdate(client, releases, exe)
+}
+
+// lookForUpdate looks up the latest release now. With auto-update on, it
+// also installs that release over the helios at exe; a failure is kept for
+// `helios doctor`, and the notice stays. A failed look is quiet: the next
+// day's look tries again.
+func lookForUpdate(client *http.Client, releases, exe string) {
+	notice := filepath.Join(dataDir(), "update-available")
 	latest, err := latestVersion(client, releases)
 	switch {
 	case err != nil:
@@ -311,30 +327,6 @@ func checkForUpdate(client *http.Client, releases, exe string) {
 		keepError("update", nil) // this is the latest, so nothing is left to fail
 		os.Remove(notice)
 	}
-}
-
-// autoUpdateFile, in the data folder, turns auto-update on by being there.
-const autoUpdateFile = "auto-update"
-
-func autoUpdateOn() bool {
-	_, err := os.Stat(filepath.Join(dataDir(), autoUpdateFile))
-	return err == nil
-}
-
-// setAutoUpdate turns auto-update on or off.
-func setAutoUpdate(to string) error {
-	path := filepath.Join(dataDir(), autoUpdateFile)
-	switch to {
-	case "on":
-		os.MkdirAll(dataDir(), 0o700)
-		return os.WriteFile(path, nil, 0o600)
-	case "off":
-		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		return nil
-	}
-	return fmt.Errorf(txtAutoBad, to)
 }
 
 // autoUpdate installs release latest over exe, unattended. The download

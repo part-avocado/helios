@@ -337,6 +337,7 @@ func runHook(args []string) {
 		}
 	}
 	syncSoon(turnEnds[tool][ev.Event] || ended || interrupted || notify)
+	updateSoon()
 }
 
 // repeatedHook reports whether ev is the event the journal last holds for its
