@@ -10,6 +10,7 @@
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap">
 	<link rel="stylesheet" href="/base.css">
 	<link rel="stylesheet" href="/style.css">
+	<link rel="preload" href="/strings.json" as="fetch" crossorigin>
 	<script src="/theme.js"></script>
 	<script src="/i18n.js" data-scripts="/site.js /account.js /charts.js /tables.js /profile.js"></script>
 </head>
@@ -19,6 +20,7 @@
 	<div class="links">
 		<a href="/dashboard" class="app-only" data-i18n="nav.dashboard">Dashboard</a>
 		<a href="/projects" class="app-only" data-i18n="nav.projects">Projects</a>
+		<a href="/settings#profile" class="hosted-only opt own-profile-link" data-own-profile data-i18n="nav.profile">Profile</a>
 		<a href="/docs" class="docs-link" data-i18n="nav.docs">Docs</a>
 		<a href="/settings" class="hosted-only settings-link" data-i18n="nav.settings">Settings</a>
 		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
@@ -34,7 +36,7 @@
 			<a href="/dashboard" data-i18n="nav.dashboard">Dashboard</a>
 			<a href="/projects" data-i18n="nav.projects">Projects</a>
 			<a href="/settings" data-i18n="nav.settings">Settings</a>
-			<a href="/settings#profile" data-i18n="nav.profile">Profile</a>
+			<a href="/settings#profile" data-own-profile data-i18n="nav.yourProfile">Your profile</a>
 			<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
 			<form method="post" action="/logout"><button data-i18n="nav.signOut">Sign out</button></form>
 		</div>
@@ -42,7 +44,8 @@
 </nav>
 
 <main class="wrap dash">
-	<div class="dash-head">
+	<div class="dash-head profile-head">
+		<span class="avatar profile-pic" id="profile-pic" aria-hidden="true" hidden></span>
 		<div class="dash-title">
 			<h1 id="title" data-i18n="profile.h1">Profile</h1>
 			<p class="status-line"><span class="status" id="status"></span><span class="status" id="live-now" aria-live="polite" hidden></span></p>

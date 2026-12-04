@@ -55,7 +55,12 @@ A computer syncs to one account. To move it to another, remove it under Computer
 Every account has a profile at `/@handle` that anyone can see without signing in.
 
 - **Shown:** handle, join month, hours in the past year, a year of days, and projects.
+- **Shown unless you turn it off:** your Slack picture.
 - **Never shown:** your name, Slack ID, or any folder on your computer.
+
+### Picture
+
+The site looks up your picture from the Hack Club Slack each time you sign in. You see it in the menu and sidebar. Your profile shows it too, unless you turn off **Show my Slack picture on my profile** under Settings, Profile. **Update from Slack** looks it up again after you change it there. The picture is served from the site, so visitors' browsers never contact Slack.
 
 ### Which projects it names
 
@@ -74,6 +79,7 @@ Under Settings, Profile, you can:
 
 - change your handle;
 - make the profile private: turn off **Anyone can see my profile**;
+- show or hide your Slack picture;
 - copy a badge of your hours for a README, linked to your profile.
 
 A private profile answers "no such profile", the same as a banned or deleted account, so its address doesn't reveal that the account exists.

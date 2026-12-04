@@ -99,6 +99,10 @@
 .status { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; padding-bottom: 6px; }
 .status a { color: var(--text); text-decoration: underline; }
 /* The dashboard and profiles: the title with what is known about its data under it, and the range beside them. */
+/* A public profile: the picture, beside the handle. */
+.profile-head { align-items: center; gap: 20px; }
+.avatar.profile-pic { flex: none; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 24px; background: var(--field); color: var(--field-text); font: 800 36px/1 var(--display); text-transform: uppercase; box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--line); }
+@media (max-width: 520px) { .avatar.profile-pic { width: 60px; height: 60px; border-radius: 18px; font-size: 26px; } }
 .dash-title { flex: 1; min-width: min(100%, 300px); }
 .dash-title .status-line { display: flex; flex-wrap: wrap; gap: 2px 20px; min-height: 22px; margin: 8px 0 0; }
 .dash-title .status { display: block; padding-bottom: 0; }
@@ -400,6 +404,12 @@ td > .tag:first-child { margin-left: 0; }
 .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .facts + form { margin: 0; }
 .check { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px; font-size: 14px; color: var(--text); cursor: pointer; white-space: nowrap; }
+/* Settings: the profile picture, beside whether the profile shows it. */
+.pic-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.pic-row .grow { flex: 1 1 260px; min-width: 0; }
+.pic-row .check { margin: 0 0 2px; white-space: normal; }
+.pic-row .fine { margin: 0; }
+.avatar.pic { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 16px; background: var(--field); color: var(--field-text); font: 700 22px/1 var(--display); text-transform: uppercase; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .list .check { margin: 0; color: var(--muted); }
 .profile-note { display: flex; align-items: center; gap: 14px; margin: 0 0 20px; padding: 14px 18px; border: 1px solid var(--accent-line); border-radius: var(--radius); background: var(--accent-soft); font-size: 14px; }

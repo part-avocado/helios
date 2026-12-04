@@ -11,15 +11,17 @@
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap">
 	<link rel="stylesheet" href="base.css">
 	<link rel="stylesheet" href="home.css">
+	<link rel="preload" href="strings.json" as="fetch" crossorigin>
 	<script src="theme.js"></script>
-	<script src="i18n.js" data-scripts="site.js"></script>
+	<script src="i18n.js" data-scripts="site.js home.js"></script>
 </head>
-<body>
+<body class="home">
 <nav class="nav" aria-label="Main" data-i18n-attr="aria-label:nav.main">
 	<a class="brand" href="index.html"><img class="logo" src="logo.png" alt="">helios</a>
 	<div class="links">
 		<a href="dashboard.html" class="app-only" data-i18n="nav.dashboard">Dashboard</a>
 		<a href="projects.html" class="app-only" data-i18n="nav.projects">Projects</a>
+		<a href="/settings#profile" class="hosted-only opt own-profile-link" data-own-profile data-i18n="nav.profile">Profile</a>
 		<a href="docs.html" class="docs-link" data-i18n="nav.docs">Docs</a>
 		<a href="settings.html" class="hosted-only settings-link" data-i18n="nav.settings">Settings</a>
 		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
@@ -34,6 +36,7 @@
 			<div class="who-line"><span data-i18n="nav.signedInAs">Signed in as</span><b id="account-name-full"></b></div>
 			<a href="dashboard.html" data-i18n="nav.dashboard">Dashboard</a>
 			<a href="projects.html" data-i18n="nav.projects">Projects</a>
+			<a href="/settings#profile" data-own-profile data-i18n="nav.yourProfile">Your profile</a>
 			<a href="settings.html" data-i18n="nav.settings">Settings</a>
 			<a href="settings.html#account" data-i18n="nav.account">Account</a>
 			<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
@@ -44,8 +47,9 @@
 
 <main>
 <header class="hero"><div class="wrap">
-	<div>
-		<h1 data-i18n="home.h1">See how much time you actually spend coding with AI.</h1>
+	<div class="hero-copy">
+		<p class="eyebrow"><span class="pulse" aria-hidden="true"></span><span data-i18n="home.eyebrow">Time tracking for AI coding</span></p>
+		<h1 data-i18n="home.h1">Count the hours you build with AI.</h1>
 		<p class="lead" data-i18n="home.lead">helios counts the time you actively spend in Claude Code, Codex, Amp, Copilot, Cursor, and OpenCode. No timer to start.</p>
 		<div class="install" id="install" data-tabs>
 			<div class="tabs" role="tablist">
@@ -62,7 +66,39 @@
 		<p class="web hosted-only"><span data-i18n="home.webHosted">You're signed in. Your dashboard shows live hours from all your computers.</span> <a class="btn small" href="dashboard.html" data-i18n="home.webHosted.open">Open dashboard</a></p>
 		<p class="under" data-i18n="home.under">Free and open source. Made for <a href="https://hackclub.com">Hack Club</a>. New here? <a href="docs.html#quick-start">Quick start</a>.</p>
 	</div>
-	<div>
+	<figure class="dial-box">
+		<div class="dial" id="dial" role="img" aria-label="A sample day on a 24-hour dial: 5h 12m engaged across 4 sessions" data-i18n-attr="aria-label:home.dial.label">
+			<!-- home.js draws the day here. Until it does, or without scripts, the figure keeps its size. -->
+		</div>
+		<figcaption class="dial-key">
+			<span><i class="sq fill" aria-hidden="true"></i><span data-i18n="home.dial.engaged">engaged</span></span>
+			<span><i class="sq line" aria-hidden="true"></i><span data-i18n="home.dial.session">session open</span></span>
+			<span class="muted" data-i18n="home.dial.sample">Sample day, not real data.</span>
+		</figcaption>
+	</figure>
+</div>
+<svg class="horizon" id="horizon" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true"></svg>
+</header>
+
+<section class="tools"><div class="wrap">
+	<p class="tools-label" data-i18n="home.tools.label">Works with</p>
+	<ul class="chips">
+		<li style="--c: var(--t-claude)"><i></i>Claude Code</li>
+		<li style="--c: var(--t-codex)"><i></i>Codex</li>
+		<li style="--c: var(--t-amp)"><i></i>Amp</li>
+		<li style="--c: var(--t-copilot)"><i></i>GitHub Copilot</li>
+		<li style="--c: var(--t-cursor)"><i></i>Cursor</li>
+		<li style="--c: var(--t-opencode)"><i></i>OpenCode</li>
+	</ul>
+	<p class="works" data-i18n="home.works"><b>Claude Code</b> and <b>Codex</b>: helios reads their logs, past sessions included. <b>Amp</b>, <b>GitHub Copilot</b>, <b>Cursor</b>, and <b>OpenCode</b>: time counts from setup on, through hooks or a plugin. Other tools: <a href="docs.html#own-harness">send events</a> with <code>helios hook</code>.</p>
+</div></section>
+
+<section class="bento-sec"><div class="wrap">
+	<h2 data-i18n="home.get.h2">Your hours, wherever you look.</h2>
+	<div class="bento">
+		<article class="card term-card">
+			<h3 data-i18n="home.get.term.h">In your terminal</h3>
+			<p data-i18n="home.get.term.p">Run <code>helios</code> for a timeline of every session. No account needed.</p>
 <pre class="term" aria-label="Example report" data-i18n-attr="aria-label:home.termLabel"><span class="d">$</span> helios
 TIME           PROJECT  ENGAGED  SPAN    PROMPTS  TOOLS
 <span class="h">Fri Nov 20</span>
@@ -70,23 +106,38 @@ TIME           PROJECT  ENGAGED  SPAN    PROMPTS  TOOLS
   13:05-13:22  notes    14m      17m     3        codex
   16:40-17:58  cs2-web  1h11m    1h18m   21       amp, claude-code
 
-PROJECT  ENGAGED  SESSION TIME  PROMPTS
-cs2-web  1h49m    3h02m         30
-notes    14m      1h40m         3
-
-<span class="g">Total engaged: 2h03m</span> across 2 projects and 5 sessions</pre>
-		<p class="caption" data-i18n="home.caption">Example output of <code>helios</code>. Sample data, not real.</p>
+<span class="g">Total engaged: 2h03m</span> across 2 projects</pre>
+		</article>
+		<article class="card stat-card">
+			<h3 data-i18n="home.get.streak.h">Streaks and live time</h3>
+			<p data-i18n="home.get.streak.p">The dashboard shows every computer's hours, live as you work.</p>
+			<div class="mini-stats">
+				<div><span class="k" data-i18n="common.streak">Streak</span><b>16</b><span class="u" data-i18n="home.get.days">days</span></div>
+				<div><span class="k" data-i18n="home.get.week">This week</span><b>14h 16m</b></div>
+			</div>
+			<div class="mini-heat" id="mini-heat" aria-hidden="true"></div>
+		</article>
+		<article class="card profile-card">
+			<h3 data-i18n="home.get.profile.h">A public profile</h3>
+			<p data-i18n="home.get.profile.p">At <code>/@you</code>, with your Slack picture if you want it. Never your name.</p>
+			<div class="mock-profile" aria-hidden="true">
+				<span class="avatar mock-pic">a</span>
+				<div><b>@ada-builds</b><span>212h · <span data-i18n="home.get.liveNow">working now</span></span></div>
+				<span class="live-dot"></span>
+			</div>
+		</article>
+		<article class="card badge-card">
+			<h3 data-i18n="home.get.badge.h">A README badge</h3>
+			<p data-i18n="home.get.badge.p">Show your hours on any project you ship.</p>
+			<span class="mock-badge" aria-hidden="true"><span>helios</span><span>212 hours</span></span>
+		</article>
 	</div>
-</div></header>
-
-<section class="works"><div class="wrap" data-i18n="home.works">
-	<b>Claude Code</b> and <b>Codex</b>: helios reads their logs, past sessions included. <b>Amp</b>, <b>GitHub Copilot</b>, <b>Cursor</b>, and <b>OpenCode</b>: time counts from setup on, through hooks or a plugin. Other tools: <a href="docs.html#own-harness">send events</a> with <code>helios hook</code>.
 </div></section>
 
 <section class="start" id="start"><div class="wrap">
 	<h2 data-i18n="home.start.h2">Get started</h2>
 	<ol class="how">
-		<li><h3 data-i18n="home.step1.h">Install</h3><p data-i18n="home.step1.p">Paste <a href="#install">the command above</a> into a terminal. That's it.</p></li>
+		<li><h3 data-i18n="home.step1.h">Install</h3><p data-i18n="home.step1.p">Paste <a href='#install'>the command above</a> into a terminal. That's it.</p></li>
 		<li><h3 data-i18n="home.step2.h">Answer a few questions</h3><p data-i18n="home.step2.p"><code>helios setup</code> runs next. It finds your tools and asks before changing anything.</p></li>
 		<li><h3 data-i18n="home.step3.h">Code as usual</h3><p data-i18n="home.step3.p"><code>helios</code> shows your timeline, <code>helios -l</code> keeps it live, and <code>helios dashboard</code> opens charts in your browser.</p></li>
 		<li class="guest-only"><h3 data-i18n="home.step4.h">See it on the web</h3><p data-i18n="home.step4.p">Sign in to the <a href="dashboard.html">dashboard</a>, run the command it shows, and enter the code from your terminal. You get live hours from all your computers, a public profile, and a README badge.</p></li>
@@ -105,6 +156,7 @@ notes    14m      1h40m         3
 </div></section>
 
 <section class="close"><div class="wrap">
+	<div class="close-sun" aria-hidden="true"></div>
 	<h2 data-i18n="home.close.h2">See where your hours go.</h2>
 	<p class="local-only" data-i18n="home.close.p">One command to install. Nothing to do after that.</p>
 	<p class="hosted-only" data-i18n="home.close.pHosted">Live hours from all your computers, on your dashboard.</p>

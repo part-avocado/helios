@@ -41,7 +41,9 @@
 			"/docs",
 			"/docs.html",
 			// Public profiles, /@handle.
-			"/@*"
+			"/@*",
+			// The pages' speculation rules, which must be served as their own type.
+			"/speculation-rules.json"
 		]
 	},
 	"d1_databases": [
@@ -67,6 +69,11 @@
 		// Where the commit check asks GitHub; tests point it elsewhere. The
 		// check needs a GITHUB_TOKEN secret, and is off without one.
 		"GITHUB_API": "https://api.github.com",
+		// Where profile pictures are looked up by Slack ID (src/avatar.ts),
+		// as Hack Club Auth's docs suggest; tests point it elsewhere. Empty
+		// turns pictures off. A SLACK_TOKEN secret, a bot token with
+		// users:read, is asked first when it is set.
+		"AVATAR_LOOKUP": "https://cachet.dunkirk.sh",
 		// The oldest helios, such as "v0.6.0", the CLI API answers. Older
 		// ones, and ones too old to say their version, are told to run
 		// `helios update`. Empty answers every version.
@@ -116,6 +123,7 @@
 		"vars": {
 			"HCA_URL": "https://auth.hackclub.com",
 			"GITHUB_API": "https://api.github.com",
+			"AVATAR_LOOKUP": "https://cachet.dunkirk.sh",
 			"MIN_VERSION": "",
 			"UPLOAD_BURST": "1000",
 			"RECENT_RECORDS_PER_DAY": "30000",

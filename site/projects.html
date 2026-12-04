@@ -10,6 +10,7 @@
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap">
 	<link rel="stylesheet" href="base.css">
 	<link rel="stylesheet" href="style.css">
+	<link rel="preload" href="strings.json" as="fetch" crossorigin>
 	<script src="theme.js"></script>
 	<script src="i18n.js" data-scripts="site.js account.js charts.js reports.js projects.js"></script>
 </head>
@@ -19,6 +20,7 @@
 	<div class="links">
 		<a href="dashboard.html" class="app-only" data-i18n="nav.dashboard">Dashboard</a>
 		<a href="projects.html" class="app-only active" aria-current="page" data-i18n="nav.projects">Projects</a>
+		<a href="/settings#profile" class="hosted-only opt own-profile-link" data-own-profile data-i18n="nav.profile">Profile</a>
 		<a href="docs.html" class="docs-link" data-i18n="nav.docs">Docs</a>
 		<a href="settings.html" class="hosted-only settings-link" data-i18n="nav.settings">Settings</a>
 		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
@@ -33,6 +35,7 @@
 			<div class="who-line"><span data-i18n="nav.signedInAs">Signed in as</span><b id="account-name-full"></b></div>
 			<a href="dashboard.html" data-i18n="nav.dashboard">Dashboard</a>
 			<a href="projects.html" data-i18n="nav.projects">Projects</a>
+			<a href="/settings#profile" data-own-profile data-i18n="nav.yourProfile">Your profile</a>
 			<a href="settings.html" data-i18n="nav.settings">Settings</a>
 			<a href="settings.html#account" data-i18n="nav.account">Account</a>
 			<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
@@ -45,6 +48,7 @@
 	<div class="appnav-links">
 		<a href="dashboard.html" data-i18n="nav.dashboard">Dashboard</a>
 		<a href="projects.html" aria-current="page" data-i18n="nav.projects">Projects</a>
+		<a href="/settings#profile" data-own-profile data-i18n="nav.yourProfile">Your profile</a>
 		<a href="settings.html" data-i18n="nav.settings">Settings</a>
 		<a href="settings.html#account" data-i18n="nav.account">Account</a>
 		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>

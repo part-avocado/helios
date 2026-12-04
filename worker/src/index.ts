@@ -4,6 +4,7 @@
 // review app, at /review/, is the files in ../site/review and the API under
 // /api/review/.
 import { clearSession, createSyncKey, finishSignIn, keyUser, reviewKeyUser, revokeSyncKey, sameOrigin, sessionUser, signOut, startSignIn, syncKeys, type User, userByID } from './auth.ts'
+import { avatarPath, serveAvatar } from './avatar.ts'
 import { cloudComputer, holdEvents, MAX_EVENTS_BYTES, readEvents } from './events.ts'
 import { json, jsonText, readText, redirect, Refusal } from './http.ts'
 import { checkGit } from './git.ts'
@@ -67,8 +68,30 @@ function guard(res: Response): Response {
 	out.headers.set('Content-Security-Policy', CONTENT_POLICY)
 	out.headers.set('X-Content-Type-Options', 'nosniff')
 	out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+	if (out.headers.get('Content-Type')?.includes('text/html')) out.headers.set('Speculation-Rules', '"/speculation-rules.json"')
 	return out
 }
+
+/**
+ * What a browser may load ahead of a click, so the next page shows at once:
+ * a page of this site is rendered while the pointer rests on its link, or
+ * as it is pressed. Nothing that signs in or out, changes anything, or
+ * downloads is, nor the review app, which loads a lot.
+ */
+const SPECULATION_RULES = JSON.stringify({
+	prerender: [
+		{
+			where: {
+				and: [
+					{ href_matches: '/*' },
+					{ not: { href_matches: ['/logout', '/auth/*', '/api/*', '/authorize', '/connect', '/review/*', '/login', '/login.html'] } },
+					{ not: { selector_matches: '[download], [rel~=nofollow], [target]' } },
+				],
+			},
+			eagerness: 'moderate',
+		},
+	],
+})
 
 /** jsonBody reads a small JSON object from a request. */
 async function jsonBody(request: Request): Promise<Record<string, unknown>> {
@@ -106,6 +129,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 	const call = `${request.method} ${path}`
 	const page = path.slice(1).replace(/\.html$/, '')
 
+	if (call === 'GET /speculation-rules.json') {
+		return new Response(SPECULATION_RULES, { headers: { 'Content-Type': 'application/speculationrules+json', 'Cache-Control': 'public, max-age=3600' } })
+	}
 	// The home page and docs work without an account, or even before the secrets are set.
 	if (request.method === 'GET' && PUBLIC.has(page)) {
 		const visitor = await sessionUser(request, env).catch(() => null)
@@ -192,6 +218,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 		if (!owner) throw new Refusal(404, 'No such profile.')
 		return liveView(env, owner.id, request, 'public')
 	}
+	// Profile pictures, served from this site. Each says who may see it.
+	const avatar = request.method === 'GET' ? /^\/api\/avatar\/([^/]+)$/.exec(path) : null
+	if (avatar) return serveAvatar(request, env, avatar[1]!)
 	// What a person reads about themselves with a read key, from anywhere.
 	if (path.startsWith('/api/public/v1/')) return publicAPI(request, env, url)
 
@@ -218,7 +247,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 		// The computer their cloud threads sync as is named as such, since it is no machine of theirs.
 		const cloud = (await cloudComputer(env, user)).id
 		const all = (await computers(env, user.id)).map((c) => ({ ...c, cloud: c.id === cloud || c.id === 'cloud' }))
-		return json({ name: user.name, slack_id: user.slack_id, handle: user.handle, profile_public: user.profile_public, admin: user.admin, level: user.level, ban: ownBan(user), created_at: user.created_at, computers: all })
+		return json({ name: user.name, slack_id: user.slack_id, handle: user.handle, avatar: await avatarPath(user), profile_public: user.profile_public, admin: user.admin, level: user.level, ban: ownBan(user), created_at: user.created_at, computers: all })
 	}
 	// Their own live view: a WebSocket that hears of each record as it arrives, or its state once.
 	if (call === 'GET /api/live/ws' || call === 'GET /api/live') {
@@ -435,6 +464,7 @@ async function servePage(request: Request, env: Env, user: User | null): Promise
 		headers.delete('ETag') // the asset's, for what is no longer quite the asset
 		return new Response(page.body, { status: page.status, headers })
 	}
+	const picture = await avatarPath(user)
 	const page = new HTMLRewriter()
 		.on('html', {
 			element(el) {
@@ -454,6 +484,14 @@ async function servePage(request: Request, env: Env, user: User | null): Promise
 			element(el) {
 				// The first letter or digit of their handle.
 				el.setInnerContent(Array.from(user.handle || user.name).find((c) => /[\p{L}\p{N}]/u.test(c)) ?? '?')
+				// Their picture over it, once it loads. site.js takes away one that fails, uncovering the letter.
+				if (picture) el.append(`<img src="${picture}" alt="" decoding="async">`, { html: true })
+			},
+		})
+		.on('a[data-own-profile]', {
+			element(el) {
+				// Their public profile, as anyone sees it.
+				if (user.handle) el.setAttribute('href', '/@' + user.handle)
 			},
 		})
 		.transform(asset)

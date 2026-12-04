@@ -12,3 +12,7 @@ HCA_CLIENT_SECRET=
 
 # GHT
 GITHUB_TOKEN=
+
+# Optional: a Slack bot token with users:read, asked for profile pictures
+# before AVATAR_LOOKUP. Without it, pictures come from AVATAR_LOOKUP alone.
+SLACK_TOKEN=

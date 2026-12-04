@@ -1,5 +1,6 @@
 // Who is asking: sign-in with Hack Club Auth, the session cookie it leaves,
 // the sync keys that `helios sync` sends, and the keys reviewers make.
+import { findAvatar, pictureURL } from './avatar.ts'
 import { cookie, fromBase64Url, randomToken, redirect, Refusal, setCookie, toBase64Url } from './http.ts'
 
 const SESSION_COOKIE = 'helios_session'
@@ -18,6 +19,10 @@ export interface User {
 	handle: string
 	/** Whether anyone may see that profile. */
 	profile_public: boolean
+	/** The address of their Slack picture, or null. See avatar.ts. */
+	avatar_url: string | null
+	/** Whether their public profile shows that picture. */
+	avatar_public: boolean
 	api_key: string
 	/** Unix milliseconds. */
 	created_at: number
@@ -29,14 +34,14 @@ export interface User {
 	ban: { reason: string } | null
 }
 
-type UserRow = Omit<User, 'admin' | 'level' | 'ban' | 'profile_public'> & { profile_public: number; reviewer_level: number | null; ban: string | null }
+type UserRow = Omit<User, 'admin' | 'level' | 'ban' | 'profile_public' | 'avatar_public'> & { profile_public: number; avatar_public: number; reviewer_level: number | null; ban: string | null }
 
 /**
  * Selects a User's columns, with the level the reviewers table gives them and
  * the ban on them that is in force. A condition on users u follows it, with
  * ?2 standing for its value.
  */
-const USER_QUERY = `SELECT u.id, u.slack_id, u.name, u.handle, u.profile_public, u.api_key, u.created_at,
+const USER_QUERY = `SELECT u.id, u.slack_id, u.name, u.handle, u.profile_public, u.avatar_url, u.avatar_public, u.api_key, u.created_at,
 	(SELECT r.level FROM reviewers r WHERE r.slack_id = u.slack_id) AS reviewer_level,
 	(SELECT json_object('reason', b.reason) FROM bans b
 	 WHERE b.slack_id = u.slack_id AND b.lifted_at IS NULL ORDER BY b.id DESC LIMIT 1) AS ban
@@ -52,12 +57,12 @@ async function load(env: Env, where: string, value: string | number): Promise<Us
 	// ?1 is unused, so the conditions callers pass keep their numbering.
 	const row = await env.DB.prepare(`${USER_QUERY} ${where} ORDER BY u.id LIMIT 1`).bind(null, value).first<UserRow>()
 	if (!row) return null
-	const { reviewer_level, ban: stored, profile_public, ...rest } = row
+	const { reviewer_level, ban: stored, profile_public, avatar_public, ...rest } = row
 	const admin = rest.slack_id !== '' && superadmins(env).includes(rest.slack_id)
 	// A superadmin can't be banned, so a ban from before they were one doesn't hold.
 	const ban = admin || !stored ? null : (JSON.parse(stored) as User['ban'])
 	const level = admin ? 0 : ban ? null : reviewer_level === 1 ? 1 : reviewer_level === 2 ? 2 : null
-	return { ...rest, handle: rest.handle ?? '', profile_public: profile_public === 1, admin, level, ban }
+	return { ...rest, handle: rest.handle ?? '', profile_public: profile_public === 1, avatar_public: avatar_public === 1, admin, level, ban }
 }
 
 export const newKey = () => 'tdk_' + randomToken(24)
@@ -110,16 +115,16 @@ function devLogin(request: Request, env: Env): string {
  * saveUser creates the person's account on their first sign-in and updates it
  * after. An account they had deleted is theirs again, empty but with its log.
  * Every account gets a neutral handle, never one made from their name, which
- * may be a real one.
+ * may be a real one. A picture found is kept; none found keeps the one before.
  */
-async function saveUser(env: Env, hcaID: string, slackID: string, name: string): Promise<User> {
+async function saveUser(env: Env, hcaID: string, slackID: string, name: string, avatar: string | null = null): Promise<User> {
 	const row = await env.DB.prepare(
-		`INSERT INTO users (hca_id, slack_id, name, api_key, created_at, handle) VALUES (?, ?, ?, ?, ?, 'u-' || lower(hex(randomblob(6))))
+		`INSERT INTO users (hca_id, slack_id, name, api_key, created_at, handle, avatar_url) VALUES (?, ?, ?, ?, ?, 'u-' || lower(hex(randomblob(6))), ?)
 		 ON CONFLICT (hca_id) DO UPDATE SET slack_id = excluded.slack_id, name = excluded.name, deleted_at = NULL,
-			handle = coalesce(users.handle, excluded.handle)
+			handle = coalesce(users.handle, excluded.handle), avatar_url = coalesce(excluded.avatar_url, users.avatar_url)
 		 RETURNING id`,
 	)
-		.bind(hcaID, slackID, name, noKey(), Date.now())
+		.bind(hcaID, slackID, name, noKey(), Date.now(), avatar)
 		.first<{ id: number }>()
 	return (await load(env, 'u.id = ?2', row!.id))!
 }
@@ -283,14 +288,15 @@ export async function finishSignIn(request: Request, env: Env): Promise<Response
 	if (!state || url.searchParams.get('state') !== state) return redirect('/login?error=expired', [clearState])
 	const code = url.searchParams.get('code')
 	if (!code) return redirect('/login?error=cancelled', [clearState])
-	let who: { sub: string; slack_id?: string; name?: string; nickname?: string }
+	let who: { sub: string; slack_id?: string; name?: string; nickname?: string; picture?: string }
 	try {
 		who = await hcaIdentity(env, code, `${url.origin}/auth/callback`)
 	} catch (e) {
 		console.error(JSON.stringify({ message: 'Hack Club Auth sign-in failed', error: String(e) }))
 		return redirect('/login?error=failed', [clearState])
 	}
-	const user = await saveUser(env, who.sub, who.slack_id ?? '', (who.name ?? who.nickname ?? '').trim())
+	const slackID = who.slack_id ?? ''
+	const user = await saveUser(env, who.sub, slackID, (who.name ?? who.nickname ?? '').trim(), pictureURL(who.picture) ?? (await findAvatar(env, slackID)))
 	const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS
 	const session = await sign(env, `${user.id}.${expires}`)
 	return redirect(localPath(next ?? null), [clearState, setCookie(request, SESSION_COOKIE, session, SESSION_SECONDS)])
@@ -311,7 +317,7 @@ async function hcaIdentity(env: Env, code: string, redirectURI: string) {
 	const token = (await tokenRes.json().catch(() => ({}))) as { access_token?: string; error?: string }
 	if (!token.access_token) throw new Error(`token: ${tokenRes.status} ${token.error ?? ''}`)
 	const infoRes = await fetch(`${env.HCA_URL}/oauth/userinfo`, { headers: { Authorization: `Bearer ${token.access_token}` } })
-	const info = (await infoRes.json().catch(() => ({}))) as { sub?: string; slack_id?: string; name?: string; nickname?: string }
+	const info = (await infoRes.json().catch(() => ({}))) as { sub?: string; slack_id?: string; name?: string; nickname?: string; picture?: string }
 	if (!infoRes.ok || !info.sub) throw new Error(`userinfo: ${infoRes.status}`)
 	return { ...info, sub: info.sub }
 }

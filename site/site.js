@@ -159,3 +159,26 @@ for (const pre of document.querySelectorAll('.docs article pre')) {
 	box.append(pre)
 	box.insertAdjacentHTML('beforeend', `<button class="copy" type="button">${t('common.copy')}</button>`)
 }
+
+// A profile picture that won't load is taken away, which uncovers the initial beneath it.
+for (const img of document.querySelectorAll('.avatar img')) {
+	const drop = () => img.remove()
+	if (img.complete && !img.naturalWidth) drop()
+	else img.addEventListener('error', drop, { once: true })
+}
+
+// The open page is marked in every list of pages: the bar, the sidebar, and
+// the account menu, whichever address it was reached by (/dashboard or
+// dashboard.html, /@handle).
+{
+	const here = (path) => path.replace(/\.html$/, '').replace(/\/index$/, '/').replace(/\/+$/, '') || '/'
+	const now = here(location.pathname)
+	for (const a of document.querySelectorAll('.nav .links a, .appnav a, .account .menu a')) {
+		const url = new URL(a.getAttribute('href'), location.href)
+		if (url.origin !== location.origin || url.hash) continue
+		const on = here(url.pathname) === now
+		a.classList.toggle('active', on)
+		if (on) a.setAttribute('aria-current', 'page')
+		else a.removeAttribute('aria-current')
+	}
+}
