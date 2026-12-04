@@ -52,6 +52,8 @@ New code expects the columns its migrations add. Without them, saving records fa
 | `SESSION_SECRET` | Signs sign-in cookies. Changing it signs everyone out. |
 | `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET` | Your Hack Club Auth app. |
 | `ADMINS` | Slack user IDs of the superadmins, comma-separated. They add every other reviewer in [the review app](#review-app). |
+| `AVATAR_LOOKUP` | Where profile pictures are looked up by Slack ID, as Hack Club Auth suggests. Defaults to `https://cachet.dunkirk.sh`. Empty turns pictures off. |
+| `SLACK_TOKEN` | Optional secret. A Slack bot token with `users:read`. When it's set, pictures come from Slack first, then from `AVATAR_LOOKUP`. |
 | `GITHUB_TOKEN` | Optional secret. Lets the hourly check ask GitHub which claimed commits exist, with their dates and accounts. Without it, commits are linked but not checked, and the review app says so. |
 | `MIN_VERSION` | Optional variable, such as `v0.6.0`. Older versions (and ones too old to report a version) are told to run `helios update` and can't sync until they do. Empty accepts every version. Raise it only when a fix needs it: records held back on those computers arrive too late to be credited. |
 | `UPLOAD_BURST` | Uploads one account may send at once: 1,000, refilled one a second. |
@@ -194,7 +196,7 @@ curl -H "Authorization: Bearer tdp_..." "https://your-site/api/public/v1/project
 | `GET /api/public/v1/me` | `name`, `slack_id`, `created_at`, `engaged_seconds` in the past year, and `synced_at`. |
 | `GET /api/public/v1/projects` | `projects`, most time first. Each has `name`, `repo` (such as `github.com/you/site`, or `null` for a folder-only project), `engaged_seconds`, `first_active`, and `last_active`. |
 | `GET /api/public/v1/days?since=2026-01-01` | `days`: each date with its `engaged_seconds`. `since` is optional. |
-| `GET /api/public/v1/users/{handle}` | No key. Anyone's [public profile](dashboard.md#profile): `handle`, `joined` (YYYY-MM), `engaged_seconds` in the past year, `days`, `projects` (each with `name`, `repo`, and `engaged_seconds`), and `other_projects` (`count` and `engaged_seconds`). A private, banned, or unknown profile answers 404. May be cached for a minute. |
+| `GET /api/public/v1/users/{handle}` | No key. Anyone's [public profile](dashboard.md#profile): `handle`, `avatar` (the picture's path on this site, or `null` if there is none or its owner hid it), `joined` (YYYY-MM), `engaged_seconds` in the past year, `days`, `projects` (each with `name`, `repo`, and `engaged_seconds`), and `other_projects` (`count` and `engaged_seconds`). A private, banned, or unknown profile answers 404. May be cached for a minute. |
 | `GET /api/public/v1/users/{handle}/badge.svg` | No key. A README badge of the profile's hours. Add `?project=` with a repository or project name the profile names for that project's hours. A private, banned, or unknown profile, or a project the profile doesn't name, answers 404. May be cached for 5 minutes. |
 
 Notes:

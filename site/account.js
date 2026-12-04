@@ -59,8 +59,10 @@ function liveFeed(path, wsPath, report) {
 		if (socket) socket.send('state')
 		else ask()
 	})
-	open()
-	ask()
+	// A page rendered ahead of a click (see SPECULATION_RULES in the Worker) opens nothing until it is shown.
+	const start = () => (open(), ask())
+	if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true })
+	else start()
 }
 
 // liveText says what a live state shows, as HTML.
