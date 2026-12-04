@@ -30,6 +30,9 @@ const fake = createServer(async (req, res) => {
 		const sub = req.headers.authorization!.replace('Bearer token-', '')
 		return reply({ sub, slack_id: 'U' + sub.toUpperCase(), name: `<b>${sub}</b>` })
 	}
+	// A stand-in for the picture lookup: Ada and Pic have Slack pictures, one of them on a host pictures may not come from.
+	if (req.url === '/users/UADA') return reply({ image: 'https://avatars.slack-edge.com/2026/ada_192.png' })
+	if (req.url === '/users/UEVIL') return reply({ image: 'https://evil.example/ada.png' })
 	// A stand-in for GitHub's API: kid/site is public and has the commits in githubDates, kid/secret is private.
 	if (req.url === '/repos/kid/site') return reply({ private: false })
 	const sha = req.url?.split('/repos/kid/site/commits/')[1] ?? ''
@@ -48,7 +51,7 @@ before(async () => {
 		workers: [
 			{
 				configPath: new URL('../wrangler.jsonc', import.meta.url),
-				vars: { HCA_URL: fakeURL, DEV_LOGIN: 'UDEV' },
+				vars: { HCA_URL: fakeURL, AVATAR_LOOKUP: fakeURL, DEV_LOGIN: 'UDEV' },
 				secrets: { SESSION_SECRET: 'test-session-secret', HCA_CLIENT_ID: 'hca-id', HCA_CLIENT_SECRET: 'hca-secret', ADMINS: 'UADMIN, UOTHER' },
 			},
 		],
@@ -2129,3 +2132,28 @@ test('a chat app connects with OAuth and adds a chat\'s time, witnessed as it ar
 	assert.equal((await call('/mcp', { method: 'POST', key, body: '{"jsonrpc":"2.0","id":1,"method":"ping"}' })).status, 401, 'the key was revoked')
 })
 
+
+test('a Slack picture is found at sign-in and shown on the profile until its owner hides it', async () => {
+	const ada = await signIn('ada')
+	const mine = (await (await call('/api/me', { cookie: ada })).json()) as { handle: string; avatar: string | null }
+	assert.match(mine.avatar ?? '', new RegExp(`^/api/avatar/${mine.handle}\\?v=[0-9a-f]{8}$`))
+	// The page carries it in the account menu, over the initial.
+	assert.match(await (await call('/dashboard', { cookie: ada })).text(), new RegExp(`<img src="/api/avatar/${mine.handle}`))
+	const profile = async () => ((await (await call(`/api/public/v1/users/${mine.handle}`)).json()) as { avatar: string | null }).avatar
+	// Shown by default.
+	assert.equal(await profile(), mine.avatar)
+	// Hidden, a stranger gets neither its path nor the picture.
+	const off = await call('/api/profile', { method: 'POST', cookie: ada, origin: SITE, body: JSON.stringify({ avatar_public: false }) })
+	assert.equal(((await off.json()) as { avatar_public: boolean }).avatar_public, false)
+	assert.equal(await profile(), null)
+	assert.equal((await call(`/api/avatar/${mine.handle}`)).status, 404)
+	await call('/api/profile', { method: 'POST', cookie: ada, origin: SITE, body: JSON.stringify({ avatar_public: true }) })
+	assert.equal(await profile(), mine.avatar)
+	// A private profile hides it again.
+	await call('/api/profile', { method: 'POST', cookie: ada, origin: SITE, body: JSON.stringify({ public: false }) })
+	assert.equal((await call(`/api/avatar/${mine.handle}`)).status, 404)
+	// A picture from any other host is never kept.
+	const evil = await signIn('evil')
+	assert.equal(((await (await call('/api/me', { cookie: evil })).json()) as { avatar: string | null }).avatar, null)
+	assert.equal((await call('/api/profile', { method: 'POST', cookie: evil, origin: SITE, body: JSON.stringify({ refresh_avatar: true }) })).status, 404)
+})

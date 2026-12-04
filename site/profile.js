@@ -20,6 +20,17 @@ $('notice-retry').addEventListener('click', () => {
 function render(p) {
 	document.title = `@${p.handle} - helios`
 	$('title').textContent = `@${p.handle}`
+	// Their Slack picture, if they chose to show it, else the first letter of their handle.
+	const pic = $('profile-pic')
+	pic.textContent = (p.handle.match(/[\p{L}\p{N}]/u) || ['?'])[0]
+	if (p.avatar) {
+		const img = new Image()
+		img.alt = ''
+		img.onerror = () => img.remove()
+		img.src = p.avatar
+		pic.append(img)
+	}
+	pic.hidden = false
 	const joined = new Date(Number(p.joined.slice(0, 4)), Number(p.joined.slice(5, 7)) - 1)
 	$('status').textContent = t('profile.joined', { date: joined.toLocaleDateString(LANG, { month: 'long', year: 'numeric' }) })
 

@@ -253,3 +253,23 @@ footer a { color: var(--text); }
 }
 /* The logo is drawn in black; on the dark theme it shows in white. */
 html:not([data-theme="light"]) img.logo { filter: invert(1); }
+
+/* Profile pictures: a picture covers the initial under it, which shows again
+   if the picture can't load (site.js takes the picture away). */
+.avatar { position: relative; overflow: hidden; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; background: var(--field); }
+html[data-hosted] body.app .nav .own-profile-link { display: none; }
+
+/* Moving between pages: the bars stay put and the page beneath fades across,
+   so a click reads as one app changing view rather than a new page loading. */
+@view-transition { navigation: auto; }
+.nav { view-transition-name: nav; }
+.appnav { view-transition-name: appnav; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; animation-timing-function: var(--ease); }
+::view-transition-new(root) { animation-name: page-in; }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+	@view-transition { navigation: none; }
+}
+/* The link under the pointer answers at once, before the next page arrives. */
+.nav .links a:active, .appnav a:active, .account .menu a:active { opacity: 0.7; }

@@ -97,6 +97,18 @@ function showProfile(p) {
 	$('profile-link').href = url
 	$('handle').value = p.handle
 	$('profile-public').checked = p.public
+	// Their picture, which they see whatever others may; the initial while there is none.
+	const pic = $('pic')
+	pic.textContent = (p.handle.match(/[\p{L}\p{N}]/u) || ['?'])[0]
+	if (p.avatar) {
+		const img = new Image()
+		img.alt = ''
+		img.onerror = () => img.remove()
+		img.src = p.avatar
+		pic.append(img)
+	}
+	$('avatar-public').checked = p.avatar_public
+	$('avatar-public').disabled = !p.public
 	// A private profile has no badge: it answers "not found", as the profile does.
 	const badge = `${location.origin}/api/public/v1/users/${p.handle}/badge.svg`
 	$('badge').hidden = !p.public
@@ -120,6 +132,8 @@ $('handle-form').addEventListener('submit', (e) => {
 	e.preventDefault()
 	during(e.target.querySelector('button'), () => saveProfile({ handle: $('handle').value }, t('settings.profile.handleSaved')))
 })
+$('avatar-public').addEventListener('change', (e) => saveProfile({ avatar_public: e.target.checked }, e.target.checked ? t('settings.profile.avatarShown') : t('settings.profile.avatarHidden')))
+$('pic-refresh').addEventListener('click', (e) => during(e.currentTarget, () => saveProfile({ refresh_avatar: true }, t('settings.profile.avatarRefreshed'))))
 $('profile-public').addEventListener('change', (e) => saveProfile({ public: e.target.checked }, e.target.checked ? t('settings.profile.nowPublic') : t('settings.profile.nowPrivate')))
 
 // lastUsed says when a key was last used, as HTML.

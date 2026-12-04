@@ -2,6 +2,7 @@
 // signing in. A profile shows the handle, never the name or Slack ID, and
 // names a project only when it is a public repository or its owner chose to
 // show it. Folders on a person's computer are never shown.
+import { avatarPath, findAvatar } from './avatar.ts'
 import { type User, userByHandle } from './auth.ts'
 import { json, Refusal } from './http.ts'
 import { projectCommits } from './git.ts'
@@ -63,6 +64,8 @@ export async function profileJSON(env: Env, handle: string): Promise<Response> {
 	const unnamed = projects.filter((p) => !isShown(p.key, choices))
 	const res = json({
 		handle: user.handle,
+		// Their picture, unless they chose to hide it.
+		avatar: user.avatar_public ? await avatarPath(user) : null,
 		joined: new Date(user.created_at).toISOString().slice(0, 7),
 		// As in their own total: time on two projects at once counts once.
 		engaged_seconds,
@@ -125,7 +128,7 @@ export async function profileBadge(env: Env, handle: string, project: string | n
 
 /** ownProfile is what the owner sees of their profile in Settings: every project, and whether it is named. */
 export async function ownProfile(env: Env, user: User) {
-	return { handle: user.handle, public: user.profile_public, projects: await ownProjects(env, user) }
+	return { handle: user.handle, public: user.profile_public, avatar: await avatarPath(user), avatar_public: user.avatar_public, projects: await ownProjects(env, user) }
 }
 
 /** ownProjects is each of the owner's projects, with whether their profile shows it and the repositories linked to it. */
@@ -186,6 +189,16 @@ export async function updateProfile(env: Env, user: User, body: Record<string, u
 	if (body.public !== undefined) {
 		if (typeof body.public !== 'boolean') throw new Refusal(400, 'Set public to true or false.')
 		changes.push(env.DB.prepare('UPDATE users SET profile_public = ? WHERE id = ?').bind(Number(body.public), user.id))
+	}
+	if (body.avatar_public !== undefined) {
+		if (typeof body.avatar_public !== 'boolean') throw new Refusal(400, 'Set avatar_public to true or false.')
+		changes.push(env.DB.prepare('UPDATE users SET avatar_public = ? WHERE id = ?').bind(Number(body.avatar_public), user.id))
+	}
+	// Look their picture up again, as signing in does: for one changed on Slack, or an account from before pictures.
+	if (body.refresh_avatar === true || (body.avatar_public === true && !user.avatar_url)) {
+		const found = await findAvatar(env, user.slack_id)
+		if (found) changes.push(env.DB.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').bind(found, user.id))
+		else if (body.refresh_avatar === true) throw new Refusal(404, 'No picture was found for your Slack account. Set one on Slack, then try again.')
 	}
 	const hidden = body.public === false
 	if (body.projects !== undefined) {

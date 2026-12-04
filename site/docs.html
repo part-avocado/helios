@@ -10,6 +10,7 @@
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap">
 	<link rel="stylesheet" href="base.css">
 	<link rel="stylesheet" href="style.css">
+	<link rel="preload" href="strings.json" as="fetch" crossorigin>
 	<script src="theme.js"></script>
 	<script src="i18n.js" data-scripts="site.js"></script>
 </head>
@@ -20,6 +21,7 @@
 		<a href="index.html#what-counts" class="opt local-only" data-i18n="nav.whatCounts">What counts</a>
 		<a href="dashboard.html" class="app-only" data-i18n="nav.dashboard">Dashboard</a>
 		<a href="projects.html" class="app-only" data-i18n="nav.projects">Projects</a>
+		<a href="/settings#profile" class="hosted-only opt own-profile-link" data-own-profile data-i18n="nav.profile">Profile</a>
 		<a href="docs.html" class="active" aria-current="page" data-i18n="nav.docs">Docs</a>
 		<a href="settings.html" class="hosted-only settings-link" data-i18n="nav.settings">Settings</a>
 		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
@@ -34,6 +36,7 @@
 			<div class="who-line"><span data-i18n="nav.signedInAs">Signed in as</span><b id="account-name-full"></b></div>
 			<a href="dashboard.html" data-i18n="nav.dashboard">Dashboard</a>
 			<a href="projects.html" data-i18n="nav.projects">Projects</a>
+			<a href="/settings#profile" data-own-profile data-i18n="nav.yourProfile">Your profile</a>
 			<a href="settings.html" data-i18n="nav.settings">Settings</a>
 			<a href="settings.html#account" data-i18n="nav.account">Account</a>
 			<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
@@ -256,8 +259,11 @@ helios setup -auto-sync off</code></pre>
 	<p>Every account has a profile at <code>/@handle</code> that anyone can see without signing in.</p>
 	<ul>
 		<li><strong>Shown:</strong> handle, join month, hours in the past year, a year of days, and projects.</li>
+		<li><strong>Shown unless you turn it off:</strong> your Slack picture.</li>
 		<li><strong>Never shown:</strong> your name, Slack ID, or any folder on your computer.</li>
 	</ul>
+	<h4>Picture</h4>
+	<p>The site looks up your picture from the Hack Club Slack each time you sign in. You see it in the menu and sidebar. Your profile shows it too, unless you turn off <strong>Show my Slack picture on my profile</strong> under Settings, Profile. <strong>Update from Slack</strong> looks it up again after you change it there. The picture is served from the site, so visitors' browsers never contact Slack.</p>
 	<h4>Which projects it names</h4>
 	<ul>
 		<li>A repository on a public host, such as <code>github.com/you/site</code>, is public by default. The profile names it and links it.</li>
@@ -271,6 +277,7 @@ helios setup -auto-sync off</code></pre>
 	<ul>
 		<li>change your handle;</li>
 		<li>make the profile private: turn off <strong>Anyone can see my profile</strong>;</li>
+		<li>show or hide your Slack picture;</li>
 		<li>copy a badge of your hours for a README, linked to your profile.</li>
 	</ul>
 	<p>A private profile answers "no such profile", the same as a banned or deleted account, so its address doesn't reveal that the account exists.</p>
@@ -773,6 +780,8 @@ npm run dev</code></pre>
 		<tr><td><code>SESSION_SECRET</code></td><td>Signs sign-in cookies. Changing it signs everyone out.</td></tr>
 		<tr><td><code>HCA_CLIENT_ID</code>, <code>HCA_CLIENT_SECRET</code></td><td>Your Hack Club Auth app.</td></tr>
 		<tr><td><code>ADMINS</code></td><td>Slack user IDs of the superadmins, comma-separated. They add every other reviewer in <a href="#review-app">the review app</a>.</td></tr>
+		<tr><td><code>AVATAR_LOOKUP</code></td><td>Where profile pictures are looked up by Slack ID, as Hack Club Auth suggests. Defaults to <code>https://cachet.dunkirk.sh</code>. Empty turns pictures off.</td></tr>
+		<tr><td><code>SLACK_TOKEN</code></td><td>Optional secret. A Slack bot token with <code>users:read</code>. When it's set, pictures come from Slack first, then from <code>AVATAR_LOOKUP</code>.</td></tr>
 		<tr><td><code>GITHUB_TOKEN</code></td><td>Optional secret. Lets the hourly check ask GitHub which claimed commits exist, with their dates and accounts. Without it, commits are linked but not checked, and the review app says so.</td></tr>
 		<tr><td><code>MIN_VERSION</code></td><td>Optional variable, such as <code>v0.6.0</code>. Older versions (and ones too old to report a version) are told to run <code>helios update</code> and can't sync until they do. Empty accepts every version. Raise it only when a fix needs it: records held back on those computers arrive too late to be credited.</td></tr>
 		<tr><td><code>UPLOAD_BURST</code></td><td>Uploads one account may send at once: 1,000, refilled one a second.</td></tr>
@@ -883,7 +892,7 @@ npm run dev</code></pre>
 		<tr><td><code>GET /api/public/v1/me</code></td><td><code>name</code>, <code>slack_id</code>, <code>created_at</code>, <code>engaged_seconds</code> in the past year, and <code>synced_at</code>.</td></tr>
 		<tr><td><code>GET /api/public/v1/projects</code></td><td><code>projects</code>, most time first. Each has <code>name</code>, <code>repo</code> (such as <code>github.com/you/site</code>, or <code>null</code> for a folder-only project), <code>engaged_seconds</code>, <code>first_active</code>, and <code>last_active</code>.</td></tr>
 		<tr><td><code>GET /api/public/v1/days?since=2026-01-01</code></td><td><code>days</code>: each date with its <code>engaged_seconds</code>. <code>since</code> is optional.</td></tr>
-		<tr><td><code>GET /api/public/v1/users/{handle}</code></td><td>No key. Anyone's <a href="#profile">public profile</a>: <code>handle</code>, <code>joined</code> (YYYY-MM), <code>engaged_seconds</code> in the past year, <code>days</code>, <code>projects</code> (each with <code>name</code>, <code>repo</code>, and <code>engaged_seconds</code>), and <code>other_projects</code> (<code>count</code> and <code>engaged_seconds</code>). A private, banned, or unknown profile answers 404. May be cached for a minute.</td></tr>
+		<tr><td><code>GET /api/public/v1/users/{handle}</code></td><td>No key. Anyone's <a href="#profile">public profile</a>: <code>handle</code>, <code>avatar</code> (the picture's path on this site, or <code>null</code> if there is none or its owner hid it), <code>joined</code> (YYYY-MM), <code>engaged_seconds</code> in the past year, <code>days</code>, <code>projects</code> (each with <code>name</code>, <code>repo</code>, and <code>engaged_seconds</code>), and <code>other_projects</code> (<code>count</code> and <code>engaged_seconds</code>). A private, banned, or unknown profile answers 404. May be cached for a minute.</td></tr>
 		<tr><td><code>GET /api/public/v1/users/{handle}/badge.svg</code></td><td>No key. A README badge of the profile's hours. Add <code>?project=</code> with a repository or project name the profile names for that project's hours. A private, banned, or unknown profile, or a project the profile doesn't name, answers 404. May be cached for 5 minutes.</td></tr>
 	</table>
 	<p>Notes:</p>
