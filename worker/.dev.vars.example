@@ -1,16 +1,23 @@
+# Secrets for `npm run dev`. Copy this file to .dev.vars and fill it in.
+# In production, set these in the Cloudflare dashboard under the Worker's
+# Settings, then Variables and Secrets. See docs/run-server.md.
+
 # Signs sign-in cookies. Any long random text.
 SESSION_SECRET=local-only-secret-change-me
 
-# Developement only
+# Local testing only: every visitor on localhost is signed in as this Slack
+# user ID, so Hack Club Auth isn't needed. Ignored on any other address.
 DEV_LOGIN=U012ABCDEF
 
+# Slack user IDs of the superadmins, comma-separated.
 ADMINS=U012ABCDEF
 
-# HCA
+# Your Hack Club Auth app. Not needed while DEV_LOGIN is set.
 HCA_CLIENT_ID=
 HCA_CLIENT_SECRET=
 
-# GHT
+# Optional: a GitHub fine-grained token with "Public repositories (read-only)"
+# for the hourly check of claimed commits. Without it, commits aren't checked.
 GITHUB_TOKEN=
 
 # Optional: a Slack bot token with users:read, asked for profile pictures
