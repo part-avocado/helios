@@ -52,12 +52,18 @@ func runSetup(args []string) {
 	claudeDir := fs.String("claude-dir", "", txtFlagClaudeDirs)
 	codexDir := fs.String("codex-dir", "", txtFlagCodexDirs)
 	project := fs.Bool("project", false, txtFlagProject)
+	autoUpdate := fs.String("auto-update", "", txtFlagSetupAutoUpdate)
+	autoSync := fs.String("auto-sync", "", txtFlagSetupAutoSync)
 	fs.Usage = func() {
 		fmt.Fprint(os.Stderr, txtSetupUsage)
 		fs.PrintDefaults()
 	}
 	only, err := parseSetupArgs(fs, args)
 	if err != nil {
+		fmt.Fprintln(os.Stderr, txtSetupErrPrefix, err)
+		os.Exit(2)
+	}
+	if err := setAutos(*autoUpdate, *autoSync); err != nil {
 		fmt.Fprintln(os.Stderr, txtSetupErrPrefix, err)
 		os.Exit(2)
 	}
@@ -192,6 +198,24 @@ func runSetup(args []string) {
 	default:
 		fmt.Print(txtSetupDone)
 	}
+	if !*removeHooks {
+		fmt.Print(autoStatus())
+	}
+}
+
+// autoStatus is the lines setup ends with: whether helios updates and syncs
+// by itself, and how to change that.
+func autoStatus() string {
+	up, sync := txtOn, txtOn
+	if !autoUpdateOn() {
+		up = txtOff
+	}
+	if !autoSyncOn() {
+		sync = txtOff
+	} else if !siteSet() {
+		sync = txtAutoSyncNoSite
+	}
+	return fmt.Sprintf(txtSetupAuto, up, sync)
 }
 
 // checkRetention makes sure Claude Code keeps transcripts long enough to count.

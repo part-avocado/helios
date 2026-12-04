@@ -47,9 +47,9 @@ Details: [helios setup](docs/setup.md).
 | `helios update` | Install the latest release and rerun setup. Same as running the installer again. |
 | `helios update -check` | Only check for a newer version. |
 | `helios update v0.5.0` | Install a specific version, even an older one. |
-| `helios update -auto on` | Turn on automatic updates. `-auto off` turns them off. |
+| `helios update -auto off` | Turn off automatic updates. `-auto on` turns them back on. |
 
-helios checks for a new release once a day and prints a line about it. With automatic updates on, it installs the release once it matches the checksums, and keeps the old one as `helios.old`.
+helios checks for a new release once a day, in the background, and installs it once it matches the checksums. The old one is kept as `helios.old`. With automatic updates off, it only prints a line about the release.
 
 ### Uninstall
 

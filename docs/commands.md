@@ -27,17 +27,17 @@ Flags for `helios`:
 | `helios setup amp` | The same, for only the tools you name: `claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, or `cursor`. |
 | `helios setup -project` | Write hooks into this repository for [cloud sessions](cloud.md): `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, and an OpenCode plugin. Name tools, as in `helios setup claude -project`, to write only theirs. |
 | `helios status` | Show the synced account, each tool's hooks, records waiting to send, and the last sync. |
-| `helios doctor` | Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key. |
+| `helios doctor` | Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key. |
 | `helios hook -check <tool>` | Print the record a hook payload on stdin would make. Writes nothing. |
 
-`helios setup` takes `-yes` and `-remove-hooks`, before or after a tool name.
+`helios setup` takes `-yes` and `-remove-hooks`, before or after a tool name. It also takes `-auto-update on|off` and `-auto-sync on|off`, which turn automatic [updates](install.md#automatic-updates) and [sync](sync.md#auto-sync) on or off. Both are on by default.
 
 ## Sync and export
 
 | Command | Action |
 | --- | --- |
 | `helios login` | Connect this computer by typing a code on the site. Pass `-server URL` the first time. `-no-open` prints the address instead of opening a browser. |
-| `helios sync` | Send your records to your account. Pass `-server URL -key KEY` the first time; both are remembered. `-dry-run` prints the records without sending. |
+| `helios sync` | Send your records to your account. Pass `-server URL -key KEY` the first time; both are remembered. `-dry-run` prints the records without sending. Hooks sync on their own after you log in; `-auto off` stops that, `-auto on` restarts it. |
 | `helios export` | Write a signed report to upload under Settings, Data. Takes `-o file` and `-since` (default `365d`). |
 
 ## Update and uninstall
@@ -47,5 +47,5 @@ Flags for `helios`:
 | `helios update` | Install the latest version, checked against the release's checksums, and rerun setup. |
 | `helios update -check` | Only check for a newer version. |
 | `helios update v0.5.0` | Install a specific version, even an older one. |
-| `helios update -auto on` | Install new releases automatically. `-auto off` turns it off. |
+| `helios update -auto off` | Only tell you about new releases instead of installing them by itself, once a day. `-auto on`, the default, turns it back on. |
 | `helios uninstall` | Remove hooks, plugins, and the PATH line; ask about the data folder; delete the binary. Takes `-yes` and `-keep-data`. See [Uninstall](uninstall.md). |

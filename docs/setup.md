@@ -8,6 +8,17 @@
 > [!NOTE]
 > Setup changes nothing unless you say yes. It keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. `-yes` accepts everything.
 
+## Automatic updates and sync
+
+helios [updates itself](install.md#automatic-updates) once a day and, once you run `helios login`, [syncs by itself](sync.md#auto-sync). Both are on by default. Setup ends by showing them. Turn either off, or back on:
+
+```
+helios setup -auto-update off
+helios setup -auto-sync off
+```
+
+`helios doctor` shows both.
+
 ## One tool
 
 Name it: `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, or `cursor`. You can name several.

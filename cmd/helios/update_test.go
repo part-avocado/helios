@@ -164,8 +164,9 @@ func TestUpdateNotice(t *testing.T) {
 	}
 }
 
-// With auto-update on, the daily check installs a newer release, but only
-// one that runs and says it is that release; the old one is kept as .old.
+// With auto-update on, as it is by default, the daily check installs a newer
+// release, but only one that runs and says it is that release; the old one
+// is kept as .old.
 func TestAutoUpdate(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the stand-in releases are shell scripts")
@@ -173,13 +174,14 @@ func TestAutoUpdate(t *testing.T) {
 	defer func(v string) { version = v }(version)
 	version = "v0.9.0"
 	for _, c := range []struct {
-		name, script string
-		on, installs bool
+		name, script, set string // set: what auto-update was set to, "" for never
+		on, installs      bool
 	}{
-		{"off only notes it", "#!/bin/sh\necho helios v0.10.0\n", false, false},
-		{"on installs one that runs", "#!/bin/sh\necho helios v0.10.0\n", true, true},
-		{"on refuses one that fails to run", "#!/bin/sh\nexit 1\n", true, false},
-		{"on refuses one that says another version", "#!/bin/sh\necho helios v0.9.0\n", true, false},
+		{"off only notes it", "#!/bin/sh\necho helios v0.10.0\n", "off", false, false},
+		{"on by default installs one that runs", "#!/bin/sh\necho helios v0.10.0\n", "", true, true},
+		{"on installs one that runs", "#!/bin/sh\necho helios v0.10.0\n", "on", true, true},
+		{"on refuses one that fails to run", "#!/bin/sh\nexit 1\n", "on", true, false},
+		{"on refuses one that says another version", "#!/bin/sh\necho helios v0.9.0\n", "on", true, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv("HELIOS_DATA_DIR", t.TempDir())
@@ -199,10 +201,13 @@ func TestAutoUpdate(t *testing.T) {
 			defer srv.Close()
 			exe := filepath.Join(t.TempDir(), "helios")
 			os.WriteFile(exe, []byte("old helios"), 0o755)
-			if c.on {
-				if err := setAutoUpdate("on"); err != nil {
+			if c.set != "" {
+				if err := setAutoUpdate(c.set); err != nil {
 					t.Fatal(err)
 				}
+			}
+			if autoUpdateOn() != c.on {
+				t.Fatalf("auto-update on = %v, want %v", autoUpdateOn(), c.on)
 			}
 			checkForUpdate(srv.Client(), srv.URL, exe)
 			got, _ := os.ReadFile(exe)
@@ -242,14 +247,15 @@ func TestAutoUpdate(t *testing.T) {
 func TestUpdateErrorClears(t *testing.T) {
 	defer func(v string) { version = v }(version)
 	for _, c := range []struct {
-		name, running string
+		name, running, auto string
 	}{
-		{"already the latest", "v0.10.0"},
-		{"auto-update off", "v0.9.0"},
+		{"already the latest", "v0.10.0", "on"},
+		{"auto-update off", "v0.9.0", "off"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			version = c.running
 			t.Setenv("HELIOS_DATA_DIR", t.TempDir())
+			setAutoUpdate(c.auto)
 			keepError("update", errors.New("could not update to v0.10.0 by itself: download failed"))
 			for _, f := range diagnose("", "", http.DefaultClient, "http://127.0.0.1:1") {
 				if f.Name == "Last error" && !strings.Contains(f.Fix, "`helios update`") {
