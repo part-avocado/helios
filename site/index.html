@@ -8,7 +8,7 @@
 	<link rel="icon" href="favicon.svg">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Caveat:wght@500&family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap">
 	<link rel="stylesheet" href="base.css">
 	<link rel="stylesheet" href="home.css">
 	<link rel="preload" href="strings.json" as="fetch" crossorigin>
@@ -46,38 +46,36 @@
 </nav>
 
 <main>
-<header class="hero"><div class="wrap">
-	<div class="hero-copy">
-		<p class="eyebrow"><span class="pulse" aria-hidden="true"></span><span data-i18n="home.eyebrow">Time tracking for AI coding</span></p>
-		<h1 data-i18n="home.h1">Count the hours you build with AI.</h1>
-		<p class="lead" data-i18n="home.lead">helios counts the time you actively spend in Claude Code, Codex, Amp, Copilot, Cursor, OpenCode, and Antigravity. No timer to start.</p>
-		<div class="install" id="install" data-tabs>
-			<div class="tabs" role="tablist">
-				<button data-tab="mac" role="tab">macOS</button>
-				<button data-tab="linux" role="tab">Linux</button>
-				<button data-tab="windows" role="tab">Windows</button>
-			</div>
-			<div class="tab-panel" data-tab="mac"><div class="cmd"><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.sh | sh</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
-			<div class="tab-panel" data-tab="linux"><div class="cmd"><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.sh | sh</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
-			<div class="tab-panel" data-tab="windows"><div class="cmd ps"><code>irm https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.ps1 | iex</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
-			<p class="note" data-i18n="home.installNote">Verifies the download, adds helios to your PATH, and runs <code>helios setup</code>. No admin rights needed.</p>
+<header class="hero">
+<canvas class="scene" data-scene="hero" aria-hidden="true"></canvas>
+<div class="wrap">
+	<p class="eyebrow"><span data-i18n="home.eyebrow">Time tracking for AI coding</span></p>
+	<h1 data-i18n="home.h1">Count the hours you <i>build</i> with AI.</h1>
+	<p class="lead" data-i18n="home.lead">helios counts the time you actively spend in Claude Code, Codex, Amp, Copilot, Cursor, OpenCode, and Antigravity. No timer to start.</p>
+	<div class="install" id="install" data-tabs>
+		<div class="tabs" role="tablist">
+			<button data-tab="mac" role="tab">macOS</button>
+			<button data-tab="linux" role="tab">Linux</button>
+			<button data-tab="windows" role="tab">Windows</button>
 		</div>
-		<p class="web guest-only"><span data-i18n="home.web"><b>On the web:</b> sign in to see live hours from all your computers, a public profile, and a README badge.</span> <a class="btn small" href="dashboard.html" data-i18n="home.web.open">Open dashboard</a></p>
-		<p class="web hosted-only"><span data-i18n="home.webHosted">You're signed in. Your dashboard shows live hours from all your computers.</span> <a class="btn small" href="dashboard.html" data-i18n="home.webHosted.open">Open dashboard</a></p>
-		<p class="under" data-i18n="home.under">Free and open source. Made for <a href="https://hackclub.com">Hack Club</a>. New here? <a href="docs.html#quick-start">Quick start</a>.</p>
+		<div class="tab-panel" data-tab="mac"><div class="cmd"><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.sh | sh</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
+		<div class="tab-panel" data-tab="linux"><div class="cmd"><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.sh | sh</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
+		<div class="tab-panel" data-tab="windows"><div class="cmd ps"><code>irm https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.ps1 | iex</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
+		<p class="note" data-i18n="home.installNote">Verifies the download, adds helios to your PATH, and runs <code>helios setup</code>. No admin rights needed.</p>
 	</div>
-	<figure class="dial-box">
-		<div class="dial" id="dial" role="img" aria-label="A sample day on a 24-hour dial: 5h 12m engaged across 4 sessions" data-i18n-attr="aria-label:home.dial.label">
-			<!-- home.js draws the day here. Until it does, or without scripts, the figure keeps its size. -->
-		</div>
-		<figcaption class="dial-key">
-			<span><i class="sq fill" aria-hidden="true"></i><span data-i18n="home.dial.engaged">engaged</span></span>
-			<span><i class="sq line" aria-hidden="true"></i><span data-i18n="home.dial.session">session open</span></span>
-			<span class="muted" data-i18n="home.dial.sample">Sample day, not real data.</span>
-		</figcaption>
+	<p class="web guest-only"><span data-i18n="home.web"><b>On the web:</b> sign in to see live hours from all your computers, a public profile, and a README badge.</span> <a class="link" href="dashboard.html" data-i18n="home.web.open">Open dashboard</a></p>
+	<p class="web hosted-only"><span data-i18n="home.webHosted">You're signed in. Your dashboard shows live hours from all your computers.</span> <a class="link" href="dashboard.html" data-i18n="home.webHosted.open">Open dashboard</a></p>
+	<p class="under" data-i18n="home.under">Free and open source. Made for <a href="https://hackclub.com">Hack Club</a>. New here? <a href="docs.html#quick-start">Quick start</a>.</p>
+
+	<figure class="stage">
+		<div class="frame"><div class="day" id="day" role="img" aria-label="A sample day on the helios dashboard: engaged time in each session, by tool" data-i18n-attr="aria-label:home.card.label">
+			<!-- home.js draws the sample day here. Until it does, or without scripts, the card keeps its size. -->
+		</div></div>
+		<p class="hand late" aria-hidden="true"><span data-i18n="home.note.late">00:24, yes. Go to sleep.</span><svg viewBox="0 0 90 60"><path d="M6 8 C 40 6, 70 22, 82 50 m -9 -4 l 9 4 l 2 -10"/></svg></p>
+		<p class="hand evening" aria-hidden="true"><span data-i18n="home.note.evening">that's one whole evening on helios itself</span><svg viewBox="0 0 90 60"><path d="M60 4 C 50 30, 30 44, 6 50 m 9 -7 l -9 7 l 10 3"/></svg></p>
+		<figcaption data-i18n="home.card.sample">Sample day, not real data.</figcaption>
 	</figure>
 </div>
-<svg class="horizon" id="horizon" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true"></svg>
 </header>
 
 <section class="tools"><div class="wrap">
@@ -157,7 +155,7 @@ TIME           PROJECT  ENGAGED  SPAN    PROMPTS  TOOLS
 </div></section>
 
 <section class="close"><div class="wrap">
-	<div class="close-sun" aria-hidden="true"></div>
+	<canvas class="scene" data-scene="close" aria-hidden="true"></canvas>
 	<h2 data-i18n="home.close.h2">See where your hours go.</h2>
 	<p class="local-only" data-i18n="home.close.p">One command to install. Nothing to do after that.</p>
 	<p class="hosted-only" data-i18n="home.close.pHosted">Live hours from all your computers, on your dashboard.</p>

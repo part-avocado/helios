@@ -1,114 +1,126 @@
 /* Homepage only. Colors, type, the header bar, buttons, commands to copy, and
-   the footer come from base.css. The hero is a band of indigo in both themes,
-   with a pixel horizon where it meets the page (home.js draws it). */
+   the footer come from base.css. The hero is a landscape drawn and dithered by
+   home.js: a cove under a white sky in light, a dusk under stars in dark. The
+   headline sits in the sky, and a sample day floats over the land with notes
+   written beside it by hand. */
 :root {
-	--hero: #2f2b96;
-	--hero-2: #3a35b0;
-	--hero-ink: #0f0d33; /* the dial's face */
-	--hero-text: #ffffff;
-	--hero-muted: #cfcdf6;
-	--hero-line: rgb(255 255 255 / 0.16);
-	/* One color per tool, on the dial and the chips. */
-	--t-claude: #ff9e7a;
-	--t-codex: #6fe0b4;
-	--t-amp: #ffcf5c;
-	--t-copilot: #c2a6ff;
-	--t-cursor: #8fd3ff;
+	/* One color per tool, on the sample day and the chips. */
+	--t-claude: #ff9a6b;
+	--t-codex: #4fe0a8;
+	--t-amp: #ffd060;
+	--t-copilot: #b897ff;
+	--t-cursor: #78c4ff;
 	--t-opencode: #ff8aa3;
 	--t-antigravity: #7fe3e3;
 }
+html[data-theme="light"] {
+	--t-claude: #d9622b;
+	--t-codex: #138a66;
+	--t-amp: #c48a00;
+	--t-copilot: #7a4fd0;
+	--t-cursor: #2b7fc0;
+	--t-opencode: #c8365a;
+	--t-antigravity: #1a8c8c;
+}
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-section[id], .install { scroll-margin-top: 88px; } /* clear of the header bar */
+section[id], .install { scroll-margin-top: 96px; } /* clear of the header bar */
 h1, h2, h3, p { margin: 0; }
-h1 { font: 800 clamp(44px, 6.4vw, 84px)/0.95 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
-h2 { font: 700 clamp(30px, 3.8vw, 46px)/1.05 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
-h3 { font: 600 18px/1.3 var(--sans); letter-spacing: -0.012em; }
+h1 { font: 400 clamp(46px, 7vw, 92px)/0.98 var(--display); letter-spacing: -0.025em; text-wrap: balance; }
+h2 { font: 400 clamp(34px, 4.4vw, 56px)/1.02 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+h3 { font: 600 17px/1.3 var(--sans); letter-spacing: -0.01em; }
+h1 i, h2 i { font-style: italic; }
 main p a { text-decoration: underline; text-underline-offset: 3px; }
+/* Headlines fade from full ink to grey, left to right, as if lit from one side. */
+.hero h1, .close h2 { -webkit-mask-image: linear-gradient(to right, #000, rgb(0 0 0 / 0.62)); mask-image: linear-gradient(to right, #000, rgb(0 0 0 / 0.62)); }
 
-/* The header bar sits on the hero's indigo. */
-.home .nav { background: color-mix(in srgb, var(--hero) 90%, transparent); border-bottom-color: transparent; }
-.home .nav .brand, .home .nav .links a:hover, .home .nav .links a.active, .home .account summary { color: var(--hero-text); }
-.home .nav .links a { color: var(--hero-muted); }
-.home .nav .theme { background: rgb(255 255 255 / 0.1); color: var(--hero-muted); }
-.home .nav .theme:hover { background: rgb(255 255 255 / 0.18); color: #fff; }
-.home .account summary:hover, .home .account[open] summary { background: rgb(255 255 255 / 0.1); }
-.home .nav .btn.primary { --btn: #fff; border-color: #fff; color: #15131f; }
-.home img.logo { filter: invert(1); }
+/* The header bar floats over the sky as a frosted pill. */
+.home .nav { top: 14px; width: min(100% - 28px, 1088px); height: 56px; margin: 14px auto 0; padding: 0 8px 0 20px; border: 0; border-radius: 999px;
+	background: var(--glass); box-shadow: inset 0 0 0 1px var(--line), 0 12px 32px -20px rgb(0 0 0 / 0.5); }
+.home .nav .links a::after { display: none; }
+.home .nav .btn.primary { height: 40px; }
+
+/* The landscapes. Each canvas is drawn at one dot per CSS pixel and dithered. */
+.scene { position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; display: block; width: 100%; pointer-events: none; image-rendering: pixelated; }
 
 /* Hero */
-.hero { position: relative; padding: 72px 0 0; color: var(--hero-text);
-	background:
-		radial-gradient(circle at 78% 42%, rgb(255 190 90 / 0.22), transparent 34%),
-		radial-gradient(ellipse at 10% 0%, var(--hero-2), transparent 60%),
-		var(--hero); }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); gap: 56px; align-items: center; }
-.eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 6px 14px 6px 10px; border: 1px solid var(--hero-line); border-radius: 999px; font: 500 13px/1 var(--mono); color: var(--hero-muted); background: rgb(255 255 255 / 0.05); }
-.pulse { width: 8px; height: 8px; background: var(--t-amp); box-shadow: 0 0 0 0 rgb(255 207 92 / 0.6); animation: pulse 2s infinite; }
-@keyframes pulse { 70% { box-shadow: 0 0 0 8px rgb(255 207 92 / 0); } 100% { box-shadow: 0 0 0 0 rgb(255 207 92 / 0); } }
-.lead { max-width: 32em; margin-top: 24px; font-size: 19px; line-height: 1.5; color: var(--hero-muted); }
-.hero a:not(.btn) { color: #fff; }
-.install { margin-top: 30px; border: 1px solid var(--hero-line); border-radius: var(--radius); background: rgb(10 8 40 / 0.45); overflow: hidden; backdrop-filter: blur(6px); }
-.install .tabs { display: inline-flex; gap: 2px; margin: 10px 10px 0; padding: 3px; border-radius: var(--r-md); background: rgb(255 255 255 / 0.07); }
-.install .tabs button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; font: 500 14px var(--sans); color: var(--hero-muted); cursor: pointer; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
-.install .tabs button:hover { color: #fff; }
-.install .tabs button[aria-selected="true"] { background: #fff; color: #15131f; font-weight: 600; }
-.install .cmd { margin: 10px; padding: 10px 10px 10px 16px; border-radius: var(--r-md); background: var(--term-bg); }
+.hero { position: relative; isolation: isolate; overflow: hidden; margin-top: -70px; padding: 150px 0 0; text-align: center; }
+.hero .scene { height: 62%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 88%, transparent); }
+html:not([data-theme="light"]) .hero .scene { top: 0; height: 100%; -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent); mask-image: linear-gradient(to bottom, #000 86%, transparent); }
+.hero .wrap { display: grid; justify-items: center; }
+.eyebrow { display: inline-flex; align-items: center; margin-bottom: 26px; padding: 5px 14px; border-radius: 999px; font-size: 14px; color: var(--muted); background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(8px); }
+.lead { max-width: 34em; margin-top: 22px; font-size: 18px; line-height: 1.55; color: var(--muted); text-wrap: balance; }
+
+/* The install box: the one thing to do, on frosted glass. */
+.install { width: min(100%, 620px); margin-top: 34px; border-radius: var(--r-lg); background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px var(--line), 0 24px 60px -36px rgb(0 0 0 / 0.5); overflow: hidden; text-align: left; }
+.install .tabs { display: inline-flex; gap: 2px; margin: 10px 10px 0; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.install .tabs button { min-height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: 500 14px var(--sans); color: var(--muted); cursor: pointer; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.install .tabs button:hover { color: var(--text); }
+.install .tabs button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.install .cmd { margin: 10px; padding: 10px 10px 10px 16px; border-radius: var(--radius); background: var(--term-bg); }
 .install .cmd code { color: var(--term-text); }
-.install .cmd code::before { color: var(--term-head); }
-.install .copy { background: var(--t-amp); color: #15131f; }
-.install .copy:hover { background: color-mix(in srgb, var(--t-amp) 86%, #fff); }
-.install .note { padding: 10px 16px 12px; border-top: 1px solid var(--hero-line); font-size: 13px; color: var(--hero-muted); }
-.install .note code { background: rgb(255 255 255 / 0.1); }
+.install .cmd code::before { color: var(--term-good); }
+.install .copy { border-radius: 999px; background: var(--term-text); color: var(--term-bg); }
+.install .copy:hover { background: #fff; }
+.install .note { padding: 10px 18px 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 /* The second way in: the website, for every computer's hours */
-.web { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-top: 16px; font-size: 15px; color: var(--hero-muted); }
-.web span { flex: 1 1 16em; }
-.web b { font-weight: 600; color: #fff; }
-.web .btn { --btn: rgb(255 255 255 / 0.08); border-color: var(--hero-line); color: #fff; text-decoration: none; }
-.under { margin-top: 14px; font-size: 15px; color: var(--hero-muted); }
+.web { max-width: 40em; margin-top: 18px; font-size: 15px; color: var(--muted); text-wrap: balance; }
+.web b { font-weight: 600; color: var(--text); }
+.web .link { margin-left: 4px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.web .link::after { content: " →"; }
+.under { margin-top: 10px; font-size: 14px; color: var(--muted); }
+.hero a:not(.btn, .link) { color: var(--text); }
 
-/* The dial: a day of 24 hours, drawn in pixels by home.js. */
-.dial-box { margin: 0; display: grid; justify-items: center; gap: 16px; }
-.dial { width: min(100%, 460px); aspect-ratio: 1; }
-.dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.dial .face { fill: var(--hero-ink); }
-.dial .dot { fill: rgb(255 255 255 / 0.16); }
-.dial .cell { opacity: 0; animation: cell-in 420ms var(--ease) forwards; }
-.dial .line-cell { fill: none; stroke: var(--c); stroke-width: 2; }
-.dial .now { fill: #fff; animation: blink 1.2s steps(2, jump-none) infinite; }
-.dial .hour { fill: rgb(255 255 255 / 0.4); font: 500 13px var(--mono); text-anchor: middle; dominant-baseline: central; }
-.dial .clock { fill: #fff; font: 800 62px var(--display); letter-spacing: -0.04em; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
-.dial .sub { fill: var(--hero-muted); font: 500 15px var(--sans); text-anchor: middle; dominant-baseline: central; }
-.dial .tag { fill: none; stroke: rgb(255 255 255 / 0.35); }
-.dial .tag-text { fill: #fff; font: 500 12px var(--mono); text-anchor: middle; dominant-baseline: central; }
-@keyframes cell-in { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
-@keyframes blink { 50% { opacity: 0.25; } }
-.dial-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; font-size: 14px; color: var(--hero-muted); }
-.dial-key > span { display: inline-flex; align-items: center; gap: 7px; }
-.dial-key .muted { color: color-mix(in srgb, var(--hero-muted) 70%, var(--hero)); }
-.sq { display: inline-block; width: 11px; height: 11px; }
-.sq.fill { background: var(--t-codex); }
-.sq.line { border: 2px solid var(--t-copilot); }
+/* The sample day, in a frosted frame over the land, as the dashboard shows it. */
+.stage { position: relative; width: min(100%, 640px); margin: 72px 0 0; padding-bottom: 56px; }
+.frame { padding: 7px; border-radius: 26px; background: color-mix(in srgb, var(--panel) 52%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--panel) 70%, transparent), 0 34px 80px -28px rgb(10 30 40 / 0.55); text-align: left; }
+.day { min-height: 364px; border-radius: 19px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 8px; font-size: 13px; color: var(--muted); }
+.day-total { margin-top: 4px; font: 400 48px/1 var(--display); letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; }
+.lanes { padding: 8px 22px 12px; }
+.axis { display: flex; justify-content: space-between; margin: 0 0 4px 108px; font: 11px var(--mono); color: var(--faint); }
+.lane { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: center; height: 26px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.track { position: relative; height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.track span { position: absolute; top: 0; height: 100%; min-width: 6px; border-radius: 99px; background: color-mix(in srgb, var(--c) 30%, transparent); }
+.track i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+.sessions { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.sessions li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 22px; font-size: 14px; }
+.sessions li + li { border-top: 1px solid var(--line); }
+.sessions i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
+.sessions .when { font: 12px var(--mono); color: var(--muted); }
+.sessions b { font: 500 12.5px var(--mono); }
+.stage figcaption { margin-top: 14px; font-size: 13px; color: var(--muted); }
+html:not([data-theme="light"]) .stage figcaption { color: var(--text); opacity: 0.75; }
 
-/* Where the hero meets the page: pixel hills in the page's own color. */
-.horizon { display: block; width: 100%; height: clamp(90px, 11vw, 160px); margin-top: 48px; shape-rendering: crispEdges; }
-.horizon .l1 { fill: color-mix(in srgb, var(--hero) 72%, var(--bg)); }
-.horizon .l2 { fill: color-mix(in srgb, var(--hero) 46%, var(--bg)); }
-.horizon .l3 { fill: color-mix(in srgb, var(--hero) 20%, var(--bg)); }
-.horizon .l4 { fill: var(--bg); }
+/* Notes in the margin, in the maker's hand. Each points at the session it is about. */
+.hand { position: absolute; z-index: 2; width: 150px; font: 500 22px/1.05 var(--script); color: var(--hand); text-align: left; text-wrap: balance; }
+/* Caveat has no Japanese, so the hand there is a fallback face, set a little smaller. */
+html[lang="ja"] .hand { font-size: 18px; line-height: 1.3; }
+.hand svg { position: absolute; width: 90px; height: 60px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hand.late { right: calc(100% + 18px); top: 52px; rotate: -6deg; }
+.hand.late svg { left: 60%; top: 100%; }
+.hand.evening { left: calc(100% + 18px); top: 96px; rotate: 5deg; }
+.hand.evening svg { right: 60%; top: 100%; }
+/* Without room beside the card, the notes sit under it, still by hand. */
+@media (max-width: 1040px) {
+	.hand { position: static; display: inline-block; width: auto; max-width: 18em; margin: 16px 10px 0; padding: 4px 12px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 80%, transparent); rotate: -2deg; }
+	.hand.evening { rotate: 2deg; }
+	.hand svg { display: none; }
+}
 
 /* Which tools it works with */
-.tools { position: relative; margin-top: -2px; padding: 42px 0 24px; text-align: center; background: var(--bg); }
-.tools-label { font: 500 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
+.tools { padding: 40px 0 24px; text-align: center; }
+.tools-label { font-size: 14px; color: var(--faint); }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
-.chips li { display: inline-flex; align-items: center; gap: 9px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-weight: 600; font-size: 15px; transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.chips li { display: inline-flex; align-items: center; gap: 9px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-weight: 500; font-size: 15px; transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .chips li:hover { border-color: var(--c, var(--line-2)); transform: translateY(-2px); }
-.chips i { width: 10px; height: 10px; background: var(--c); }
+.chips i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
 .works { max-width: 46em; margin: 22px auto 0; font-size: 15px; color: var(--muted); }
 .works b { font-weight: 600; color: var(--text); }
 
 /* What you get: four cards */
-.bento-sec { padding: 72px 0 24px; }
+.bento-sec { padding: 80px 0 24px; }
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
 .card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 26px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--card-shadow); overflow: hidden; transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .card:hover { border-color: var(--line-2); transform: translateY(-2px); }
@@ -126,78 +138,78 @@ main p a { text-decoration: underline; text-underline-offset: 3px; }
 .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
 .mini-stats > div { padding: 12px 14px; border-radius: var(--r-md); background: var(--panel-2); }
 .mini-stats .k { display: block; font-size: 12px; color: var(--muted); }
-.mini-stats b { font: 800 26px/1.2 var(--display); letter-spacing: -0.03em; }
+.mini-stats b { font: 400 30px/1.15 var(--display); }
 .mini-stats .u { margin-left: 4px; color: var(--muted); font-size: 14px; }
 .mini-heat { display: grid; grid-template-columns: repeat(26, 1fr); gap: 3px; margin-top: 12px; }
-.mini-heat i { aspect-ratio: 1; background: var(--heat-0); }
+.mini-heat i { aspect-ratio: 1; border-radius: 2px; background: var(--heat-0); }
 .mini-heat .l1 { background: var(--heat-1); } .mini-heat .l2 { background: var(--heat-2); } .mini-heat .l3 { background: var(--heat-3); } .mini-heat .l4 { background: var(--heat-4); }
 .mock-profile { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 14px; border-radius: var(--r-md); background: var(--panel-2); }
-.mock-pic { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: linear-gradient(135deg, var(--t-claude), var(--t-copilot)); color: #15131f; font: 800 22px/1 var(--display); text-transform: uppercase; }
-.mock-profile b { display: block; font: 700 17px/1.2 var(--display); }
+.mock-pic { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--field); color: var(--field-text); font: 400 26px/1 var(--display); text-transform: uppercase; }
+.mock-profile b { display: block; font: 400 21px/1.2 var(--display); }
 .mock-profile div > span { font-size: 13px; color: var(--muted); }
 .live-dot { width: 10px; height: 10px; margin-left: auto; background: var(--good); border-radius: 50%; box-shadow: 0 0 0 4px var(--good-soft); }
 .mock-badge { display: inline-flex; border-radius: 4px; overflow: hidden; font: 12px/20px Verdana, Geneva, sans-serif; color: #fff; }
 .mock-badge span { padding: 0 8px; background: #555; }
 .mock-badge span + span { background: #2f81f7; }
 
-/* Getting started */
-.start { padding: 80px 0 96px; }
-.how { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; counter-reset: how; }
-.how li { counter-increment: how; padding: 24px 24px 26px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--card-shadow); }
-.how li::before { content: "0" counter(how); display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 24px; background: var(--hero); color: #fff; font: 600 13px var(--mono); }
-.how p { margin-top: 6px; color: var(--muted); }
+/* Getting started: steps between hairlines, as in a printed page */
+.start { padding: 88px 0 96px; }
+.how { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 32px; counter-reset: how; border-top: 1px solid var(--line); }
+.how li { counter-increment: how; padding-top: 22px; }
+.how li::before { content: counter(how); display: block; margin-bottom: 10px; font: italic 400 40px/1 var(--display); color: var(--faint); }
+.how h3 { font: 400 28px/1.1 var(--display); letter-spacing: -0.01em; }
+.how p { margin-top: 8px; color: var(--muted); }
 
 /* Questions */
 .faq { padding: 0 0 96px; }
 .faq .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin-top: 36px; }
 .faq .grid > div { padding: 24px 0 26px; border-top: var(--sep); }
-.faq p { margin-top: 6px; color: var(--muted); }
+.faq h3 { font: 400 24px/1.2 var(--display); letter-spacing: -0.01em; }
+.faq p { margin-top: 8px; color: var(--muted); }
 
-/* Closing band: the one thing to do next, under a rising pixel sun */
+/* Closing band: the one thing to do next, in the sky above another landscape */
 .close { padding: 0 20px 72px; text-align: center; }
-.close .wrap { position: relative; overflow: hidden; padding: 96px 32px 72px; border-radius: var(--r-lg); background: var(--hero); color: var(--hero-text); }
-.close-sun { position: absolute; left: 50%; bottom: -230px; width: 340px; translate: -50% 0; }
-.close-sun svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
-.close-sun .core { fill: var(--t-amp); opacity: 0.55; }
-.close-sun .ray { fill: var(--t-amp); opacity: 0.2; }
-.close h2, .close p, .close .actions { position: relative; }
-.close p { margin-top: 14px; font-size: 18px; color: var(--hero-muted); }
+.close .wrap { position: relative; isolation: isolate; overflow: hidden; padding: 96px 32px 200px; border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line); }
+.close .scene { height: 70%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40%); mask-image: linear-gradient(to bottom, transparent, #000 40%); }
+html:not([data-theme="light"]) .close .scene { top: 0; height: 100%; -webkit-mask-image: none; mask-image: none; }
+.close p { margin-top: 14px; font-size: 18px; color: var(--muted); }
 .close .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
-.close .btn { --btn: transparent; height: 46px; padding: 0 22px; border-color: var(--hero-line); color: #fff; font-size: 16px; }
-.close .btn:hover { border-color: var(--hero-muted); background: rgb(255 255 255 / 0.1); }
-.close .btn.primary { border-color: #fff; background: #fff; color: #15131f; }
-.close .btn.primary:hover { border-color: #fff; background: #e6e5f0; }
+.close .btn { height: 46px; padding: 0 22px; font-size: 16px; }
+.close .btn:not(.primary) { --btn: var(--glass); backdrop-filter: blur(8px); }
 
 @media (max-width: 1080px) {
-	.how { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.how { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 0; }
+	.how li { border-top: 1px solid var(--line); }
 }
 @media (max-width: 960px) {
 	.term-card, .stat-card, .profile-card { grid-column: span 12; grid-row: auto; }
 }
 @media (max-width: 860px) {
-	.hero { padding-top: 40px; }
-	.hero .wrap, .how, .faq .grid { grid-template-columns: minmax(0, 1fr); }
-	.hero .wrap { gap: 40px; }
-	.dial { width: min(100%, 380px); }
-	.horizon { margin-top: 32px; }
+	.home .nav { top: 10px; margin-top: 10px; padding-left: 16px; }
+	.hero { padding-top: 120px; }
+	.stage { margin-top: 52px; }
 	.start { padding: 56px 0; }
 	.bento-sec { padding-top: 48px; }
 	.faq { padding-bottom: 56px; }
 	.close { padding: 0 12px 48px; }
-	.close .wrap { padding: 64px 22px 52px; }
-	.how { gap: 12px; }
-	.faq .grid { gap: 0; }
+	.close .wrap { padding: 64px 22px 160px; }
+	.how, .faq .grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
 	.term { font-size: 11px; padding: 16px; }
 }
-/* On a phone, the install box comes into view without scrolling far. */
 @media (max-width: 520px) {
-	.hero { padding-top: 24px; }
-	h1 { font-size: 40px; }
-	.eyebrow { margin-bottom: 16px; }
-	.lead { margin-top: 14px; font-size: 16.5px; line-height: 1.55; }
-	.install { margin-top: 20px; }
+	.home .nav { width: calc(100% - 16px); padding: 0 6px 0 14px; }
+	.hero { padding-top: 104px; }
+	h1 { font-size: 44px; }
+	.eyebrow { margin-bottom: 18px; }
+	.lead { margin-top: 16px; font-size: 16.5px; }
+	.install { margin-top: 24px; }
 	.install .cmd { padding-left: 12px; }
 	.card { padding: 20px; }
+	.lane { grid-template-columns: 84px minmax(0, 1fr); font-size: 12px; }
+	.axis { margin-left: 92px; }
+	.day-head, .lanes { padding-left: 16px; padding-right: 16px; }
+	.sessions li { padding: 9px 16px; gap: 10px; font-size: 13px; }
+	.day-total { font-size: 40px; }
 }
 /* On a desktop, the install command shows in full, wrapping at the URL's
    slashes, so the whole address can be read before it is pasted. A phone
@@ -207,8 +219,6 @@ main p a { text-decoration: underline; text-underline-offset: 3px; }
 	.install .cmd code { white-space: normal; overflow: visible; overflow-wrap: anywhere; mask-image: none; padding: 5px 0; line-height: 1.6; }
 }
 @media (prefers-reduced-motion: reduce) {
-	.pulse, .dial .now { animation: none; }
-	.dial .cell { animation: none; opacity: 1; }
 	.chips li, .card { transition: none; }
 	.chips li:hover, .card:hover { transform: none; }
 }
