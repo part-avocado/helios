@@ -247,8 +247,8 @@ footer a { color: var(--text); }
 	.nav .links a { flex: none; padding: 0 7px; font-size: 14px; }
 	.nav .links a::after { left: 7px; right: 7px; bottom: 0; }
 	.nav .account { margin-left: 2px; }
-	/* Docs, and Settings, which the account menu has, make room for the app's own pages. */
-	html:is([data-hosted], :not([data-web])) .nav .docs-link, html[data-hosted] .nav .settings-link { display: none; }
+	/* Docs, and Settings and Review, which the account menu has, make room for the app's own pages. */
+	html:is([data-hosted], :not([data-web])) .nav .docs-link, html[data-hosted] .nav :is(.settings-link, .links .staff-only) { display: none; }
 	html:is([data-hosted], :not([data-web])) .nav .brand { font-size: 0; } /* the logo stands alone; the name would not fit */
 }
 /* The logo is drawn in black; on the dark theme it shows in white. */

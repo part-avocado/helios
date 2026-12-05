@@ -15,6 +15,7 @@
 	--t-copilot: #c2a6ff;
 	--t-cursor: #8fd3ff;
 	--t-opencode: #ff8aa3;
+	--t-antigravity: #7fe3e3;
 }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
