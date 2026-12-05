@@ -6,13 +6,15 @@
 | --- | --- |
 | `helios` | Print your timeline and project totals. |
 | `helios dashboard` | Open the live dashboard on localhost. Takes `-addr` (default `127.0.0.1:7878`) and `-no-open`. |
+| `helios calibrate` | Show how the gaps between prompts and agent output are counted, from your own logs. Takes `-since` (default `30d`). Nothing is uploaded. |
 | `helios -version` | Print the installed version. |
+| `helios help <command>` | Print a command's flags, as `helios <command> -h` does. |
 
 Flags for `helios`:
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `-since` | `7d` | How far back, such as `24h` or `30d`. |
+| `-since` | `7d` | How far back, in hours or days, such as `24h` or `30d`. |
 | `-json` | | Print the report as JSON. |
 | `-l`, `--live` | | Keep the timeline on screen, updating as you work. |
 | `-every` | `3s` | With `-live`, how often to refresh. |

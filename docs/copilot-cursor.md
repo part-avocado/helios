@@ -13,6 +13,4 @@ Copilot CLI's hooks don't name a session, so helios names one after the folder: 
 
 ## Remote machines and the cloud
 
-Set up as for [Claude Code](claude-code.md#claude-code-in-the-cloud-codespaces-and-remote-machines). The hooks then send each event straight to your site.
-
-With `HELIOS_CLOUD=1`, the installer sets up Copilot and Cursor if `~/.copilot` or `~/.cursor` exists. If Copilot hasn't made its folder yet, run `helios setup -yes copilot` to create it.
+See [Remote sessions](cloud.md). The hooks then send each event straight to your site.

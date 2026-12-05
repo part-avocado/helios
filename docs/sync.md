@@ -34,7 +34,7 @@ Run this, then type the code on any other device:
 helios login -server https://your-site -no-open
 ```
 
-Or make a sync key: under [Settings](../site/settings.html), Setup, Sync keys, name it and choose **Make a sync key**. The site shows the command, key included, once:
+Or make a sync key: under [Settings](../site/settings.html), Setup, Sync keys, name it and choose **New sync key**. The site shows the command, key included, once:
 
 ```
 helios sync -server https://your-site -key tdk_…
@@ -72,7 +72,7 @@ If the server asks for your sync key, it was revoked. Run `helios login` again.
 
 - **You.** Everything.
 - **Reviewers.** Per project, your total and your work blocks: start, end, prompts, tokens, and lines changed.
-- **Neoadmins and superadmins.** Everything you synced.
+- **Your site's admins** ([neoadmins and superadmins](run-server.md#review-app)). Everything you synced.
 - **Anyone.** What your [public profile](dashboard.md#profile) shows.
 
 Deleting your account (Settings, Account) removes your stats. Admins keep your Slack ID and a record of what your computers reported, without project names.

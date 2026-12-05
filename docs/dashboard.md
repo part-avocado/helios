@@ -78,7 +78,7 @@ Each account starts with a random handle, such as `u-3f9a0c12b4d1`, never based 
 Under Settings, Profile, you can:
 
 - change your handle;
-- make the profile private: turn off **Anyone can see my profile**;
+- make the profile private: turn off **Public profile**;
 - show or hide your Slack picture;
 - copy a badge of your hours for a README, linked to your profile.
 

@@ -19,7 +19,7 @@ irm https://raw.githubusercontent.com/part-avocado/helios/main/install.ps1 | iex
 The installer runs `helios setup`, which asks before each change:
 
 - Keep Claude Code transcripts past 30 days.
-- Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Copilot, and Cursor.
+- Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Copilot, and Cursor.
 
 Say yes to each, then use your tools as usual. Details: [helios setup](setup.md).
 
@@ -33,8 +33,10 @@ On this computer, with no account (nothing leaves your computer):
 On the site, for all your computers:
 
 1. Open the [dashboard](../site/dashboard.html) and choose **Sign in with Hack Club**. This creates your account.
-2. Choose **Start setup**, then **Do it yourself**, and run the command shown.
+2. Choose **Start setup**, then **Do it yourself**, and run the command shown. Or choose **Let your agent do it** and paste the prompt into your agent.
 3. Type the code your terminal prints, check the computer ID matches, and choose **Connect**.
 4. On each other computer: Settings, Setup, **Add a computer**.
 
-Only use Amp in its app or on ampcode.com? You don't need a computer: see [Amp cloud threads](amp.md#amp-cloud).
+Only use Amp in its app or on ampcode.com? You don't need a computer: see [Amp cloud threads](amp.md#amp-cloud). Agents in the cloud or on a remote machine: see [Remote sessions](cloud.md).
+
+Something not counting? Run `helios doctor`, then see [Troubleshooting](troubleshooting.md).

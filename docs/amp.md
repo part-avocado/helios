@@ -16,8 +16,8 @@ Threads started in the Amp app or on [ampcode.com](https://ampcode.com) run in A
 
 ### Install
 
-1. Open [Setup](https://helios.partavocado.cc/settings.html) and select "Be agentic".
-2. Open **Amp cloud threads** ([direct link](../site/settings.html#amp-cloud)) and choose **Make a key for Amp cloud**. Copy the key: it's shown once.
+1. On your site, open [Settings](../site/settings.html#amp-cloud), Setup, and expand **Amp cloud threads**.
+2. Choose **New Amp cloud key**. Copy the key: it's shown once.
 3. Copy the prompt under the key and paste it into any Amp thread.
 4. When Amp asks for `HELIOS_KEY`, paste the key. Amp asks in a private box, so the key stays out of the thread.
 

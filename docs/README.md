@@ -1,6 +1,6 @@
 # helios docs
 
-Install helios, read your stats, and sync them to your site.
+Install helios, read your stats, and sync them to your site. New here? Start with the [Quick start](quick-start.md). Something not counting? See [Troubleshooting](troubleshooting.md).
 
 ## Getting started
 
@@ -15,6 +15,8 @@ Install helios, read your stats, and sync them to your site.
 - [Your account](dashboard.md#account)
 - [Public profile](dashboard.md#profile)
 - [Verification keys](dashboard.md#verification-keys)
+- [Sync](sync.md)
+- [Lines of code](lines.md)
 - [Tokens](tokens.md)
 
 ## Editors & agents
@@ -29,21 +31,22 @@ Install helios, read your stats, and sync them to your site.
 - [Remote sessions](cloud.md)
 - [Connectors](connectors.md)
 - [Add your own harness](own-harness.md)
-- [Lines of code](lines.md)
 
 ## Reference
 
 - [Commands and flags](commands.md)
 - [Files and folders](files.md)
-- [Sync](sync.md)
-- [Running a server](run-server.md)
+- [Privacy](privacy.md)
+- [Troubleshooting](troubleshooting.md)
+- [Uninstall](uninstall.md)
+
+## Running a server
+
+- [Overview](run-server.md)
 - [Deploy to Cloudflare](run-server.md#cloudflare)
 - [The review app](run-server.md#review-app)
 - [Stats API](run-server.md#stats-api)
 - [Public API](run-server.md#public-api)
-- [Privacy](privacy.md)
-- [Troubleshooting](troubleshooting.md)
-- [Uninstall](uninstall.md)
 
 ## Editing these pages
 

@@ -180,7 +180,7 @@ Notes:
 
 Read your own stats from a script, or let another site read them (for example, to list your projects when you sign in there).
 
-Make a read key under Settings, API. A read key:
+Make one under Settings, API: name it and choose **New read key**. A read key:
 
 - starts with `tdp_` and is shown once;
 - can only read, not upload, change, or delete;

@@ -17,5 +17,10 @@ helios keeps its files in one data folder:
 | Account key | `account.key` in the data folder. Keep it private. Deleting it starts a new account. |
 | Project words | `vocab` in the data folder: names used in your projects from the past week, so hooks count them as words. Updated once a day. Never leaves your computer. |
 | Claude Code hooks | The `hooks` setting in Claude Code's `settings.json`. |
+| Codex hooks | `~/.codex/hooks.json`, plus a `notify` line in `~/.codex/config.toml`. |
+| Copilot hooks | `~/.copilot/hooks/helios.json` |
+| Cursor hooks | `~/.cursor/hooks.json` |
+| Antigravity hooks | The `helios` group in `~/.gemini/config/hooks.json`. |
 | Amp plugin | `~/.config/amp/plugins/helios.ts` |
+| OpenCode plugin | `~/.config/opencode/plugins/helios.ts` |
 | Settings backups | `settings.json.helios-backup`, next to the original. |

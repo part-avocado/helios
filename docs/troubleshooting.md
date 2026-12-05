@@ -2,9 +2,9 @@
 
 Start with `helios doctor`. It checks the common causes below and prints a fix for each problem.
 
-## “No Claude Code, Codex, or Amp sessions found”
+## “No activity in the last 7d”
 
-- Run `helios setup` to see where helios looked.
+- Run `helios setup` to see where helios looked, and which tools have hooks.
 - Logs somewhere else, such as inside WSL on Windows? Pass `-claude-dir` or `-codex-dir`.
 - Last session over a week ago? Try `-since 30d`.
 
@@ -31,6 +31,14 @@ See [Check](amp.md#amp-cloud-check). The “Cloud sessions” key under Settings
 ## “Your clock is N minutes ahead of (or behind) the site's”
 
 Your computer's clock is off. `helios sync` warns at 2 minutes. Turn on automatic time in your system's date and time settings, then sync again.
+
+## Codex prompts count late or not at all
+
+Codex ignores new hooks until you trust them. Open Codex, run `/hooks`, and trust helios's. `helios doctor` flags hooks Codex hasn't run in two weeks.
+
+## “unknown command”
+
+Run `helios help` to list commands, and `helios help <command>`, such as `helios help sync`, for one command's flags.
 
 ## My hours look too low or too high
 

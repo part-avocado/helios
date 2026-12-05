@@ -24,7 +24,7 @@ The `notify` line doesn't need trusting, so Codex syncs either way.
 
 ## Remote machines and the cloud
 
-Set up as for [Claude Code](claude-code.md#claude-code-in-the-cloud-codespaces-and-remote-machines), with two differences:
+Set up as in [Remote sessions](cloud.md#claude-code-in-the-cloud-codespaces-and-remote-machines), with two differences:
 
 - **Trust the hooks.** A setup script can't do it. Run `/hooks` once in each new container.
 - **Untrusted hooks earn no time.** Only `notify` runs, and it reports turn ends, not prompts. Cloud mode has no sync to read the logs later.
