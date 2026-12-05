@@ -1,19 +1,10 @@
 // Command helios prints how much time you spent engaged with AI coding
 // sessions, per project, from Claude Code and Codex logs on this machine and
-// from the journal that its Claude Code hooks and Amp plugin write.
+// from the journal that its hooks and plugins write.
 //
-//	helios          show your timeline for the last 7 days
-//	helios setup    check which tools are found, install hooks, fix settings that lose history
-//	helios setup amp   set up one tool only: claude, codex, or amp
-//	helios dashboard   open a live dashboard in the browser
-//	helios calibrate   show how the time model's caps treat your logs
-//	helios export   write a signed report to upload on the website
-//	helios login -server URL   connect this computer to your account on the website
-//	helios sync     send your records to your account on the website
-//	helios status   show whether this computer is set up and sending
-//	helios doctor   check the setup and say how to fix what is wrong
-//	helios update   replace this helios with the latest release
-//	helios hook claude-code   record one Claude Code hook event (run by Claude Code)
+// txtUsage in text.go lists the commands people run. Two more are run by tools:
+//
+//	helios hook claude-code   record one hook event (run by each tool's hooks or plugin)
 //	helios relay    send events recorded in Amp's cloud to your helios site, and count them there (run by the Amp cloud plugin)
 package main
 
@@ -46,7 +37,14 @@ var version = "dev"
 // A prompt with more than this share of unrecognized words earns no time.
 const noiseThreshold = 0.5
 
+// helpCommands are the commands people run, for `helios help <command>` and typo suggestions.
+var helpCommands = []string{"setup", "dashboard", "calibrate", "export", "login", "sync", "status", "doctor", "update", "uninstall"}
+
 func main() {
+	// helios help sync is helios sync -h.
+	if len(os.Args) > 2 && os.Args[1] == "help" && slices.Contains(helpCommands, os.Args[2]) {
+		os.Args = []string{os.Args[0], os.Args[2], "-h"}
+	}
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "setup":
@@ -111,8 +109,12 @@ func main() {
 	flag.Parse()
 	if flag.NArg() > 0 {
 		// Without this, a mistyped command would quietly print the timeline.
+		// The full help would bury the mistake, so this names the likely command instead.
 		fmt.Fprintf(os.Stderr, txtUnknownCommand, flag.Arg(0))
-		flag.Usage()
+		if c := closestCommand(flag.Arg(0)); c != "" {
+			fmt.Fprintf(os.Stderr, txtDidYouMean, c)
+		}
+		fmt.Fprint(os.Stderr, txtSeeHelp)
 		os.Exit(2)
 	}
 	if *showVersion {
@@ -150,6 +152,34 @@ func main() {
 	if n := updateNotice(); n != "" {
 		fmt.Println("\n" + n)
 	}
+}
+
+// closestCommand is the command within two typed letters of word, such as
+// setup for setpu, or "" if none is that close.
+func closestCommand(word string) string {
+	best, bestDist := "", 3
+	for _, c := range helpCommands {
+		// Levenshtein distance, one row at a time.
+		row := make([]int, len(c)+1)
+		for j := range row {
+			row[j] = j
+		}
+		for i := 1; i <= len(word); i++ {
+			prev := row[0]
+			row[0] = i
+			for j := 1; j <= len(c); j++ {
+				cost := 1
+				if word[i-1] == c[j-1] {
+					cost = 0
+				}
+				prev, row[j] = row[j], min(row[j]+1, row[j-1]+1, prev+cost)
+			}
+		}
+		if row[len(c)] < bestDist {
+			best, bestDist = c, row[len(c)]
+		}
+	}
+	return best
 }
 
 func printEmpty(out io.Writer, since string, anyLogs bool) {

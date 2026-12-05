@@ -19,6 +19,10 @@ import (
 // from this machine's logs at /api/report, signed like `helios export`. It listens on localhost only.
 func runDashboard(args []string) {
 	fs := flag.NewFlagSet("dashboard", flag.ExitOnError)
+	fs.Usage = func() {
+		fmt.Fprint(os.Stderr, txtDashboardUsage)
+		fs.PrintDefaults()
+	}
 	addr := fs.String("addr", "127.0.0.1:7878", txtFlagAddr)
 	noOpen := fs.Bool("no-open", false, txtFlagNoOpen)
 	claudeDir := fs.String("claude-dir", "", txtFlagClaudeDirs)

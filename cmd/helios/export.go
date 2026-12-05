@@ -159,6 +159,10 @@ func verifySigned(s SignedReport, now time.Time) (signedHeader, error) {
 // runExport writes a signed report for the dashboard.
 func runExport(args []string) {
 	fs := flag.NewFlagSet("export", flag.ExitOnError)
+	fs.Usage = func() {
+		fmt.Fprint(os.Stderr, txtExportUsage)
+		fs.PrintDefaults()
+	}
 	since := fs.String("since", "365d", txtFlagExportSince)
 	out := fs.String("o", "", txtFlagOut)
 	claudeDir := fs.String("claude-dir", "", txtFlagClaudeDirs)

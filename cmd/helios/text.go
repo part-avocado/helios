@@ -88,19 +88,33 @@ const (
 const (
 	// The commands people run. hook and relay are left out: tools run them,
 	// and the docs cover them.
-	txtUsage = `Usage: helios [flags]            show your timeline (-l for live)
-       helios setup              find your AI tools and add hooks
-       helios setup amp          set up one tool: claude, codex, amp, opencode, copilot, or cursor
-       helios dashboard          open your stats in a browser
-       helios calibrate          show how idle gaps are counted (nothing uploaded)
-       helios export             save a signed report to upload on your site
-       helios login -server URL  connect this computer to your account
-       helios sync               send totals (time, prompts, tokens, lines; never text)
-       helios status             show setup and sync status
-       helios doctor             find problems and how to fix them
-       helios update             install the latest helios
-       helios uninstall          remove hooks, plugins, PATH line, and helios
+	txtUsage = `Usage: helios [flags]            show your timeline for the last 7 days
 
+See your time:
+  helios -since 30d         look further back
+  helios -l                 keep the timeline on screen, updating as you work
+  helios dashboard          open your stats in a browser
+  helios calibrate          show how idle gaps are counted (nothing uploaded)
+
+Set up and check:
+  helios setup              find your AI tools and add hooks
+  helios setup amp          set up only the tools you name: claude, codex, amp,
+                            opencode, antigravity, copilot, cursor
+  helios status             show setup and sync status
+  helios doctor             find problems and how to fix them
+
+Your account:
+  helios login -server URL  connect this computer to your account
+  helios sync               send totals (time, prompts, tokens, lines; never text)
+  helios export             save a signed report to upload on your site
+
+Install:
+  helios update             install the latest helios
+  helios uninstall          remove hooks, plugins, PATH line, and helios
+
+Run ` + "`helios help <command>`" + ` for a command's flags. Docs: https://github.com/part-avocado/helios/tree/main/docs
+
+Flags:
 `
 	txtFlagClaudeDirsDefault = "Claude Code config directories, comma-separated (default: $CLAUDE_CONFIG_DIR, ~/.claude, ~/.config/claude)"
 	txtFlagCodexDirsDefault  = "Codex home directories, comma-separated (default: $CODEX_HOME, ~/.codex)"
@@ -112,10 +126,12 @@ const (
 	txtFlagEvery             = "how often -live refreshes"
 	txtFlagVersion           = "print version"
 
-	txtUnknownCommand    = "helios: unknown command %q.\n\n"
+	txtUnknownCommand    = "helios: unknown command %q.\n"
+	txtDidYouMean        = "Did you mean `helios %s`?\n"
+	txtSeeHelp           = "Run `helios help` to list commands.\n"
 	txtVersion           = "helios %s\n"
 	txtLiveNoJSON        = "-live and -json can't be used together"
-	txtBadSince          = "-since %q: use 24h, 7d, or 30d"
+	txtBadSince          = "-since %q: use hours or days, such as 24h, 7d, or 90d"
 	txtLastBackgroundErr = "\nThe last background %s failed %s. Run `helios doctor` to see why.\n"
 	txtSkippedLogs       = "helios: could not read %s (-verbose lists them)\n"
 
@@ -158,8 +174,8 @@ const (
 		"\n"
 	txtFlagYes             = "apply changes without asking"
 	txtFlagRemoveHooks     = "remove hooks and plugins, keep helios (helios uninstall removes everything)"
-	txtFlagSetupAutoUpdate = "on or off: install new helios releases by itself, checked daily (default on)"
-	txtFlagSetupAutoSync   = "on or off: sync in the background once logged in (default on)"
+	txtFlagSetupAutoUpdate = "whether to install new releases by itself, checked daily: `on|off` (default on)"
+	txtFlagSetupAutoSync   = "whether to sync in the background once logged in: `on|off` (default on)"
 	txtFlagProject         = "add hooks to this repository so its cloud sessions record time; commit them after (claude, codex, antigravity, opencode; default all)"
 
 	txtSetupErrPrefix    = "helios setup:"
@@ -284,6 +300,9 @@ const (
 
 // helios dashboard (dashboard.go).
 const (
+	txtDashboardUsage = "Usage: helios dashboard [-addr 127.0.0.1:7878] [-no-open]\n" +
+		"       Opens your stats from this computer in a browser. No account needed.\n" +
+		"\n"
 	txtFlagAddr          = "listen address (localhost only)"
 	txtDashboardNotLocal = "-addr %s: localhost only, so your stats stay on this computer"
 	txtDashboardURL      = "helios dashboard: %s\n"
@@ -294,6 +313,9 @@ const (
 
 // helios calibrate (calibrate.go).
 const (
+	txtCalibrateUsage = "Usage: helios calibrate [-since 30d]\n" +
+		"       Shows how the gaps between prompts and agent output are counted. Nothing is uploaded.\n" +
+		"\n"
 	txtFlagCalibrateSince = "only events newer than this"
 	txtCalibrateSessions  = "%s. Nothing is uploaded.\n\n"
 	txtCalibrateHeader    = "Gap before\tcount\tmedian\t75%\t90%\tover cap\t"
@@ -305,6 +327,10 @@ const (
 
 // helios export (export.go).
 const (
+	txtExportUsage = "Usage: helios export [-o stats.json] [-since 365d]\n" +
+		"       Writes a signed report to upload on your site, under Settings, Data,\n" +
+		"       from a computer that can't reach it.\n" +
+		"\n"
 	txtFlagExportSince   = "only events newer than this: 30d, 365d"
 	txtFlagOut           = "output file (default: standard output)"
 	txtExportSigned      = "Signed by account %s. Upload it on your site's Settings page before %s.\n"
@@ -338,12 +364,17 @@ const (
 
 // helios sync (sync.go, records.go).
 const (
+	txtSyncUsage = "Usage: helios sync [-dry-run]\n" +
+		"       helios sync -server URL -key KEY   the first time, without helios login\n" +
+		"       helios sync -auto on|off\n" +
+		"       Sends this computer's records to your site: time, prompts, tokens, and lines. Never text.\n" +
+		"\n"
 	txtFlagSyncServer = "your helios site URL (remembered)"
 	txtFlagSyncKey    = "sync key from your site's Settings page (remembered)"
 	txtFlagQuiet      = "errors only (used by hooks)"
 	txtFlagBackground = "skip if a background sync is running; sync again if a turn ended meanwhile (used by hooks)"
 	txtFlagDryRun     = "print records as JSON lines; send nothing"
-	txtFlagSyncAuto   = "on (the default): hooks sync in the background once this computer is logged in; off: records from transcripts wait for `helios sync`"
+	txtFlagSyncAuto   = "whether hooks sync in the background once this computer is logged in: `on|off` (default on). Off, records from transcripts wait for helios sync"
 
 	txtAutoSyncOn  = "Auto-sync on. Once this computer is logged in, helios syncs in the background when a turn ends, and every 15 minutes while you work. Turn off with `helios sync -auto off`.\n"
 	txtAutoSyncOff = "Auto-sync off. Hooks still send each prompt and turn end to the site as it happens, but tokens, lines, and commits wait until you run `helios sync`.\n"
@@ -377,6 +408,12 @@ const (
 
 // helios doctor and helios status (doctor.go).
 const (
+	txtDoctorUsage = "Usage: helios doctor\n" +
+		"       Checks everything that affects whether your time counts, and says how to fix each problem.\n" +
+		"\n"
+	txtStatusUsage = "Usage: helios status\n" +
+		"       Shows the synced account, each tool's hooks, records waiting to send, and the last sync.\n" +
+		"\n"
 	txtStatusNeedsFix = "\nSomething needs fixing. Run `helios doctor` for details.\n"
 	txtDoctorMarkOK   = "ok"
 	txtDoctorMarkNote = "note"
@@ -466,7 +503,7 @@ const (
 		"       Name a version, such as v0.5.0, to install that one, even if older.\n" +
 		"\n"
 	txtFlagCheck = "only check for a newer version"
-	txtFlagAuto  = "on (the default): install new releases daily; off: only tell you about them"
+	txtFlagAuto  = "whether to install new releases by itself, checked daily: `on|off` (default on). Off, helios only tells you about them"
 
 	txtFlagUpdateBackground = "look for a release if the daily look is due, and install it if auto-update is on (used by hooks)"
 

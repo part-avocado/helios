@@ -76,6 +76,10 @@ func readLastError() (lastError, bool) {
 
 func runDoctor(args []string) {
 	fs := flag.NewFlagSet("doctor", flag.ExitOnError)
+	fs.Usage = func() {
+		fmt.Fprint(os.Stderr, txtDoctorUsage)
+		fs.PrintDefaults()
+	}
 	claudeDir := fs.String("claude-dir", "", txtFlagClaudeDirs)
 	codexDir := fs.String("codex-dir", "", txtFlagCodexDirs)
 	fs.Parse(args)
@@ -86,6 +90,10 @@ func runDoctor(args []string) {
 
 func runStatus(args []string) {
 	fs := flag.NewFlagSet("status", flag.ExitOnError)
+	fs.Usage = func() {
+		fmt.Fprint(os.Stderr, txtStatusUsage)
+		fs.PrintDefaults()
+	}
 	claudeDir := fs.String("claude-dir", "", txtFlagClaudeDirs)
 	codexDir := fs.String("codex-dir", "", txtFlagCodexDirs)
 	fs.Parse(args)

@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -56,6 +57,14 @@ func TestUsageListsEveryCommand(t *testing.T) {
 	for _, c := range commands {
 		if !hidden[c] && !strings.Contains(txtUsage, "helios "+c+" ") {
 			t.Errorf("usage does not list %q", c)
+		}
+		if !hidden[c] && !slices.Contains(helpCommands, c) {
+			t.Errorf("helpCommands is missing %q, so `helios help %s` prints the timeline's help", c, c)
+		}
+	}
+	for typo, want := range map[string]string{"setpu": "setup", "sycn": "sync", "dashbaord": "dashboard", "frobnicate": "", "s": ""} {
+		if got := closestCommand(typo); got != want {
+			t.Errorf("closestCommand(%q) = %q, want %q", typo, got, want)
 		}
 	}
 	if strings.Contains(txtUsage, "helios server") {

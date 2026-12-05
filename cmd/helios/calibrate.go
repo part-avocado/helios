@@ -17,6 +17,10 @@ import (
 // engaged total would be under other caps. Nothing is uploaded.
 func runCalibrate(args []string) {
 	fs := flag.NewFlagSet("calibrate", flag.ExitOnError)
+	fs.Usage = func() {
+		fmt.Fprint(os.Stderr, txtCalibrateUsage)
+		fs.PrintDefaults()
+	}
 	since := fs.String("since", "30d", txtFlagCalibrateSince)
 	claudeDir := fs.String("claude-dir", "", txtFlagClaudeDirs)
 	codexDir := fs.String("codex-dir", "", txtFlagCodexDirs)

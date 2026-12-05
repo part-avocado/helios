@@ -92,6 +92,10 @@ func syncKey(set, server string) (string, error) {
 // prompt counts, tokens, and line counts. It never uploads prompt text.
 func runSync(args []string) {
 	fs := flag.NewFlagSet("sync", flag.ExitOnError)
+	fs.Usage = func() {
+		fmt.Fprint(os.Stderr, txtSyncUsage)
+		fs.PrintDefaults()
+	}
 	server := fs.String("server", "", txtFlagSyncServer)
 	key := fs.String("key", "", txtFlagSyncKey)
 	quiet := fs.Bool("quiet", false, txtFlagQuiet)
