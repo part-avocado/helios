@@ -1,11 +1,11 @@
 # The dashboard
 
-An activity heatmap, daily totals, projects, tools, and recent work blocks. Use it [on the site](#account) with an account, or [on your computer](#local) without one.
+A timeline of the day by tool, an activity heatmap, daily totals, projects, tools, and recent work blocks. Use it [on the site](#account) with an account, or [on your computer](#local) without one.
 
 ## Graphs
 
 - **Hover** a day, bar, or tool for details.
-- **Click a day** or bar to list its work blocks. On the yearly chart, a bar is a week.
+- **Click a day** or bar to list its work blocks and show that day on the timeline. On the yearly chart, a bar is a week.
 - **Click a project** to show only that project. Click it again, or the chip at the top, to clear.
 
 <a id="account"></a>

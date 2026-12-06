@@ -123,6 +123,7 @@ function render() {
 	$('s-tokens-hint').textContent = t('dash.tokenHint', { read: count(tin), written: count(tout), cached: count(tcached) })
 
 	renderChips(projects, scoped)
+	renderDay(now, scoped)
 	renderHeatmap(now, scoped)
 	renderBars(perDay, from)
 
@@ -203,6 +204,50 @@ function renderChips(projects, scoped) {
 function dayTotals() {
 	if (!Array.isArray(report.days)) return null
 	return new Map(report.days.map((d) => [d.date.split('-').map(Number).join('-'), d.engaged_seconds]))
+}
+
+// Tools by the names people know them by, in the order their lanes go.
+const TOOL_NAMES = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', amp: 'Amp', copilot: 'GitHub Copilot', opencode: 'OpenCode', antigravity: 'Antigravity' }
+const toolName = (tool) => TOOL_NAMES[tool] || (tool === 'unknown' ? t('dash.unknownTool') : tool)
+// A tool's color, from base.css; a tool without one is grey.
+const toolColor = (tool) => `var(--t-${tool === 'claude-code' ? 'claude' : tool.replace(/[^a-z0-9-]/gi, '')}, var(--faint))`
+
+// renderDay draws one day as a lane per tool, as the homepage shows it: each
+// work block runs from its start to its end, solid for the share of it that
+// was engaged, and the day's blocks are listed under the lanes. The day is
+// the one picked, or today, or, with nothing yet today, the latest day with work.
+function renderDay(now, scoped) {
+	const box = $('day')
+	box.hidden = !scoped.length
+	if (!scoped.length) return
+	const single = pick && addDays(pick.from, 1).getTime() === pick.to.getTime()
+	let from = single ? pick.from : startOfDay(now)
+	if (!single && !scoped.some((b) => b.e > from)) from = startOfDay(scoped.reduce((a, b) => (b.s > a.s ? b : a)).s)
+	const to = addDays(from, 1), length = to - from
+	// Each block that day, cut at midnight, with its engaged time shared out by the part kept.
+	const day = scoped.filter((b) => b.s < to && (b.e > from || b.s >= from)).map((b) => {
+		const s = new Date(Math.max(b.s, from)), e = new Date(Math.min(b.e, to))
+		const engaged = b.e > b.s ? (b.engaged_seconds * (e - s)) / (b.e - b.s) : b.engaged_seconds
+		return { ...b, s, e, engaged, tools: b.tools.length ? b.tools : ['unknown'] }
+	}).sort((a, b) => a.s - b.s)
+	// The day's total, from the report's own when it has one, which counts time on two projects at once only once.
+	const total = (only ? null : dayTotals()?.get(dayKey(from))) ?? day.reduce((n, b) => n + b.engaged, 0)
+	const order = Object.keys(TOOL_NAMES)
+	const tools = [...new Set(day.flatMap((b) => b.tools))].sort((a, b) => ((order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)) || a.localeCompare(b))
+	const pc = (ms) => `${((ms / length) * 100).toFixed(3)}%`
+	const lanes = tools.map((tool) => {
+		const pills = day.filter((b) => b.tools.includes(tool)).map((b) => {
+			const span = (b.e - b.s) / 1000, share = span > 0 ? Math.min(1, b.engaged / span) : 1
+			return `<span style="--c:${toolColor(tool)};left:${pc(b.s - from)};width:${pc(b.e - b.s)}"${tipAttrs(`${b.project.name} · ${toolName(tool)}`, t('dash.day.tip', { from: hm.format(b.s), to: hm.format(b.e), time: dur(b.engaged) }))}><i style="width:${(share * 100).toFixed(1)}%"></i></span>`
+		}).join('')
+		return `<div class="lane"><span>${esc(toolName(tool))}</span><div class="track">${pills}</div></div>`
+	}).join('')
+	const list = day.slice().reverse().map((b) =>
+		`<li style="--c:${toolColor(b.tools[0])}"><i></i><span>${esc(b.project.name)}</span><span class="when">${hm.format(b.s)}–${hm.format(b.e)}</span><b>${dur(b.engaged)}</b></li>`).join('')
+	const today = from.getTime() === startOfDay(now).getTime()
+	box.innerHTML = `<div class="day-head"><div>${t(today ? 'dash.day.today' : 'dash.day.engaged')} · ${fmtDay.format(from)}<div class="day-total">${dur(total)}</div></div><span>${tn('dash.day.blocks', day.length)}</span></div>
+		<div class="lanes"><div class="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${lanes}</div>
+		<ul class="sessions">${list}</ul>`
 }
 
 // picked says whether the days from d for span days overlap the picked ones.

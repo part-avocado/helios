@@ -1,27 +1,8 @@
-/* Homepage only. Colors, type, the header bar, buttons, commands to copy, and
-   the footer come from base.css. The hero is a landscape drawn and dithered by
+/* Homepage only. Colors, type, the header bar, buttons, commands to copy, the
+   footer, and the day's lanes come from base.css. The hero is a landscape drawn and dithered by
    home.js: a cove under a white sky in light, a dusk under stars in dark. The
    headline sits in the sky, and a sample day floats over the land with notes
    written beside it by hand. */
-:root {
-	/* One color per tool, on the sample day and the chips. */
-	--t-claude: #ff9a6b;
-	--t-codex: #4fe0a8;
-	--t-amp: #ffd060;
-	--t-copilot: #b897ff;
-	--t-cursor: #78c4ff;
-	--t-opencode: #ff8aa3;
-	--t-antigravity: #7fe3e3;
-}
-html[data-theme="light"] {
-	--t-claude: #d9622b;
-	--t-codex: #138a66;
-	--t-amp: #c48a00;
-	--t-copilot: #7a4fd0;
-	--t-cursor: #2b7fc0;
-	--t-opencode: #c8365a;
-	--t-antigravity: #1a8c8c;
-}
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 section[id], .install { scroll-margin-top: 96px; } /* clear of the header bar */
@@ -76,20 +57,6 @@ html:not([data-theme="light"]) .hero .scene { top: 0; height: 100%; -webkit-mask
 .frame { padding: 7px; border-radius: 26px; background: color-mix(in srgb, var(--panel) 52%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--panel) 70%, transparent), 0 34px 80px -28px rgb(10 30 40 / 0.55); text-align: left; }
 .day { min-height: 364px; border-radius: 19px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
-.day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 8px; font-size: 13px; color: var(--muted); }
-.day-total { margin-top: 4px; font: 400 48px/1 var(--display); letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; }
-.lanes { padding: 8px 22px 12px; }
-.axis { display: flex; justify-content: space-between; margin: 0 0 4px 108px; font: 11px var(--mono); color: var(--faint); }
-.lane { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; align-items: center; height: 26px; font-size: 13px; color: var(--muted); white-space: nowrap; }
-.track { position: relative; height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--text) 6%, transparent); }
-.track span { position: absolute; top: 0; height: 100%; min-width: 6px; border-radius: 99px; background: color-mix(in srgb, var(--c) 30%, transparent); }
-.track i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
-.sessions { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.sessions li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 22px; font-size: 14px; }
-.sessions li + li { border-top: 1px solid var(--line); }
-.sessions i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
-.sessions .when { font: 12px var(--mono); color: var(--muted); }
-.sessions b { font: 500 12.5px var(--mono); }
 .stage figcaption { margin-top: 14px; font-size: 13px; color: var(--muted); }
 html:not([data-theme="light"]) .stage figcaption { color: var(--text); opacity: 0.75; }
 
@@ -205,11 +172,6 @@ html:not([data-theme="light"]) .close .scene { top: 0; height: 100%; -webkit-mas
 	.install { margin-top: 24px; }
 	.install .cmd { padding-left: 12px; }
 	.card { padding: 20px; }
-	.lane { grid-template-columns: 84px minmax(0, 1fr); font-size: 12px; }
-	.axis { margin-left: 92px; }
-	.day-head, .lanes { padding-left: 16px; padding-right: 16px; }
-	.sessions li { padding: 9px 16px; gap: 10px; font-size: 13px; }
-	.day-total { font-size: 40px; }
 }
 /* On a desktop, the install command shows in full, wrapping at the URL's
    slashes, so the whole address can be read before it is pasted. A phone

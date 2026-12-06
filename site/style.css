@@ -138,6 +138,8 @@
 @media (max-width: 900px) { .panels { grid-template-columns: 1fr; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; min-width: 0; box-shadow: var(--card-shadow); }
 .panel h2 { font-size: 17px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; margin: 0 0 18px; }
+/* The day: lanes and blocks edge to edge, as on the homepage. */
+.panel.day-panel { padding: 0; overflow: hidden; }
 .heatmap { overflow-x: auto; padding-bottom: 4px; }
 /* The year fills the panel on a wide screen. On a narrow one it keeps its size (heatmapHTML sets its least width) and scrolls. */
 .heatmap svg { display: block; width: 100%; height: auto; max-width: 1100px; }
