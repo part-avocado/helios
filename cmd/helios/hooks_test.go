@@ -158,8 +158,8 @@ func TestJournalKeepsAmpTokens(t *testing.T) {
 	at := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 	for _, ev := range []sources.JournalEvent{
 		{Time: at, Tool: "amp", Event: "agent.start", Session: "T-1", Human: true, Judged: 6, Real: 6, Sim: 1},
-		{Time: at.Add(2 * time.Minute), Tool: "amp", Event: "agent.end", Session: "T-1", In: 41000, Out: 900},
-		{Time: at.Add(3 * time.Minute), Tool: "amp", Event: "agent.end", Session: "T-2", In: -5, Out: 7},
+		{Time: at.Add(2 * time.Minute), Tool: "amp", Event: "agent.end", Session: "T-1", In: 41000, Out: 900, Cached: 2_500_000},
+		{Time: at.Add(3 * time.Minute), Tool: "amp", Event: "agent.end", Session: "T-2", In: -5, Out: 7, Cached: -3},
 	} {
 		if err := sources.AppendJournal(dir, ev); err != nil {
 			t.Fatal(err)
@@ -169,11 +169,11 @@ func TestJournalKeepsAmpTokens(t *testing.T) {
 	if len(raws) != 2 || len(raws[0].Events) != 2 {
 		t.Fatalf("read %d sessions: %+v", len(raws), raws)
 	}
-	if prompt, end := raws[0].Events[0], raws[0].Events[1]; prompt.In != 0 || end.In != 41000 || end.Out != 900 {
-		t.Errorf("tokens of the turn: prompt %d in, end %d in and %d out; want 0, 41000 and 900", prompt.In, end.In, end.Out)
+	if prompt, end := raws[0].Events[0], raws[0].Events[1]; prompt.In != 0 || end.In != 41000 || end.Out != 900 || end.Cached != 2_500_000 {
+		t.Errorf("tokens of the turn: prompt %d in, end %d in, %d out, %d cached; want 0, 41000, 900, 2500000", prompt.In, end.In, end.Out, end.Cached)
 	}
-	if end := raws[1].Events[0]; end.In != 0 || end.Out != 7 {
-		t.Errorf("a count below zero was kept: %d in, %d out", end.In, end.Out)
+	if end := raws[1].Events[0]; end.In != 0 || end.Out != 7 || end.Cached != 0 {
+		t.Errorf("a count below zero was kept: %d in, %d out, %d cached", end.In, end.Out, end.Cached)
 	}
 }
 
@@ -199,21 +199,21 @@ func TestLastTurnUsage(t *testing.T) {
 	log := `{"type":"user","timestamp":"2026-11-20T15:00:00.000Z","origin":{"kind":"human"},"message":{"role":"user","content":"first"}}
 {"type":"assistant","timestamp":"2026-11-20T15:00:05.000Z","requestId":"r1","message":{"id":"m1","content":"x","usage":{"input_tokens":100,"output_tokens":10}}}
 {"type":"user","timestamp":"2026-11-20T15:05:00.000Z","origin":{"kind":"human"},"message":{"role":"user","content":"second"}}
-{"type":"assistant","timestamp":"2026-11-20T15:05:05.000Z","requestId":"r2","message":{"id":"m2","content":"y","usage":{"input_tokens":7,"output_tokens":3}}}
+{"type":"assistant","timestamp":"2026-11-20T15:05:05.000Z","requestId":"r2","message":{"id":"m2","content":"y","usage":{"input_tokens":7,"cache_read_input_tokens":40000,"output_tokens":3}}}
 {"type":"assistant","timestamp":"2026-11-20T15:05:06.000Z","isSidechain":true,"requestId":"r3","message":{"id":"m3","content":"z","usage":{"input_tokens":9999,"output_tokens":999}}}
 `
 	path := filepath.Join(t.TempDir(), "s.jsonl")
 	if err := os.WriteFile(path, []byte(log), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, in, out, _, _ := lastTurnUsage(path); in != 7 || out != 3 {
-		t.Errorf("last turn = %d/%d, want 7/3 (first turn and subagent left out)", in, out)
+	if _, use := lastTurnUsage(path); use.In != 7 || use.Out != 3 || use.Cached != 40000 {
+		t.Errorf("last turn = %d/%d cached %d, want 7/3 cached 40000 (first turn and subagent left out)", use.In, use.Out, use.Cached)
 	}
-	if at, _, _, _, _ := lastTurnUsage(path); !at.Equal(time.Date(2026, 11, 20, 15, 5, 0, 0, time.UTC)) {
+	if at, _ := lastTurnUsage(path); !at.Equal(time.Date(2026, 11, 20, 15, 5, 0, 0, time.UTC)) {
 		t.Errorf("last turn's prompt time = %v, want 15:05, which keys its usage record", at)
 	}
-	if _, in, out, _, _ := lastTurnUsage(path + ".missing"); in != 0 || out != 0 {
-		t.Errorf("missing file = %d/%d, want 0/0", in, out)
+	if _, use := lastTurnUsage(path + ".missing"); use.In != 0 || use.Out != 0 {
+		t.Errorf("missing file = %d/%d, want 0/0", use.In, use.Out)
 	}
 }
 
@@ -223,8 +223,8 @@ func TestLastTurnUsageNeedsAPrompt(t *testing.T) {
 	answer := `{"type":"assistant","timestamp":"2026-11-20T15:00:05.000Z","requestId":"r%d","message":{"id":"m%d","content":"x","usage":{"input_tokens":100,"output_tokens":10}}}` + "\n"
 	path := filepath.Join(t.TempDir(), "s.jsonl")
 	os.WriteFile(path, []byte(fmt.Sprintf(answer, 1, 1)), 0o600)
-	if _, in, out, _, _ := lastTurnUsage(path); in != 0 || out != 0 {
-		t.Errorf("no prompt = %d/%d, want 0/0", in, out)
+	if _, use := lastTurnUsage(path); use.In != 0 || use.Out != 0 {
+		t.Errorf("no prompt = %d/%d, want 0/0", use.In, use.Out)
 	}
 	// A file longer than the tail is read from its end, past the cut line.
 	var b strings.Builder
@@ -235,8 +235,8 @@ func TestLastTurnUsageNeedsAPrompt(t *testing.T) {
 	b.WriteString(`{"type":"user","timestamp":"2026-11-20T16:00:00.000Z","origin":{"kind":"human"},"message":{"role":"user","content":"last"}}` + "\n")
 	b.WriteString(`{"type":"assistant","timestamp":"2026-11-20T16:00:05.000Z","requestId":"last","message":{"id":"last","content":"y","usage":{"input_tokens":7,"output_tokens":3}}}` + "\n")
 	os.WriteFile(path, []byte(b.String()), 0o600)
-	if _, in, out, _, _ := lastTurnUsage(path); in != 7 || out != 3 {
-		t.Errorf("long file's last turn = %d/%d, want 7/3", in, out)
+	if _, use := lastTurnUsage(path); use.In != 7 || use.Out != 3 {
+		t.Errorf("long file's last turn = %d/%d, want 7/3", use.In, use.Out)
 	}
 }
 

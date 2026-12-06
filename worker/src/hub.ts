@@ -39,6 +39,7 @@ interface Line {
 	low?: unknown
 	in?: unknown
 	out?: unknown
+	cached?: unknown
 	added?: unknown
 	removed?: unknown
 	cwd?: unknown
@@ -194,13 +195,14 @@ export class UserHub extends DurableObject<Env> {
 			}
 			// The fingerprint is a 64-bit number: read from the text, so it is never rounded.
 			const sim = /"sim":\s*"?(\d{1,20})/.exec(line)?.[1]
-			const [tin, tout, added, removed] = [count(ev.in), count(ev.out), count(ev.added), count(ev.removed)]
-			const clamped = tin > MAX_TOKENS || tout > MAX_TOKENS || added > MAX_LINES || removed > MAX_LINES
+			const [tin, tout, cached, added, removed] = [count(ev.in), count(ev.out), count(ev.cached), count(ev.added), count(ev.removed)]
+			const clamped = tin > MAX_TOKENS || tout > MAX_TOKENS || cached > MAX_TOKENS || added > MAX_LINES || removed > MAX_LINES
 			const rec: Rec = {
 				t, arrived: now, tool, session, event, human: ev.human === true && event !== 'usage',
 				project: text(ev.project, 500) || text(ev.git, 500) || text(ev.cwd, 500),
 				...(ev.human === true ? { judged: count(ev.judged), real: count(ev.real), low: ev.low === true, ...(sim && sim !== '0' ? { sim } : {}) } : {}),
 				...(tin || tout ? { in: Math.min(tin, MAX_TOKENS), out: Math.min(tout, MAX_TOKENS) } : {}),
+				...(cached ? { cached: Math.min(cached, MAX_TOKENS) } : {}),
 				...(added || removed ? { added: Math.min(added, MAX_LINES), removed: Math.min(removed, MAX_LINES) } : {}),
 				...(clamped ? { clamped: true } : {}),
 				...(Math.abs(skew) >= 1000 ? { skew } : {}),
@@ -399,15 +401,16 @@ export class UserHub extends DurableObject<Env> {
 			rows.map(([computer, list]) => {
 				const s = totals(list, from, from + DAY)
 				const projects = Object.fromEntries(Object.entries(s.projects).map(([k, p]) => [k, [Math.round(p.witnessed / 1000), Math.round(p.unwitnessed / 1000), p.prompts]]))
-				// A computer's work blocks, for the dashboard and review graphs: [start, end, engaged s, prompts, in, out, added, removed, project, tools].
-				const day_blocks = computer ? blocks(list, from, from + DAY).map((b) => [b.start, b.end, Math.round(b.engaged / 1000), b.prompts, b.in, b.out, b.added, b.removed, b.project, b.tools.join(',')]) : []
+				// A computer's work blocks, for the dashboard and review graphs: [start, end, engaged s, prompts, in, out, added, removed, project, tools, cached].
+				// cached comes last so that blocks stored before it read the same.
+				const day_blocks = computer ? blocks(list, from, from + DAY).map((b) => [b.start, b.end, Math.round(b.engaged / 1000), b.prompts, b.in, b.out, b.added, b.removed, b.project, b.tools.join(','), b.cached]) : []
 				return this.env.DB.prepare(
-					`INSERT INTO prompt_days (user_id, computer_id, day, witnessed_seconds, unwitnessed_seconds, prompts, tokens_in, tokens_out, lines_added, lines_removed, projects, sha256, rules, updated_at, blocks, uncapped_seconds)
-					 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+					`INSERT INTO prompt_days (user_id, computer_id, day, witnessed_seconds, unwitnessed_seconds, prompts, tokens_in, tokens_out, lines_added, lines_removed, projects, sha256, rules, updated_at, blocks, uncapped_seconds, tokens_cached)
+					 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
 					 ON CONFLICT (user_id, computer_id, day) DO UPDATE SET witnessed_seconds = ?4, unwitnessed_seconds = ?5, prompts = ?6, tokens_in = ?7,
-						tokens_out = ?8, lines_added = ?9, lines_removed = ?10, projects = ?11, sha256 = ?12, rules = ?13, updated_at = ?14, blocks = ?15, uncapped_seconds = ?16`,
+						tokens_out = ?8, lines_added = ?9, lines_removed = ?10, projects = ?11, sha256 = ?12, rules = ?13, updated_at = ?14, blocks = ?15, uncapped_seconds = ?16, tokens_cached = ?17`,
 				// uncapped_seconds: what the day's records added up to when that was more than the 16 hours credited, else NULL.
-				).bind(user, computer, day, Math.round(s.witnessed / 1000), Math.round(s.unwitnessed / 1000), s.prompts, s.tokens_in, s.tokens_out, s.lines_added, s.lines_removed, JSON.stringify(projects), computer ? '' : hash, RULES, now, JSON.stringify(day_blocks), s.uncapped ? Math.round(s.uncapped / 1000) : null)
+				).bind(user, computer, day, Math.round(s.witnessed / 1000), Math.round(s.unwitnessed / 1000), s.prompts, s.tokens_in, s.tokens_out, s.lines_added, s.lines_removed, JSON.stringify(projects), computer ? '' : hash, RULES, now, JSON.stringify(day_blocks), s.uncapped ? Math.round(s.uncapped / 1000) : null, s.tokens_cached)
 			}),
 		)
 		// Commits go to their project's row, for links and the GitHub check.

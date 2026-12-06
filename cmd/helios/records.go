@@ -104,20 +104,20 @@ func syncRecords(transcripts []sources.Raw, journal []sources.JournalEvent, reso
 				}
 				var use sources.JournalEvent
 				for _, e := range turn[1:] {
-					use.In, use.Out, use.Added, use.Removed = use.In+e.In, use.Out+e.Out, use.Added+e.Added, use.Removed+e.Removed
+					use.In, use.Out, use.Cached, use.Added, use.Removed = use.In+e.In, use.Out+e.Out, use.Cached+e.Cached, use.Added+e.Added, use.Removed+e.Removed
 				}
 				if !human {
-					use.In, use.Out, use.Added, use.Removed = use.In+turn[0].In, use.Out+turn[0].Out, use.Added+turn[0].Added, use.Removed+turn[0].Removed
+					use.In, use.Out, use.Cached, use.Added, use.Removed = use.In+turn[0].In, use.Out+turn[0].Out, use.Cached+turn[0].Cached, use.Added+turn[0].Added, use.Removed+turn[0].Removed
 				}
 				if len(turn) > 1 && !ended {
 					rec := base
 					rec.Time, rec.Event = turn[len(turn)-1].Time, "turn_end"
 					out = append(out, rec)
 				}
-				if use.In+use.Out > 0 || use.Added+use.Removed > 0 {
+				if use.In+use.Out+use.Cached > 0 || use.Added+use.Removed > 0 {
 					rec := base
 					rec.Time, rec.Event = at, "usage"
-					rec.In, rec.Out, rec.Added, rec.Removed = use.In, use.Out, use.Added, use.Removed
+					rec.In, rec.Out, rec.Cached, rec.Added, rec.Removed = use.In, use.Out, use.Cached, use.Added, use.Removed
 					out = append(out, rec)
 				}
 			}

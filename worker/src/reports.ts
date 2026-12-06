@@ -329,8 +329,8 @@ function recordDays(env: Env, userID: number, computerID: string, blocks = false
 
 const nameOf = (key: string) => key.split(/[\\/]/).filter(Boolean).pop()?.slice(0, 80) || 'unnamed'
 
-/** A day's work blocks, as the hub stores them. */
-type DayBlock = [number, number, number, number, number, number, number, number, string, string]
+/** A day's work blocks, as the hub stores them. Blocks stored before cached tokens were kept have no cached count. */
+type DayBlock = [number, number, number, number, number, number, number, number, string, string, number?]
 
 /**
  * recordPayload makes, from a computer's day totals and work blocks, the same
@@ -344,8 +344,8 @@ async function recordPayload(env: Env, userID: number, computerID: string, synce
 	const blocks: object[] = []
 	for (const d of results) {
 		for (const [key, [w, u]] of Object.entries(JSON.parse(d.projects) as Record<string, [number, number, number]>)) projects.set(key, (projects.get(key) ?? 0) + w + u)
-		for (const [start, end, engaged, prompts, tin, tout, added, removed, key, tools] of JSON.parse(d.blocks) as DayBlock[]) {
-			blocks.push({ project: { key, name: nameOf(key) }, start: new Date(start).toISOString(), end: new Date(end).toISOString(), engaged_seconds: engaged, prompts, tokens_in: tin, tokens_out: tout, lines_added: added, lines_removed: removed, lines_kept: 0, tools: tools ? tools.split(',') : [] })
+		for (const [start, end, engaged, prompts, tin, tout, added, removed, key, tools, cached] of JSON.parse(d.blocks) as DayBlock[]) {
+			blocks.push({ project: { key, name: nameOf(key) }, start: new Date(start).toISOString(), end: new Date(end).toISOString(), engaged_seconds: engaged, prompts, tokens_in: tin, tokens_out: tout, tokens_cached: cached ?? 0, lines_added: added, lines_removed: removed, lines_kept: 0, tools: tools ? tools.split(',') : [] })
 		}
 	}
 	const report = {

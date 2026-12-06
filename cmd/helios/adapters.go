@@ -16,7 +16,7 @@ import (
 //
 // with JSON on stdin: session_id, cwd, the event (hook_event_name, or the
 // -event flag), and optionally prompt, time, tokens_in, tokens_out,
-// lines_added, and lines_removed. The kinds are prompt, turn_end,
+// tokens_cached, lines_added, and lines_removed. The kinds are prompt, turn_end,
 // session_start, session_end, and edit. Any tool name that matches toolName
 // is accepted. helios exits 0, prints only the reply its adapter declares,
 // and keeps no prompt text. The harnesses below are built in: each maps its

@@ -109,19 +109,23 @@ async function findHelios(dir: string): Promise<string> {
 
 /**
  * Adds up the tokens the model read and wrote in one turn, from the usage Amp
- * records with each reply. Cached tokens count as read, as they do for the
- * other tools. Replies without usage add nothing.
+ * records with each reply. Read counts what the model read fresh: uncached
+ * input plus cache writes. Cache reads are kept apart, as they are for the
+ * other tools, since each tool call reads the whole thread back from the cache.
+ * Replies without usage add nothing.
  */
 function tokens(messages: readonly unknown[] = []) {
 	type Usage = { inputTokens?: number; outputTokens?: number; cacheCreationInputTokens?: number | null; cacheReadInputTokens?: number | null }
 	let tokens_in = 0
 	let tokens_out = 0
+	let tokens_cached = 0
 	for (const m of messages as { role?: string; usage?: Usage }[]) {
 		if (m?.role !== 'assistant' || !m.usage) continue
-		tokens_in += (m.usage.inputTokens ?? 0) + (m.usage.cacheCreationInputTokens ?? 0) + (m.usage.cacheReadInputTokens ?? 0)
+		tokens_in += (m.usage.inputTokens ?? 0) + (m.usage.cacheCreationInputTokens ?? 0)
 		tokens_out += m.usage.outputTokens ?? 0
+		tokens_cached += m.usage.cacheReadInputTokens ?? 0
 	}
-	return { tokens_in, tokens_out }
+	return { tokens_in, tokens_out, tokens_cached }
 }
 
 /**

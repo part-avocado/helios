@@ -373,7 +373,7 @@ helios setup -auto-sync off</code></pre>
 		<tr><td>Codex</td><td>The usage saved with each response, from the increase in its running totals.</td></tr>
 		<tr><td>Amp</td><td>The usage Amp gives the helios plugin at each turn end. Needs helios v0.6.0 or later; older Amp turns have no tokens.</td></tr>
 	</table>
-	<p><strong>In</strong> counts the input the model read fresh: uncached input plus tokens written to the prompt cache. Each tool call in a turn sends the whole conversation again, and most of it comes back from the cache, so cache reads alone often run to tens of millions of tokens a day. They are kept apart as <code>tokens_cached</code> in <code>helios -json</code> rather than added to <strong>In</strong>. For Codex, whose input count includes its cached input, the cached part is moved to <code>tokens_cached</code> the same way.</p>
+	<p><strong>In</strong> counts the input the model read fresh: uncached input plus tokens written to the prompt cache. Each tool call in a turn sends the whole conversation again, and most of it comes back from the cache, so cache reads alone often run to tens of millions of tokens a day. They are kept apart as <code>tokens_cached</code>, in <code>helios -json</code> and in what <code>helios sync</code> sends the site, rather than added to <strong>In</strong>. For Codex, whose input count includes its cached input, the cached part is moved to <code>tokens_cached</code> the same way.</p>
 
 	<h2 id="claude-code">Claude Code</h2>
 	<p>helios reads Claude Code's saved transcripts, and its hooks record each event as it happens.</p>
@@ -640,7 +640,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>hook_event_name</code></td><td>Required, unless you pass <code>-event</code>. One of <code>prompt</code>, <code>turn_end</code>, <code>session_start</code>, <code>session_end</code>, or <code>edit</code>.</td></tr>
 		<tr><td><code>cwd</code></td><td>The folder. The project is named from its git remote, and only that name leaves the computer.</td></tr>
 		<tr><td><code>prompt</code></td><td>For <code>prompt</code> events. Scored for effort and repeats on the computer, then discarded. Never stored or sent.</td></tr>
-		<tr><td><code>tokens_in</code>, <code>tokens_out</code>, <code>lines_added</code>, <code>lines_removed</code></td><td>Optional, on <code>turn_end</code> or <code>edit</code>.</td></tr>
+		<tr><td><code>tokens_in</code>, <code>tokens_out</code>, <code>tokens_cached</code>, <code>lines_added</code>, <code>lines_removed</code></td><td>Optional, on <code>turn_end</code> or <code>edit</code>. <code>tokens_cached</code> is input read back from the prompt cache, not counted in <code>tokens_in</code>.</td></tr>
 	</table>
 	<h3>What it does</h3>
 	<p>helios writes the event to the local journal and, on a connected computer, sends it to your site at once.</p>

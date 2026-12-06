@@ -27,6 +27,7 @@ type JournalEvent struct {
 	Low     bool      `json:"low,omitempty"`
 	In      int64     `json:"in,omitempty"`
 	Out     int64     `json:"out,omitempty"`
+	Cached  int64     `json:"cached,omitempty"` // input read back from the prompt cache
 	Added   int       `json:"added,omitempty"`
 	Removed int       `json:"removed,omitempty"`
 	Sha     string    `json:"sha,omitempty"`
@@ -157,7 +158,7 @@ func (j *journal) read(f io.Reader, path string) error {
 		}
 		e := timeline.Event{Time: ev.Time, Kind: timeline.Agent}
 		if !ev.Human {
-			e.In, e.Out = max(0, ev.In), max(0, ev.Out)
+			e.In, e.Out, e.Cached = max(0, ev.In), max(0, ev.Out), max(0, ev.Cached)
 			e.Added, e.Removed = max(0, ev.Added), max(0, ev.Removed)
 			r.Events = append(r.Events, e)
 			return

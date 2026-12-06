@@ -99,6 +99,7 @@ type hookInput struct {
 	// What the model read and wrote in the turn that this event ends.
 	TokensIn     int64 `json:"tokens_in"`
 	TokensOut    int64 `json:"tokens_out"`
+	TokensCached int64 `json:"tokens_cached"` // input read back from the prompt cache, apart from tokens_in
 	LinesAdded   int   `json:"lines_added"`
 	LinesRemoved int   `json:"lines_removed"`
 	Edits        []struct {
@@ -152,7 +153,7 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 			ev.Real += vocabHits(savedRoot(cwd), s.Unknown)
 		}
 	} else {
-		ev.In, ev.Out = max(0, in.TokensIn), max(0, in.TokensOut)
+		ev.In, ev.Out, ev.Cached = max(0, in.TokensIn), max(0, in.TokensOut), max(0, in.TokensCached)
 		ev.Added, ev.Removed = max(0, in.LinesAdded), max(0, in.LinesRemoved)
 		for _, e := range in.Edits {
 			a, r := sources.CountLines(e.Old, e.New)
@@ -260,8 +261,8 @@ func runHook(args []string) {
 	// sends it on, is counted once. The turn end itself carries no tokens.
 	var usage *sources.JournalEvent
 	if ok && kind == "turn_end" && !check && cloudEnv() && tool == "claude-code" && in.Transcript != "" && ev.In+ev.Out == 0 {
-		if at, in, out, added, removed := lastTurnUsage(in.Transcript); !at.IsZero() && (in+out > 0 || added+removed > 0) {
-			usage = &sources.JournalEvent{Time: at.UTC(), Tool: tool, Event: "usage", Session: ev.Session, In: in, Out: out, Added: added, Removed: removed}
+		if at, use := lastTurnUsage(in.Transcript); !at.IsZero() && (use.In+use.Out+use.Cached > 0 || use.Added+use.Removed > 0) {
+			usage = &sources.JournalEvent{Time: at.UTC(), Tool: tool, Event: "usage", Session: ev.Session, In: use.In, Out: use.Out, Cached: use.Cached, Added: use.Added, Removed: use.Removed}
 		}
 	}
 	if check {
@@ -368,7 +369,7 @@ const usageTail = 8 << 20
 // counted (see sources.ClaudeParser). It returns zeros when the file can't be
 // read, or when what it read of it holds no prompt: then there is no telling
 // where the turn began, and the whole file is not a turn.
-func lastTurnUsage(path string) (at time.Time, in, out int64, added, removed int) {
+func lastTurnUsage(path string) (at time.Time, use timeline.Event) {
 	f, err := os.Open(path)
 	if err != nil {
 		return
@@ -399,7 +400,8 @@ func lastTurnUsage(path string) (at time.Time, in, out int64, added, removed int
 	}
 	at = raw.Events[start].Time
 	for _, e := range raw.Events[start:] {
-		in, out, added, removed = in+e.In, out+e.Out, added+e.Added, removed+e.Removed
+		use.In, use.Out, use.Cached = use.In+e.In, use.Out+e.Out, use.Cached+e.Cached
+		use.Added, use.Removed = use.Added+e.Added, use.Removed+e.Removed
 	}
 	return
 }

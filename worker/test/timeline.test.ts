@@ -144,7 +144,7 @@ test('splitProjects: time on two projects at once is shared, and the projects ad
 
 test('capDay: a day is credited at most 16 hours, cutting unwitnessed time first, and projects keep adding up', () => {
 	const H = 3600_000
-	const t = { witnessed: 12 * H, unwitnessed: 8 * H, prompts: 0, tokens_in: 0, tokens_out: 0, lines_added: 0, lines_removed: 0, projects: { a: { witnessed: 12 * H, unwitnessed: 8 * H, prompts: 0 } } }
+	const t = { witnessed: 12 * H, unwitnessed: 8 * H, prompts: 0, tokens_in: 0, tokens_out: 0, tokens_cached: 0, lines_added: 0, lines_removed: 0, projects: { a: { witnessed: 12 * H, unwitnessed: 8 * H, prompts: 0 } } }
 	capDay(t, 24 * H)
 	assert.deepEqual([t.witnessed, t.unwitnessed, t.projects.a!.witnessed, t.projects.a!.unwitnessed], [12 * H, 4 * H, 12 * H, 4 * H])
 	assert.equal(t.witnessed + t.unwitnessed, DAY_CAP)
@@ -159,7 +159,7 @@ test('nextOffset: a stale candidate is dropped when the pin is sent again, so on
 
 test('capDay keeps what a cut day held, and a cut day is flagged as a long one', () => {
 	const H = 3600_000
-	const whole = () => ({ witnessed: 3 * H, unwitnessed: 15 * H, prompts: 0, tokens_in: 0, tokens_out: 0, lines_added: 0, lines_removed: 0, projects: {} })
+	const whole = () => ({ witnessed: 3 * H, unwitnessed: 15 * H, prompts: 0, tokens_in: 0, tokens_out: 0, tokens_cached: 0, lines_added: 0, lines_removed: 0, projects: {} })
 	assert.equal(capDay(whole(), 24 * H).uncapped, 18 * H)
 	assert.equal(capDay({ ...whole(), unwitnessed: 13 * H }, 24 * H).uncapped, undefined, 'a day at the cap is not cut')
 	// Witnessed time alone can't pass 16 hours any more, so the flag also reads what the day's records held.

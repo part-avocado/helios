@@ -1356,7 +1356,7 @@ test('the site keeps every prompt record in R2 and credits only time it saw arri
 	const line = (t: number, event: string, extra: object = {}) => JSON.stringify({ t: at(t), tool: 'cursor', event, session: 's1', project: 'github.com/kid/site', ...extra })
 	const post = (lines: string[]) => call('/api/v1/events', { method: 'POST', key, body: lines.join('\n') })
 	// Live: a prompt, the agent's reply 160 seconds later, and the next prompt two minutes after that.
-	const live = [line(now - 280_000, 'prompt', { human: true, sim: '18446744073709551615', judged: 6, real: 6 }), line(now - 120_000, 'turn_end', { in: 900, out: 40 }), line(now - 1000, 'prompt', { human: true, judged: 4, real: 4 })]
+	const live = [line(now - 280_000, 'prompt', { human: true, sim: '18446744073709551615', judged: 6, real: 6 }), line(now - 120_000, 'turn_end', { in: 900, out: 40, cached: 50_000 }), line(now - 1000, 'prompt', { human: true, judged: 4, real: 4 })]
 	let res = await post(live)
 	assert.deepEqual([res.status, await res.json()], [200, { stored: 0, records: 3 }])
 	assert.deepEqual(await (await post(live)).json(), { stored: 0, records: 0 }, 'a record sent twice is kept once')
@@ -1383,10 +1383,13 @@ test('the site keeps every prompt record in R2 and credits only time it saw arri
 	const hub = env.HUB.get(env.HUB.idFromName(String(id))) as unknown as { flush(): Promise<string[]> }
 	const days = await hub.flush()
 	assert.ok(days.length >= 1)
-	const rows = (await env.DB.prepare(`SELECT day, witnessed_seconds, unwitnessed_seconds, prompts, tokens_in FROM prompt_days WHERE user_id = ? AND computer_id = '' ORDER BY day`).bind(id).all()).results as { witnessed_seconds: number; unwitnessed_seconds: number; prompts: number; tokens_in: number }[]
-	const sum = (k: 'witnessed_seconds' | 'unwitnessed_seconds' | 'prompts' | 'tokens_in') => rows.reduce((n, r) => n + r[k], 0)
+	const rows = (await env.DB.prepare(`SELECT day, witnessed_seconds, unwitnessed_seconds, prompts, tokens_in, tokens_cached FROM prompt_days WHERE user_id = ? AND computer_id = '' ORDER BY day`).bind(id).all()).results as { witnessed_seconds: number; unwitnessed_seconds: number; prompts: number; tokens_in: number; tokens_cached: number }[]
+	const sum = (k: 'witnessed_seconds' | 'unwitnessed_seconds' | 'prompts' | 'tokens_in' | 'tokens_cached') => rows.reduce((n, r) => n + r[k], 0)
 	// Live: 160s watching the agent, then 119s writing the next prompt. Backdated: 120s + 120s.
-	assert.deepEqual([sum('witnessed_seconds'), sum('unwitnessed_seconds'), sum('prompts'), sum('tokens_in')], [279, 240, 4, 900])
+	assert.deepEqual([sum('witnessed_seconds'), sum('unwitnessed_seconds'), sum('prompts'), sum('tokens_in'), sum('tokens_cached')], [279, 240, 4, 900, 50_000])
+	// The computer's work blocks keep the cached tokens last, after the tools.
+	const stored = (await env.DB.prepare(`SELECT blocks FROM prompt_days WHERE user_id = ? AND computer_id != ''`).bind(id).all()).results as { blocks: string }[]
+	assert.equal(stored.flatMap((r) => JSON.parse(r.blocks) as unknown[][]).reduce((n, b) => n + Number(b[10] ?? 0), 0), 50_000)
 	// The backdated records can fall on the day before the live ones, so read every day's file.
 	let text = ''
 	for (const day of days) {

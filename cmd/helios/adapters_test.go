@@ -22,7 +22,7 @@ func TestHookRecord(t *testing.T) {
 		kind, session, cwd         string
 		human                      bool
 		added, removed             int
-		in                         int64
+		in, cached                 int64
 	}{
 		{name: "Claude Code prompt", tool: "claude-code", payload: `{"session_id":"abc","cwd":"/w","hook_event_name":"UserPromptSubmit","prompt":"add a login page with tests"}`, kind: "prompt", session: "abc", cwd: "/w", human: true},
 		{name: "Claude Code task notice", tool: "claude-code", payload: `{"session_id":"abc","cwd":"/w","hook_event_name":"UserPromptSubmit","prompt":"<task-notification>\n<task-id>b1</task-id><status>completed</status>\n</task-notification>"}`, kind: "prompt", session: "abc", cwd: "/w"},
@@ -38,14 +38,14 @@ func TestHookRecord(t *testing.T) {
 		{name: "OpenCode turn end", tool: "opencode", event: "turn_end", payload: `{"session_id":"ses_df60","cwd":"/w","prompt":""}`, kind: "turn_end", session: "ses_df60", cwd: "/w"},
 		{name: "Antigravity prompt", tool: "antigravity", event: "PreInvocation", payload: `{"conversationId":"7f0c","workspacePaths":["/w","/other"],"lastUserInput":"add a login page with tests","invocationNum":0,"modelName":"gemini"}`, kind: "prompt", session: "7f0c", cwd: "/w", human: true},
 		{name: "Antigravity stop", tool: "antigravity", event: "Stop", payload: `{"conversationId":"7f0c","workspacePaths":["/w"],"executionNum":1,"terminationReason":"done","fullyIdle":true}`, kind: "turn_end", session: "7f0c", cwd: "/w"},
-		{name: "any other harness", tool: "my-agent", event: "turn_end", payload: `{"session_id":"x","tokens_in":900,"tokens_out":40}`, kind: "turn_end", session: "x", in: 900},
+		{name: "any other harness", tool: "my-agent", event: "turn_end", payload: `{"session_id":"x","tokens_in":900,"tokens_out":40,"tokens_cached":70000}`, kind: "turn_end", session: "x", in: 900, cached: 70000},
 	} {
 		var in hookInput
 		if err := json.Unmarshal([]byte(c.payload), &in); err != nil {
 			t.Fatal(err)
 		}
 		ev, kind, ok := hookRecord(c.tool, c.event, in, now)
-		if !ok || kind != c.kind || ev.Session != c.session || ev.Cwd != c.cwd || ev.Human != c.human || ev.Added != c.added || ev.Removed != c.removed || ev.In != c.in || ev.Tool != c.tool {
+		if !ok || kind != c.kind || ev.Session != c.session || ev.Cwd != c.cwd || ev.Human != c.human || ev.Added != c.added || ev.Removed != c.removed || ev.In != c.in || ev.Cached != c.cached || ev.Tool != c.tool {
 			t.Errorf("%s: got %+v kind %q ok %v", c.name, ev, kind, ok)
 		}
 		if b, _ := json.Marshal(ev); strings.Contains(string(b), "login") || strings.Contains(string(b), "flaky") {
@@ -245,7 +245,7 @@ func TestSyncRecords(t *testing.T) {
 	// A transcript of two turns: hooks saw the first (prompt and Stop), not the second.
 	transcript := sources.Raw{Tool: "claude-code", ID: "s", Cwd: "/w", Events: []timeline.Event{
 		{Time: m(0), Kind: timeline.Human},
-		{Time: m(1), Kind: timeline.Agent, In: 100},
+		{Time: m(1), Kind: timeline.Agent, In: 100, Cached: 9000},
 		{Time: m(2), Kind: timeline.Agent, Out: 50, Added: 3},
 		{Time: m(10), Kind: timeline.Human},
 		{Time: m(11), Kind: timeline.Agent},
@@ -263,12 +263,12 @@ func TestSyncRecords(t *testing.T) {
 		if r.Git != "github.com/kid/site" || r.Cwd != "" {
 			t.Errorf("a record names its folder, or not its project: %+v", r)
 		}
-		got = append(got, fmt.Sprintf("%s@%v in%d out%d +%d judged%d", r.Event, r.Time.Sub(at), r.In, r.Out, r.Added, r.Judged))
+		got = append(got, fmt.Sprintf("%s@%v in%d out%d cached%d +%d judged%d", r.Event, r.Time.Sub(at), r.In, r.Out, r.Cached, r.Added, r.Judged))
 	}
 	want := []string{
-		"UserPromptSubmit@6s in0 out0 +0 judged0", "Stop@2m1.2s in0 out0 +0 judged0", // the hooks' own, sent again
-		"usage@0s in100 out50 +3 judged0",                                        // the first turn's tokens and lines, and nothing the hooks sent
-		"prompt@10m0s in0 out0 +0 judged7", "turn_end@11m0s in0 out0 +0 judged0", // the turn no hook saw
+		"UserPromptSubmit@6s in0 out0 cached0 +0 judged0", "Stop@2m1.2s in0 out0 cached0 +0 judged0", // the hooks' own, sent again
+		"usage@0s in100 out50 cached9000 +3 judged0",                                             // the first turn's tokens and lines, and nothing the hooks sent
+		"prompt@10m0s in0 out0 cached0 +0 judged7", "turn_end@11m0s in0 out0 cached0 +0 judged0", // the turn no hook saw
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("records:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

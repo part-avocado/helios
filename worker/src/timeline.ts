@@ -47,6 +47,8 @@ export interface Rec {
 	low?: boolean
 	in?: number
 	out?: number
+	/** Input read back from the prompt cache, apart from `in`. */
+	cached?: number
 	added?: number
 	removed?: number
 	/** A commit's, on a commit record, which earns no time. */
@@ -194,6 +196,7 @@ export interface Totals {
 	prompts: number
 	tokens_in: number
 	tokens_out: number
+	tokens_cached: number
 	lines_added: number
 	lines_removed: number
 	projects: Record<string, { witnessed: number; unwitnessed: number; prompts: number }>
@@ -267,7 +270,7 @@ export function totals(all_: Rec[], from: number, to: number): Totals {
 		const key = `${r.tool}\0${r.session}`
 		sessions.set(key, [...(sessions.get(key) ?? []), r])
 	}
-	const t: Totals = { witnessed: 0, unwitnessed: 0, prompts: 0, tokens_in: 0, tokens_out: 0, lines_added: 0, lines_removed: 0, projects: {} }
+	const t: Totals = { witnessed: 0, unwitnessed: 0, prompts: 0, tokens_in: 0, tokens_out: 0, tokens_cached: 0, lines_added: 0, lines_removed: 0, projects: {} }
 	const all: Stretch[] = []
 	const byProject = new Map<string, Stretch[]>()
 	for (const list of sessions.values()) {
@@ -285,6 +288,7 @@ export function totals(all_: Rec[], from: number, to: number): Totals {
 			if (k[i] === 'human') t.prompts++, p.prompts++
 			t.tokens_in += r.in ?? 0
 			t.tokens_out += r.out ?? 0
+			t.tokens_cached += r.cached ?? 0
 			t.lines_added += r.added ?? 0
 			t.lines_removed += r.removed ?? 0
 		})
@@ -477,6 +481,7 @@ export interface Block {
 	prompts: number
 	in: number
 	out: number
+	cached: number
 	added: number
 	removed: number
 	tools: string[]
@@ -522,7 +527,7 @@ export function blocks(all: Rec[], from: number, to: number): Block[] {
 				b.end = Math.max(b.end, x.end)
 				if (!b.tools.includes(x.tool)) b.tools.push(x.tool)
 			} else {
-				mine.push({ project, start: x.start, end: x.end, engaged: x.end - x.start, prompts: 0, in: 0, out: 0, added: 0, removed: 0, tools: [x.tool] })
+				mine.push({ project, start: x.start, end: x.end, engaged: x.end - x.start, prompts: 0, in: 0, out: 0, cached: 0, added: 0, removed: 0, tools: [x.tool] })
 			}
 			covered = Math.max(covered, x.end)
 		}
@@ -532,6 +537,7 @@ export function blocks(all: Rec[], from: number, to: number): Block[] {
 			if (kind === 'human') b.prompts++
 			b.in += r.in ?? 0
 			b.out += r.out ?? 0
+			b.cached += r.cached ?? 0
 			b.added += r.added ?? 0
 			b.removed += r.removed ?? 0
 		}
