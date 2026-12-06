@@ -39,12 +39,14 @@ function render() {
 
 	// Per-day, per-hour, and per-tool totals from the blocks in range.
 	const perDay = new Map(), perHour = new Array(24).fill(0), tools = new Map()
-	let total = 0, prompts = 0, tin = 0, tout = 0
+	let total = 0, prompts = 0, tin = 0, tout = 0, tcached = 0
 	for (const b of blocks) {
 		total += b.engaged_seconds
 		prompts += b.prompts
 		tin += b.tokens_in
 		tout += b.tokens_out
+		// Reports and records from before cached tokens were kept have none.
+		tcached += b.tokens_cached || 0
 		const k = dayKey(b.s)
 		perDay.set(k, (perDay.get(k) || 0) + b.engaged_seconds)
 		// Spread engaged time over the hours the block spans.
@@ -64,11 +66,12 @@ function render() {
 	const projects = new Map()
 	for (const b of all) {
 		if (b.e < from) continue
-		const p = projects.get(b.project.key) || { key: b.project.key, name: b.project.name, engaged: 0, prompts: 0, tin: 0, tout: 0 }
+		const p = projects.get(b.project.key) || { key: b.project.key, name: b.project.name, engaged: 0, prompts: 0, tin: 0, tout: 0, tcached: 0 }
 		p.engaged += b.engaged_seconds
 		p.prompts += b.prompts
 		p.tin += b.tokens_in
 		p.tout += b.tokens_out
+		p.tcached += b.tokens_cached || 0
 		projects.set(b.project.key, p)
 	}
 	// Reports from helios 0.4 and later carry per-day totals that count time
@@ -117,7 +120,7 @@ function render() {
 	$('s-prompts').textContent = count(prompts)
 	$('s-prompts-hint').textContent = noise ? t('dash.skipped', { n: noise }) : t('dash.noneSkipped')
 	$('s-tokens').textContent = count(tin + tout)
-	$('s-tokens-hint').textContent = t('dash.tokenHint', { read: count(tin), written: count(tout) })
+	$('s-tokens-hint').textContent = t('dash.tokenHint', { read: count(tin), written: count(tout), cached: count(tcached) })
 
 	renderChips(projects, scoped)
 	renderHeatmap(now, scoped)
@@ -136,17 +139,17 @@ function render() {
 	}).join('') ||
 		`<p class="muted">${t('common.noActivityRange')}</p>`
 
-	$('projects').innerHTML = `<tr><th>${t('common.project')}</th><th>${t('common.engaged')}</th><th>${t('dash.col.prompts')}</th><th>${t('dash.col.tokens')}</th></tr>` +
-		(ranked.map((p) => `<tr class="pick${only === p.key ? ' sel' : ''}" data-project="${esc(p.key)}"><td><button type="button" class="link" aria-pressed="${only === p.key}" title="${t(only === p.key ? 'dash.showAllProjects' : 'dash.showOnlyProject')}">${esc(p.name)}</button></td><td>${dur(p.engaged)}</td><td>${p.prompts}</td><td>${count(p.tin)}/${count(p.tout)}</td></tr>`).join('') ||
-			`<tr><td colspan="4" class="muted">${t('common.noActivityRange')}</td></tr>`)
+	$('projects').innerHTML = `<tr><th>${t('common.project')}</th><th>${t('common.engaged')}</th><th>${t('dash.col.prompts')}</th><th>${t('dash.col.tokens')}</th><th>${t('dash.col.cached')}</th></tr>` +
+		(ranked.map((p) => `<tr class="pick${only === p.key ? ' sel' : ''}" data-project="${esc(p.key)}"><td><button type="button" class="link" aria-pressed="${only === p.key}" title="${t(only === p.key ? 'dash.showAllProjects' : 'dash.showOnlyProject')}">${esc(p.name)}</button></td><td>${dur(p.engaged)}</td><td>${p.prompts}</td><td>${count(p.tin)}/${count(p.tout)}</td><td>${count(p.tcached)}</td></tr>`).join('') ||
+			`<tr><td colspan="5" class="muted">${t('common.noActivityRange')}</td></tr>`)
 
 	// With a day picked, list that day's blocks, even if it is outside the range above.
 	const listed = (pick ? scoped.filter((b) => b.s >= pick.from && b.s < pick.to) : blocks).slice().sort((a, b) => b.s - a.s)
 	$('blocks-title').textContent = pick ? t('dash.panel.blocksFor', { label: pick.label }) : t('dash.panel.recentBlocks')
-	$('blocks').innerHTML = `<tr><th>${t('dash.col.when')}</th><th>${t('common.project')}</th><th>${t('common.engaged')}</th><th>${t('dash.col.span')}</th><th>${t('dash.col.prompts')}</th><th>${t('dash.col.tokens')}</th><th>${t('dash.col.tools')}</th></tr>` +
+	$('blocks').innerHTML = `<tr><th>${t('dash.col.when')}</th><th>${t('common.project')}</th><th>${t('common.engaged')}</th><th>${t('dash.col.span')}</th><th>${t('dash.col.prompts')}</th><th>${t('dash.col.tokens')}</th><th>${t('dash.col.cached')}</th><th>${t('dash.col.tools')}</th></tr>` +
 		(listed.slice(0, pick ? 100 : 25).map((b) =>
-			`<tr><td>${fmtDay.format(b.s)}, ${hm.format(b.s)}–${hm.format(b.e)}</td><td>${esc(b.project.name)}</td><td>${dur(b.engaged_seconds)}</td><td>${dur((b.e - b.s) / 1000)}</td><td>${b.prompts}</td><td>${count(b.tokens_in)}/${count(b.tokens_out)}</td><td>${b.tools.map((tool) => `<span class="tag">${esc(tool)}</span>`).join('')}</td></tr>`).join('') ||
-			`<tr><td colspan="7" class="muted">${pick ? t('dash.noBlocks') : t('common.noActivityRange')}</td></tr>`)
+			`<tr><td>${fmtDay.format(b.s)}, ${hm.format(b.s)}–${hm.format(b.e)}</td><td>${esc(b.project.name)}</td><td>${dur(b.engaged_seconds)}</td><td>${dur((b.e - b.s) / 1000)}</td><td>${b.prompts}</td><td>${count(b.tokens_in)}/${count(b.tokens_out)}</td><td>${count(b.tokens_cached || 0)}</td><td>${b.tools.map((tool) => `<span class="tag">${esc(tool)}</span>`).join('')}</td></tr>`).join('') ||
+			`<tr><td colspan="8" class="muted">${pick ? t('dash.noBlocks') : t('common.noActivityRange')}</td></tr>`)
 	labelCells()
 	// A year with nothing in it says so, and what to do, instead of leaving a page of zeros to explain itself.
 	$('no-data').hidden = all.length > 0
