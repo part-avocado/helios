@@ -333,7 +333,7 @@ function drawTally() {
 			<h3>Cuts <small>taken out of every project</small></h3>
 			${cutList('', t.cuts)}
 		</section>
-		<p class="fine muted">Kept on this tab only, never saved. Time comes from work blocks: a block cut partway counts the part kept, in proportion. Drag across a project's strip to cut that stretch; Shift-drag to keep only it.</p>
+		<p class="fine muted">Kept on this tab only, never saved. Time comes from work blocks: a block cut partway counts the part kept, in proportion. Drag across a project's strip, or its chart in cut mode (C), to cut that stretch; Shift-drag to keep only it.</p>
 	</div>`
 	refreshTally()
 }
@@ -378,6 +378,7 @@ function strip(row, t, k) {
 // refreshTally writes the tally's numbers and strips, leaving its fields be.
 function refreshTally() {
 	refreshPill()
+	shadeChart()
 	const box = $('tally')
 	if (!ctx || !box.querySelector('[data-out="total"]')) return
 	const t = tally(), r = compute(t)
@@ -681,6 +682,7 @@ document.addEventListener('keydown', (e) => {
 	const page = document.body.dataset.page
 	const onProject = page === 'person' && ctx?.at != null
 	const key = e.key
+	if (key === 'Escape' && cutting) return setCutting(false)
 	if (key === 'Escape' && root.dataset.tally === 'open') return showTally(false)
 	if (key === '?') $('keys-help').showModal()
 	else if (key === '/') {
@@ -688,6 +690,7 @@ document.addEventListener('keydown', (e) => {
 		else if ($('find')) $('find').focus()
 		else openPalette()
 	} else if (key === 't' || key === 'T') showTally()
+	else if ((key === 'c' || key === 'C') && onProject) setCutting(!cutting)
 	else if ((key === 'a' || key === 'A') && onProject) toggleTally(ctx.at, ctx.crop)
 	else if ((key === 'u' || key === 'U') && onProject) location.hash = ctx.base + (ctx.crop?.query ?? '')
 	else if ((key === '[' || key === ']') && onProject) view.querySelector(`[data-nav="${key === '[' ? -1 : 1}"]`)?.click()
@@ -696,3 +699,177 @@ document.addEventListener('keydown', (e) => {
 })
 
 $('tally-pill').addEventListener('click', () => showTally(true))
+
+// ---- Cutting on a project's chart
+//
+// In cut mode, dragging across the project's chart cuts that stretch out of
+// the project's place in the tally (adding it if need be), so the cut is made
+// while looking at the series it is about. Shift-drag keeps only the stretch.
+// The chart shades what the tally leaves out of the project: its cuts, hatched,
+// each with what it takes out and a button to undo it, and time outside its
+// window, dimmed. Out of cut mode the chart pans as before.
+
+let cutting = false
+const SCISSORS = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="4" cy="4.5" r="2"/><circle cx="4" cy="11.5" r="2"/><path d="M5.7 5.6 14 12M5.7 10.4 14 4"/></svg>'
+const cutButton = () => ctx?.at != null ? `<button class="btn small pcut-btn" type="button" data-chart-cut aria-pressed="${cutting}" title="${cutting ? 'Stop cutting (C or Esc)' : 'Drag across the chart to cut that stretch from the tally (C)'}">${SCISSORS}<span>${cutting ? 'Cutting: drag the chart' : 'Cut on chart'}</span><kbd>C</kbd></button>` : ''
+
+// The chart's clock is the reviewer's local time as UTC, its points one step
+// apart. A moment's place is its step, less half, since a bar sits on its step.
+// The chart maps only whole steps to and from the screen, so a moment between
+// two is placed on the line through steps 0 and 1.
+const msToLogical = (ms) => (localSec(ms) - drawn.s.times[0]) / drawn.s.step - 0.5
+function scale() {
+	const ts = drawn.chart.timeScale(), a = ts.logicalToCoordinate(0), b = ts.logicalToCoordinate(1)
+	return { at: (l) => a + l * (b - a), of: (x) => (x - a) / (b - a) }
+}
+const msToX = (ms) => scale().at(msToLogical(ms))
+function xToMs(x) {
+	const sec = drawn.s.times[0] + (scale().of(x) + 0.5) * drawn.s.step
+	return (sec + new Date(sec * 1000).getTimezoneOffset() * 60) * 1000
+}
+
+// chartCuts readies a newly drawn chart: the layer for the shading, and the mode.
+function chartCuts() {
+	const el = $('pchart')
+	if (!el || !drawn || ctx?.at == null) return
+	el.querySelector('.pcut-layer')?.remove()
+	el.insertAdjacentHTML('beforeend', '<div class="pcut-layer"></div>')
+	const later = () => requestAnimationFrame(() => requestAnimationFrame(shadeChart))
+	drawn.chart.timeScale().subscribeVisibleLogicalRangeChange(later)
+	drawn.chart.timeScale().subscribeSizeChange(later)
+	applyCutMode()
+	later()
+}
+
+function applyCutMode() {
+	$('pchart')?.classList.toggle('cutting', cutting)
+	drawn?.chart.applyOptions({ handleScroll: { pressedMouseMove: !cutting, horzTouchDrag: !cutting, vertTouchDrag: !cutting } })
+}
+
+function setCutting(on) {
+	cutting = on
+	const btn = view.querySelector('[data-chart-cut]')
+	if (btn) btn.outerHTML = cutButton()
+	applyCutMode()
+	shadeChart()
+	if (on) toast('Drag across the chart to cut a stretch. Shift-drag keeps only it. Esc stops.')
+}
+
+// shadeChart draws over the chart what the tally leaves out of this project.
+function shadeChart() {
+	const layer = $('pchart')?.querySelector('.pcut-layer')
+	if (!layer || !drawn?.s.times.length || ctx?.at == null) return
+	const ts = drawn.chart.timeScale(), W = ts.width()
+	layer.style.width = `${W}px`
+	layer.style.bottom = `${ts.height()}px`
+	const p = ctx.projects[ctx.at]
+	const t = tally(), k = t.items.findIndex((x) => x.id === p?.id)
+	if (k < 0) {
+		layer.innerHTML = cutting ? '<p class="pcut-hint">Drag across the chart to cut a stretch. The project joins the tally.</p>' : ''
+		return
+	}
+	const item = t.items[k]
+	const raw = msToX
+	const x = (ms) => Math.min(W, Math.max(0, raw(ms)))
+	// An end on screen gets a handle to drag it by; one off screen keeps where it is.
+	const shown = (ms) => ms != null && Number.isFinite(ms) && raw(ms) >= 0 && raw(ms) <= W
+	const edge = (side, data) => `<i class="pcut-edge ${side}" ${data} title="Drag to move this end"></i>`
+	const band = (a, b, cls, inner = '', ends = ['', '']) => {
+		const l = a == null || a === -Infinity ? 0 : x(a), r = b == null || b === Infinity ? W : x(b)
+		return r - l >= 1 ? `<div class="${cls}" style="left:${l}px;width:${r - l}px">${inner}${shown(a) && ends[0] ? edge('l', ends[0]) : ''}${shown(b) && ends[1] ? edge('r', ends[1]) : ''}</div>` : ''
+	}
+	// Which window an edge of the dimmed time moves: the narrower of the tally's and the project's.
+	const owner = (f) => ((f === 'from' ? (item.from ?? -Infinity) >= (t.from ?? -Infinity) : (item.to ?? Infinity) <= (t.to ?? Infinity)) && item[f] != null ? k : '')
+	const lo = Math.max(t.from ?? -Infinity, item.from ?? -Infinity), hi = Math.min(t.to ?? Infinity, item.to ?? Infinity)
+	const base = compute(t).rows[k].engaged
+	const ends = (kk, j) => [0, 1].map((end) => `data-k="${kk}" data-j="${j}" data-end="${end}"`)
+	const cut = (c, kk, j) => whole(c) ? band(c[0], c[1], 'pcut-band', `<span>−${dur(base === undefined ? 0 : Math.max(0, compute(t, c).rows[k].engaged - base))}${kk === '' ? ' · every project' : ''}</span><button type="button" data-tl="delcut" data-k="${kk}" data-j="${j}" title="Undo this cut: ${esc(rangeText(...c))}" aria-label="Undo this cut">${X}</button>`, ends(kk, j)) : ''
+	layer.innerHTML = (lo > -Infinity ? band(-Infinity, lo, 'pcut-out', '', ['', `data-k="${owner('from')}" data-f="from"`]) : '') +
+		(hi < Infinity ? band(hi, Infinity, 'pcut-out', '', [`data-k="${owner('to')}" data-f="to"`, '']) : '') +
+		t.cuts.map((c, j) => cut(c, '', j)).join('') + item.cuts.map((c, j) => cut(c, k, j)).join('') +
+		(cutting ? `<p class="pcut-hint">In the tally: ${dur(base)}. Drag to cut, Shift-drag to keep only.</p>` : '')
+}
+
+document.addEventListener('click', (e) => {
+	if (e.target.closest('[data-chart-cut]')) setCutting(!cutting)
+})
+
+document.addEventListener('pointerdown', (e) => {
+	const el = e.target.closest?.('#pchart')
+	if (!cutting || !el || !drawn?.s.times.length || e.button !== 0 || e.target.closest('button, select, label, .pcut-edge')) return
+	const r = el.getBoundingClientRect(), W = drawn.chart.timeScale().width(), H = r.height - drawn.chart.timeScale().height()
+	const x0 = e.clientX - r.left
+	if (x0 > W || e.clientY - r.top > H) return
+	e.preventDefault()
+	const layer = el.querySelector('.pcut-layer')
+	layer.insertAdjacentHTML('beforeend', '<div class="pcut-sel"><span></span></div>')
+	const sel = layer.lastElementChild
+	const at = (cx) => Math.min(W, Math.max(0, cx - r.left))
+	const span = (x) => [toMinute(xToMs(Math.min(x0, x))), toMinute(xToMs(Math.max(x0, x)))]
+	const move = (ev) => {
+		const x1 = at(ev.clientX), [a, b] = span(x1)
+		sel.style.left = `${Math.min(x0, x1)}px`
+		sel.style.width = `${Math.abs(x1 - x0)}px`
+		sel.classList.toggle('keeping', ev.shiftKey)
+		sel.firstChild.textContent = `${ev.shiftKey ? 'Keep only' : 'Cut'} ${rangeText(a, b)}`
+	}
+	const up = (ev) => {
+		removeEventListener('pointermove', move)
+		removeEventListener('pointerup', up)
+		sel.remove()
+		const x1 = at(ev.clientX)
+		if (!cutting || Math.abs(x1 - x0) < 4) return
+		const [a, b] = span(x1)
+		const p = ctx.projects[ctx.at], t = tally()
+		let item = t.items.find((x) => x.id === p.id)
+		if (!item) t.items.push((item = { id: p.id, from: null, to: null, cuts: [] }))
+		if (ev.shiftKey) [item.from, item.to] = [a, b]
+		else item.cuts.push([a, b])
+		item.open = true
+		saveTally()
+		drawTally()
+		toast(`${ev.shiftKey ? 'Kept only' : 'Cut'} ${rangeText(a, b)}. Tally: ${dur(compute(t).total)}`)
+	}
+	addEventListener('pointermove', move)
+	addEventListener('pointerup', up)
+})
+
+// Dragging a cut's edge, or the edge of the dimmed time outside the window,
+// moves that end. A cut dragged past its other end turns around.
+document.addEventListener('pointerdown', (e) => {
+	const handle = e.target.closest?.('.pcut-edge')
+	if (!handle || e.button !== 0 || !drawn || !ctx) return
+	e.preventDefault()
+	const el = $('pchart'), layer = el.querySelector('.pcut-layer'), band = handle.parentElement
+	const r = el.getBoundingClientRect(), W = drawn.chart.timeScale().width()
+	const d = handle.dataset, obj = target(d.k)
+	const left = handle.classList.contains('l')
+	const L = band.offsetLeft, R = L + band.offsetWidth
+	const at = (cx) => Math.min(W, Math.max(0, cx - r.left))
+	band.classList.add('moving')
+	layer.insertAdjacentHTML('beforeend', '<div class="pcut-tip"></div>')
+	const tip = layer.lastElementChild
+	const move = (ev) => {
+		const x = at(ev.clientX), [a, b] = left ? [Math.min(x, R), Math.max(x, R)] : [Math.min(L, x), Math.max(L, x)]
+		band.style.left = `${a}px`
+		band.style.width = `${b - a}px`
+		tip.style.left = `${x}px`
+		tip.textContent = when(toMinute(xToMs(x)))
+	}
+	const up = (ev) => {
+		removeEventListener('pointermove', move)
+		removeEventListener('pointerup', up)
+		const ms = toMinute(xToMs(at(ev.clientX)))
+		if (d.j != null) {
+			const c = obj.cuts[Number(d.j)]
+			c[Number(d.end)] = ms
+			if (c[0] > c[1]) c.reverse()
+		} else obj[d.f] = ms
+		saveTally()
+		drawTally()
+		toast(d.j != null ? `Cut now ${rangeText(...obj.cuts[Number(d.j)])}. Tally: ${dur(compute(tally()).total)}` : `Window ${d.f === 'from' ? 'starts' : 'ends'} ${when(ms)}. Tally: ${dur(compute(tally()).total)}`)
+	}
+	move(e)
+	addEventListener('pointermove', move)
+	addEventListener('pointerup', up)
+})

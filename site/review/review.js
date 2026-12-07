@@ -506,7 +506,7 @@ function projectPage(name, back, whole, here, query) {
 			['Active', bl.length ? `${esc(longDate(bl[0][B.start]))}<small>to ${esc(longDate(bl.at(-1)[B.end]))}</small>` : '-'],
 		].map(([k, x]) => `<div><span>${k}</span><b>${x}</b></div>`).join('')}</div>
 		<div class="panel pchart-panel">
-			<div class="pchips" role="group" aria-label="Series to draw">${SERIES.map((s) => `<button type="button" data-series="${s.id}" aria-pressed="${shown.has(s.id)}" style="--c: var(--s-${s.id})"${total[s.id] ? '' : ` class="empty" title="${cropped ? 'None on these days' : 'None in this project'}"`}><i></i>${s.name}${total[s.id] ? '' : ': none'}</button>`).join('')}</div>
+			<div class="pchart-top"><div class="pchips" role="group" aria-label="Series to draw">${SERIES.map((s) => `<button type="button" data-series="${s.id}" aria-pressed="${shown.has(s.id)}" style="--c: var(--s-${s.id})"${total[s.id] ? '' : ` class="empty" title="${cropped ? 'None on these days' : 'None in this project'}"`}><i></i>${s.name}${total[s.id] ? '' : ': none'}</button>`).join('')}</div>${cutButton()}</div>
 			<div class="plegend" id="plegend"></div>
 			<div class="pchart" id="pchart"></div>
 			<p class="muted fine">Top: each series' running total, as a percent of its final total. Bottom: each series per day (per hour for projects under 10 days). Times are in your time zone. Scroll to zoom, drag to pan, hover for numbers. Chart by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts™</a>, copyright (c) 2025 TradingView, Inc.</p>
@@ -621,6 +621,8 @@ function drawProject(p, range = null) {
 	else chart.timeScale().fitContent()
 	chart.subscribeCrosshairMove((param) => legend(param.time))
 	legend()
+	// The tally's cuts, over the chart, and dragging across it to make them (tools.js).
+	chartCuts()
 }
 
 // legend writes what the chart shows at a moment: each series' running total
