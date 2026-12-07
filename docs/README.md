@@ -22,6 +22,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 ## Editors & agents
 
 - [Claude Code](claude-code.md)
+- [Claude Code on the web](claude-code.md#claude-code-web)
 - [Codex](codex.md)
 - [Amp](amp.md)
 - [Amp cloud threads](amp.md#amp-cloud)

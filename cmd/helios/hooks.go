@@ -284,6 +284,7 @@ func runHook(args []string) {
 		return
 	}
 	ended := kind == "turn_end" || kind == "session_end"
+	markHook(tool)
 	if relay {
 		ev.Time = happenedAt(ev.Time, in.Time)
 		// The thread that counts this event may run on another machine, which

@@ -308,6 +308,11 @@ td > .tag:first-child { margin-left: 0; }
 .setup-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .setup-choice { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--text); text-align: left; font: 14px/1.5 var(--sans); cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
 .setup-choice b { font-size: 15px; font-weight: 600; }
+/* The last step of a setup path, until the site hears from it, and after. */
+.setup-wait { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--radius); font-size: 14px; color: var(--muted); }
+.setup-wait .dot.live { animation: pulse 2s infinite; }
+.setup-wait.done { border-style: solid; border-color: var(--good); color: var(--text); }
+.setup-wait .check { flex: none; color: var(--good); font-weight: 700; }
 .setup-choice span { color: var(--muted); }
 .setup-choice:hover { border-color: var(--accent-line); background: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) { .setup-choice { transition: none; } }

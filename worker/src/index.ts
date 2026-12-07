@@ -3,7 +3,7 @@
 // person's synced reports in D1, and the API the pages and the CLI use. The
 // review app, at /review/, is the files in ../site/review and the API under
 // /api/review/.
-import { clearSession, createSyncKey, finishSignIn, keyUser, reviewKeyUser, revokeSyncKey, sameOrigin, sessionUser, signOut, startSignIn, syncKeys, type User, userByID } from './auth.ts'
+import { clearSession, createSyncKey, finishSignIn, keyUser, reviewKeyUser, revokeSyncKey, sameOrigin, sessionUser, signOut, startSignIn, syncKeys, touchKey, type User, userByID } from './auth.ts'
 import { avatarPath, serveAvatar } from './avatar.ts'
 import { cloudComputer, holdEvents, MAX_EVENTS_BYTES, readEvents } from './events.ts'
 import { json, jsonText, readText, redirect, Refusal } from './http.ts'
@@ -184,6 +184,11 @@ async function route(request: Request, env: Env): Promise<Response> {
 	if (call === 'GET /api/v1/whoami') {
 		const user = await needKey(request, env, url)
 		return json({ name: user.name, handle: user.handle, time: new Date().toISOString() })
+	}
+	// `helios ping`: whoami, and the key is marked used now, which the setup steps on the Settings page wait for.
+	if (call === 'POST /api/v1/ping') {
+		const user = await needKey(request, env, url)
+		return json({ name: user.name, handle: user.handle, time: new Date().toISOString(), key: await touchKey(request, env) })
 	}
 	if (call === 'GET /api/v1/cloud') return json(await readEvents(env, await needKey(request, env, url), url.searchParams))
 	// helios v0.5.2 on a person's computer asks for cloud events to count

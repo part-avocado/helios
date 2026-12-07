@@ -102,6 +102,7 @@ Set up and check:
                             opencode, antigravity, copilot, cursor
   helios status             show setup and sync status
   helios doctor             find problems and how to fix them
+  helios ping               check that this machine's time reaches your site
 
 Your account:
   helios login -server URL  connect this computer to your account
@@ -493,6 +494,25 @@ const (
 	txtHookOther         = "point to another helios, at %s"
 	txtHookOtherFix      = "Run `helios setup %s` with the helios you use."
 	txtHookInstalled     = "installed"
+)
+
+// helios ping (ping.go).
+const (
+	txtPingUsage = "Usage: helios ping\n" +
+		"       Checks that time recorded here reaches your site: the sync key, the clock,\n" +
+		"       and whether your agent's hooks have run. Your site's Settings page shows the ping.\n" +
+		"\n"
+	txtPingSeen           = "Your site saw this ping, from the sync key %q.\n"
+	txtCheckSendsAs       = "Sends as"
+	txtCheckHooksRan      = "Hooks ran"
+	txtSendsAsCloud       = "the computer \"cloud\" (%s set): hooks send time straight to the site"
+	txtSendsAsComputer    = "this computer, %s"
+	txtJustNow            = "just now"
+	txtHooksRan           = "%s, %s"
+	txtHooksAgain         = "Send your agent a prompt, then run `helios ping` again."
+	txtHooksNever         = "not yet on this machine"
+	txtHooksNeverCloud    = "never on this machine, so nothing here is counted"
+	txtHooksNeverCloudFix = "Run `helios ping` from your agent, not a terminal. If it still fails, add the install line to this environment's setup script, or run `helios setup -project` in the repository and commit it. Then start a new session."
 )
 
 // helios update (update.go).

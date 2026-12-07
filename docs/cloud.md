@@ -5,7 +5,8 @@ Agents that run somewhere other than your own computer need a little more setup.
 | Where the agent runs | What to do |
 | --- | --- |
 | A machine you keep, such as an SSH box | [Connect it like any computer](#a-machine-you-keep). |
-| A machine that goes away: Claude Code on the web, Codex cloud, a Codespace, a dev container, or OpenCode or Antigravity on a temporary VM | [Set up cloud mode](#claude-code-in-the-cloud-codespaces-and-remote-machines). |
+| Claude Code on the web | [Claude Code on the web](claude-code.md#claude-code-web) has its own steps. |
+| A machine that goes away: Codex cloud, a Codespace, a dev container, or OpenCode or Antigravity on a temporary VM | [Set up cloud mode](#claude-code-in-the-cloud-codespaces-and-remote-machines). |
 | The Amp app or ampcode.com | [Amp cloud threads](amp.md#amp-cloud) has its own plugin. |
 | claude.ai, ChatGPT, or another chat app | [Connectors](connectors.md). |
 
@@ -39,7 +40,7 @@ Cloud mode is on when both:
 curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh | HELIOS_CLOUD=1 sh
 ```
 
-Then run `helios doctor` in the environment. It says whether cloud mode is on and which variable is missing.
+Then ask the agent in the environment to run `~/.local/bin/helios ping`. It checks the variables, the key, and that the agent's hooks ran, and says how to fix each problem. Settings, Setup on your site walks through these steps and notices the ping.
 
 > [!WARNING]
 > Anyone who can use the environment can read its variables. A sync key can only upload stats. Revoke it any time under Settings, Setup.
@@ -75,7 +76,7 @@ To remove them: `helios setup -project -remove-hooks`.
 
 | Tool | Note |
 | --- | --- |
-| Claude Code on the web | Runs a repository's hooks when the session has one repository. |
+| Claude Code on the web | Set up once per environment with the setup script: see [Claude Code on the web](claude-code.md#claude-code-web). |
 | Codex cloud | Runs a repository's hooks once trusted, and a setup script can't trust them: run `/hooks` once in each new container. Untrusted hooks earn no time. |
 | Copilot and Cursor | The setup script sets them up if `~/.copilot` or `~/.cursor` exists. If Copilot hasn't made its folder yet, run `helios setup -yes copilot`. |
 | OpenCode on a server | The plugin runs in the `opencode serve` process. Set the variables where it starts. |

@@ -1,8 +1,7 @@
 // Settings for the signed-in visitor. One pane shows at a time, chosen by the
-// address: settings.html#data. settings.html#amp-cloud is Setup, with the
-// steps for Amp's cloud threads open.
+// address: settings.html#data. A setup path's name, such as
+// settings.html#claude-code-web, is Setup, open at that path's steps.
 const panes = [...document.querySelectorAll('.pane')]
-renderCloudSetup($('cloud-setup'))
 
 function showPane() {
 	const id = panes.some((p) => p.id === location.hash.slice(1)) ? location.hash.slice(1) : 'setup'
@@ -11,12 +10,9 @@ function showPane() {
 		if (a.hash === '#' + id) a.setAttribute('aria-current', 'page')
 		else a.removeAttribute('aria-current')
 	}
-	if (location.hash === '#amp-cloud') {
-		$('amp-cloud').open = true
-		$('amp-cloud').scrollIntoView()
-	}
 }
 addEventListener('hashchange', showPane)
+addEventListener('hashchange', () => setupPath() && showSetup())
 showPane()
 
 function say(el, text, ok) {
@@ -71,16 +67,15 @@ function listComputers(computers) {
 
 // With a computer connected already, Setup is for adding another.
 let another = false
+const setupPath = () => SETUP_PATHS.find((p) => location.hash === '#' + p)
 function showSetup() {
-	renderSetup($('setup-steps'), another)
+	renderSetup($('setup-steps'), another, setupPath())
 }
 
 async function load() {
 	const me = await api('/api/me')
 	another = me.computers.length > 0
 	showSetup()
-	// The steps above it have their size now, so it is found where it will stay.
-	if (location.hash === '#amp-cloud') $('amp-cloud').scrollIntoView()
 	listComputers(me.computers)
 	$('me-name').textContent = me.name || t('common.notSet')
 	$('me-slack').textContent = me.slack_id || t('settings.account.noSlack')

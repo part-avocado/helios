@@ -28,6 +28,10 @@ If the server asks for your sync key, it was revoked. Run `helios login` again.
 
 See [Check](amp.md#amp-cloud-check). The “Cloud sessions” key under Settings, Setup shows whether Amp reached your site.
 
+## My Claude Code on the web sessions aren't counted
+
+See [Check](claude-code.md#claude-code-web-check). Ask Claude to run `~/.local/bin/helios ping` in the session: it says what is missing.
+
 ## “Your clock is N minutes ahead of (or behind) the site's”
 
 Your computer's clock is off. `helios sync` warns at 2 minutes. Turn on automatic time in your system's date and time settings, then sync again.

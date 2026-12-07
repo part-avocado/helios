@@ -190,28 +190,7 @@ func diagnose(claudeDir, codexDir string, client *http.Client, releases string) 
 		add(finding{txtCheckSite, levelFix, fmt.Sprintf(txtSiteNoKey, server), fmt.Sprintf(txtSiteFixLogin, server)})
 	default:
 		who, status, err := whoami(client, server, key)
-		switch {
-		case err == nil:
-			add(finding{txtCheckSite, levelOK, fmt.Sprintf(txtSiteSignedIn, who.Name, who.Handle, server), ""})
-			if w := clockWarning(who.Skew); w != "" {
-				add(finding{txtCheckClock, levelFix, w, ""})
-			} else {
-				add(finding{txtCheckClock, levelOK, txtClockMatches, ""})
-			}
-		case status == http.StatusUnauthorized && os.Getenv("HELIOS_KEY") != "":
-			// A login would save a key that the one in the environment still overrides.
-			add(finding{txtCheckSite, levelFix, fmt.Sprintf(txtSiteBadEnvKey, server), fmt.Sprintf(txtSiteBadEnvKeyFix, server)})
-		case status == http.StatusUnauthorized:
-			add(finding{txtCheckSite, levelFix, fmt.Sprintf(txtSiteBadKey, server), fmt.Sprintf(txtSiteBadKeyFix, server)})
-		case status == http.StatusUpgradeRequired:
-			add(finding{txtCheckSite, levelFix, strings.TrimPrefix(err.Error(), txtServerSaidPrefix+"426 Upgrade Required: "), txtUpdateFix})
-		case status == http.StatusForbidden:
-			add(finding{txtCheckSite, levelFix, strings.TrimPrefix(err.Error(), txtServerSaidPrefix+"403 Forbidden: "), ""})
-		case status == http.StatusNotFound:
-			add(finding{txtCheckSite, levelNote, fmt.Sprintf(txtSiteOld, server), ""})
-		default:
-			add(finding{txtCheckSite, levelFix, fmt.Sprintf(txtSiteUnreachable, server, err.Error()), txtSiteUnreachFix})
-		}
+		out = append(out, siteFindings(server, who, status, err)...)
 	}
 
 	out = append(out, hookFindings(claudeDir, codexDir, exe)...)
@@ -289,6 +268,33 @@ func waitingRecords() int {
 		}
 	}
 	return n
+}
+
+// siteFindings says what the site answered when asked whose key this is:
+// who it belongs to and whether this clock matches the site's, or what is
+// wrong and how to fix it.
+func siteFindings(server string, who account, status int, err error) []finding {
+	switch {
+	case err == nil:
+		out := []finding{{txtCheckSite, levelOK, fmt.Sprintf(txtSiteSignedIn, who.Name, who.Handle, server), ""}}
+		if w := clockWarning(who.Skew); w != "" {
+			return append(out, finding{txtCheckClock, levelFix, w, ""})
+		}
+		return append(out, finding{txtCheckClock, levelOK, txtClockMatches, ""})
+	case status == http.StatusUnauthorized && os.Getenv("HELIOS_KEY") != "":
+		// A login would save a key that the one in the environment still overrides.
+		return []finding{{txtCheckSite, levelFix, fmt.Sprintf(txtSiteBadEnvKey, server), fmt.Sprintf(txtSiteBadEnvKeyFix, server)}}
+	case status == http.StatusUnauthorized:
+		return []finding{{txtCheckSite, levelFix, fmt.Sprintf(txtSiteBadKey, server), fmt.Sprintf(txtSiteBadKeyFix, server)}}
+	case status == http.StatusUpgradeRequired:
+		return []finding{{txtCheckSite, levelFix, strings.TrimPrefix(err.Error(), txtServerSaidPrefix+"426 Upgrade Required: "), txtUpdateFix}}
+	case status == http.StatusForbidden:
+		return []finding{{txtCheckSite, levelFix, strings.TrimPrefix(err.Error(), txtServerSaidPrefix+"403 Forbidden: "), ""}}
+	case status == http.StatusNotFound:
+		return []finding{{txtCheckSite, levelNote, fmt.Sprintf(txtSiteOld, server), ""}}
+	default:
+		return []finding{{txtCheckSite, levelFix, fmt.Sprintf(txtSiteUnreachable, server, err.Error()), txtSiteUnreachFix}}
+	}
 }
 
 // hookFindings checks the hooks of each tool installed here.

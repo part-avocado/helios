@@ -1637,6 +1637,14 @@ test('a person has several sync keys at once, and revoking one leaves the rest',
 	assert.deepEqual(listed.map((k) => k.name), ['build server', 'laptop'])
 	assert.ok(listed[0]!.last_used_at, 'when each was last used is shown')
 	assert.ok(!JSON.stringify(listed).includes(laptop.key), 'a key is shown only once')
+	// A ping marks its key used at once, though it was used moments ago, and names it.
+	const usedAt = listed[0]!.last_used_at!
+	await new Promise((done) => setTimeout(done, 5))
+	const pinged = await call('/api/v1/ping', { method: 'POST', key: build.key })
+	assert.equal(pinged.status, 200)
+	assert.equal(((await pinged.json()) as { key: string }).key, 'build server')
+	assert.ok((await keys())[0]!.last_used_at! > usedAt, 'a ping is the key\'s latest use')
+	assert.equal((await call('/api/v1/ping', { method: 'POST', key: 'tdk_nope' })).status, 401)
 
 	// Revoking one stops it alone.
 	assert.equal((await call(`/api/sync-keys/${laptop.id}`, { method: 'DELETE', cookie, origin: SITE })).status, 200)

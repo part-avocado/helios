@@ -153,6 +153,7 @@ type account struct {
 	Name   string    `json:"name"`
 	Handle string    `json:"handle"`
 	Time   time.Time `json:"time"` // the site's clock
+	Key    string    `json:"key"`  // the sync key's name, from ping
 	// Skew is how far this computer's clock is ahead of the site's; behind is negative.
 	Skew time.Duration `json:"-"`
 }
@@ -161,9 +162,25 @@ type account struct {
 // status too: 401 for a key the site doesn't know, 403 for a ban, and 404
 // from a site older than whoami.
 func whoami(client *http.Client, server, key string) (account, int, error) {
+	return askAccount(client, "GET", server+"/api/v1/whoami", key)
+}
+
+// ping is whoami that the site also notes as the key's latest use, so the
+// Settings page sees that this machine reached it. A site from before ping
+// answers 404, and then whoami answers instead.
+func ping(client *http.Client, server, key string) (account, int, error) {
+	who, status, err := askAccount(client, "POST", server+"/api/v1/ping", key)
+	if status == http.StatusNotFound {
+		return whoami(client, server, key)
+	}
+	return who, status, err
+}
+
+// askAccount asks the site at address whose key this is, and its time.
+func askAccount(client *http.Client, method, address, key string) (account, int, error) {
 	var who account
 	start := time.Now()
-	status, err := relayRequest(client, "GET", server+"/api/v1/whoami", key, nil, &who)
+	status, err := relayRequest(client, method, address, key, nil, &who)
 	if err != nil {
 		return who, status, err
 	}

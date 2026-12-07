@@ -71,6 +71,7 @@
 	<a href="#tokens">Tokens</a>
 	<div class="group">Editors &amp; agents</div>
 	<a href="#claude-code">Claude Code</a>
+	<a href="#claude-code-web">Claude Code on the web</a>
 	<a href="#codex">Codex</a>
 	<a href="#amp">Amp</a>
 	<a href="#amp-cloud">Amp cloud threads</a>
@@ -383,8 +384,59 @@ helios setup -auto-sync off</code></pre>
 	<h3>Hooks</h3>
 	<p>Claude Code runs <code>helios hook claude-code</code> at session start and end, at each prompt, and when Claude finishes.</p>
 	<p>Each run adds a line to the local journal: time, session, folder, and the prompt's word counts and fingerprint. Never its text. If Claude Code deletes a transcript, the journal still has the session.</p>
-	<h3>Cloud, Codespaces, and remote machines</h3>
-	<p>Claude Code on the web, Codespaces, dev containers, and SSH boxes are set up the same way as other tools there. See <a href="#cloud">Remote sessions</a>.</p>
+	<h3 id="claude-code-web">Claude Code on the web</h3>
+	<p>Sessions started at <a href="https://claude.ai/code">claude.ai/code</a>, in the Claude apps, or with <code>claude --cloud</code> run on a cloud machine that Anthropic deletes afterwards. helios on your computer can't see them, and a journal on that machine would be lost with it. So in the cloud, helios's hooks send each event straight to your site. No computer needs to be on.</p>
+	<p>You set it up once per Claude environment. After that, every new session in it counts, in any repository, with nothing to commit and nothing to do per session.</p>
+	<h4>How it works</h4>
+	<ol>
+		<li>The environment's setup script installs helios and adds its hooks. Claude runs the script once and keeps the result, so every new session starts with them.</li>
+		<li>At each prompt and when Claude finishes, the hook runs helios. Claude Code sets <code>CLAUDE_CODE_REMOTE=true</code> in cloud sessions, so helios knows it's in the cloud and sends the event to <code>HELIOS_SERVER</code> with <code>HELIOS_KEY</code>, instead of writing a journal.</li>
+		<li>Your site counts the events as one computer named “cloud”.</li>
+	</ol>
+	<h4>Install</h4>
+	<p>The site walks you through this: open <a href="settings.html#claude-code-web">Settings</a>, Setup, and choose <strong>Claude Code on the web</strong>. It fills in your site and key, and its last step waits until your site hears from the environment. By hand:</p>
+	<ol>
+		<li><strong>Make a key.</strong> On your site, open <a href="settings.html">Settings</a>, Setup, Sync keys. Name it “Claude Code on the web” and choose <strong>New sync key</strong>. Copy the key: it's shown once.</li>
+		<li><strong>Open the environment.</strong> At <a href="https://claude.ai/code">claude.ai/code</a>, open the environment selector under the message box. Hover over your environment and choose its settings icon.</li>
+		<li><strong>Add the variables.</strong> Under <strong>Environment variables</strong>, add the two lines below, with your site and your key.</li>
+		<li><strong>Allow your site.</strong> Under <strong>Network access</strong>, choose <strong>Limited</strong>, keep <strong>Allow package managers</strong> checked, and add your site's host, such as <code>helios.example</code>, to <strong>Allowed domains</strong>. The default list already has GitHub, which the installer needs.</li>
+		<li><strong>Add the setup script.</strong> Under <strong>Setup script</strong>, add the install line below, at the end if there's a script already. Then choose <strong>Save changes</strong>.</li>
+	</ol>
+	<pre><code>HELIOS_SERVER=https://helios.example
+HELIOS_KEY=tdk_...</code></pre>
+	<pre><code>curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh | HELIOS_CLOUD=1 sh</code></pre>
+	<h4 id="claude-code-web-commit">Or commit the hooks to a repository</h4>
+	<p>If <code>helios ping</code> says the hooks never ran, or you'd rather a repository carry them for everyone, commit them instead: on your own computer, in the repository, run <code>helios setup claude -project</code>, then commit and push <code>.claude/settings.json</code>. Keep the variables and network steps above. These hooks install helios when a session starts, do nothing where <code>HELIOS_KEY</code> isn't set, and skip themselves on computers where helios's own hooks run, so nothing counts twice.</p>
+	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Claude Code's <strong>Network secrets</strong> don't work for <code>HELIOS_KEY</code>: the hooks need to read the key, and a network secret is never shown to the session. Use an environment variable.</p></div>
+	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Anyone who can use the environment can read its variables. The key can only upload stats, and you can revoke it any time under Settings, Setup.</p></div>
+	<h4 id="claude-code-web-check">Check</h4>
+	<ol>
+		<li>Start a <strong>new</strong> session on the repository, in that environment. A session that was already open keeps its old variables.</li>
+		<li>Ask Claude: “Run <code>~/.local/bin/helios ping</code> and show me its output.” It checks the variables, the key, the clock, and that the hook of that very prompt ran, and says how to fix each problem. The Settings page's setup steps notice the ping.</li>
+		<li>Under Sync keys, the “Claude Code on the web” key has a last-used time. After Claude finishes a reply, Computers lists one named <code>cloud</code>, and the time shows on the dashboard.</li>
+	</ol>
+	<p>If not:</p>
+	<table>
+		<tr><th>Problem</th><th>Fix</th></tr>
+		<tr><td><code>helios: command not found</code></td><td>The setup script didn't run or failed. Check it under <strong>Setup script</strong>, save, and start a new session.</td></tr>
+		<tr><td><code>helios ping</code> says hooks never ran.</td><td>This session doesn't run the hooks the setup script added. <a href="#claude-code-web-commit">Commit them to the repository</a> instead, and start a new session.</td></tr>
+		<tr><td><code>helios ping</code> says cloud mode is off.</td><td><code>HELIOS_SERVER</code> or <code>HELIOS_KEY</code> is missing, misspelled, or was added after the session started. Fix it in the environment and start a new session.</td></tr>
+		<tr><td>The key says “never used”.</td><td>The cloud machine can't reach your site. Add your site's host under <strong>Allowed domains</strong>, exactly as in <code>HELIOS_SERVER</code>, without <code>https://</code>.</td></tr>
+		<tr><td>It worked, then stopped.</td><td>The key was revoked. Make a new one and put it in the environment.</td></tr>
+		<tr><td>With hooks committed to a repository, a session in a Claude project or with several repositories isn't counted.</td><td>Claude Code runs a repository's hooks only in a session with one repository, outside a Claude project. Use the setup script instead.</td></tr>
+	</table>
+	<h4>What it sends</h4>
+	<p>Each event goes to your site as it happens: time, session, and the prompt's word counts and fingerprint. Never its text. It also sends the repository, from its <code>origin</code> remote with any credentials removed, since the site can't look it up later.</p>
+	<p>When Claude finishes, it also sends that turn's tokens and the lines its edits added and removed, read from the session's transcript, and your new commits in the repository. Never the code.</p>
+	<h4>How it counts</h4>
+	<ul>
+		<li>All cloud sessions count as one computer, “cloud”, shared with Codex cloud and Codespaces.</li>
+		<li>Days split at the UTC offset your own computers set for your account.</li>
+		<li>Subagent activity isn't counted.</li>
+		<li>To stop, revoke the key, or take the line out of the setup script. Hooks committed to a repository come out with <code>helios setup claude -project -remove-hooks</code>.</li>
+	</ul>
+	<h3>Codespaces and other remote machines</h3>
+	<p>Codespaces, dev containers, and SSH boxes are set up the same way as other tools there. See <a href="#cloud">Remote sessions</a>.</p>
 
 	<h2 id="codex">Codex</h2>
 	<h3>Logs</h3>
@@ -419,8 +471,8 @@ helios setup -auto-sync off</code></pre>
 	<p>Threads started in the Amp app or on <a href="https://ampcode.com">ampcode.com</a> run in Amp's cloud, where the local plugin can't see them. A second plugin, <a href="https://github.com/part-avocado/helios/blob/main/amp/helios-cloud.ts"><code>helios-cloud.ts</code></a>, runs inside your cloud threads and counts them. No computer needs to be on, and you don't need helios installed anywhere.</p>
 	<h4>Install</h4>
 	<ol>
-		<li>On your site, open <a href="settings.html#amp-cloud">Settings</a>, Setup, and expand <strong>Amp cloud threads</strong>.</li>
-		<li>Choose <strong>New Amp cloud key</strong>. Copy the key: it's shown once.</li>
+		<li>On your site, open <a href="settings.html#amp-cloud">Settings</a>, Setup. Choose <strong>Amp app or ampcode.com</strong>.</li>
+		<li>Choose <strong>Make the key</strong>. Copy the key: it's shown once.</li>
 		<li>Copy the prompt under the key and paste it into any Amp thread.</li>
 		<li>When Amp asks for <code>HELIOS_KEY</code>, paste the key. Amp asks in a private box, so the key stays out of the thread.</li>
 	</ol>
@@ -454,7 +506,7 @@ helios setup -auto-sync off</code></pre>
 		<tr><th>Problem</th><th>Fix</th></tr>
 		<tr><td>The key says “never used”.</td><td>Amp isn't running the plugin, or the plugin has no key. Check the three items above, with those exact names, then start a new thread. If a value is missing, the plugin only logs <code>helios: not counting this cloud thread</code>.</td></tr>
 		<tr><td>The key was used, but there's no “Cloud sessions” under Computers.</td><td>Time counts when a turn ends or you stop it, so wait for the turn. A new thread also downloads helios first, which can delay its first record.</td></tr>
-		<tr><td>It worked, then stopped.</td><td>The key was replaced or revoked. Make a new one under <strong>Amp cloud threads</strong> and set it as <code>HELIOS_KEY</code> in Amp.</td></tr>
+		<tr><td>It worked, then stopped.</td><td>The key was replaced or revoked. Make a new one in Settings, Setup, <strong>Amp app or ampcode.com</strong>, and set it as <code>HELIOS_KEY</code> in Amp.</td></tr>
 		<tr><td>A thread on your own computer isn't counted.</td><td>This plugin only runs in Amp's cloud. Local threads need the local plugin: <code>helios setup amp</code>.</td></tr>
 	</table>
 	<h4>What it sends</h4>
@@ -532,7 +584,8 @@ helios setup -auto-sync off</code></pre>
 	<table>
 		<tr><th>Where the agent runs</th><th>What to do</th></tr>
 		<tr><td>A machine you keep, such as an SSH box</td><td><a href="#a-machine-you-keep">Connect it like any computer</a>.</td></tr>
-		<tr><td>A machine that goes away: Claude Code on the web, Codex cloud, a Codespace, a dev container, or OpenCode or Antigravity on a temporary VM</td><td><a href="#claude-code-in-the-cloud-codespaces-and-remote-machines">Set up cloud mode</a>.</td></tr>
+		<tr><td>Claude Code on the web</td><td><a href="#claude-code-web">Claude Code on the web</a> has its own steps.</td></tr>
+		<tr><td>A machine that goes away: Codex cloud, a Codespace, a dev container, or OpenCode or Antigravity on a temporary VM</td><td><a href="#claude-code-in-the-cloud-codespaces-and-remote-machines">Set up cloud mode</a>.</td></tr>
 		<tr><td>The Amp app or ampcode.com</td><td><a href="#amp-cloud">Amp cloud threads</a> has its own plugin.</td></tr>
 		<tr><td>claude.ai, ChatGPT, or another chat app</td><td><a href="#connectors">Connectors</a>.</td></tr>
 	</table>
@@ -558,7 +611,7 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>Install helios in the environment.</strong> Either <a href="#or-commit-the-hooks-to-the-repository">commit hooks to the repository</a> with <code>helios setup -project</code>, or add the line below to the environment's setup script. For a Codespace or dev container, that's <code>postCreateCommand</code> in <code>devcontainer.json</code>. The line installs helios, creates <code>~/.claude</code> if there's no Claude Code folder, and adds hooks for every tool found, without asking.</li>
 	</ol>
 	<pre><code>curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh | HELIOS_CLOUD=1 sh</code></pre>
-	<p>Then run <code>helios doctor</code> in the environment. It says whether cloud mode is on and which variable is missing.</p>
+	<p>Then ask the agent in the environment to run <code>~/.local/bin/helios ping</code>. It checks the variables, the key, and that the agent's hooks ran, and says how to fix each problem. Settings, Setup on your site walks through these steps and notices the ping.</p>
 	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Anyone who can use the environment can read its variables. A sync key can only upload stats. Revoke it any time under Settings, Setup.</p></div>
 	<h4 id="or-commit-the-hooks-to-the-repository">Commit the hooks</h4>
 	<p>Run this once in the repository, on your own computer, then commit and push what it writes:</p>
@@ -582,7 +635,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<h4>Tool notes</h4>
 	<table>
 		<tr><th>Tool</th><th>Note</th></tr>
-		<tr><td>Claude Code on the web</td><td>Runs a repository's hooks when the session has one repository.</td></tr>
+		<tr><td>Claude Code on the web</td><td>Set up once per environment with the setup script: see <a href="#claude-code-web">Claude Code on the web</a>.</td></tr>
 		<tr><td>Codex cloud</td><td>Runs a repository's hooks once trusted, and a setup script can't trust them: run <code>/hooks</code> once in each new container. Untrusted hooks earn no time.</td></tr>
 		<tr><td>Copilot and Cursor</td><td>The setup script sets them up if <code>~/.copilot</code> or <code>~/.cursor</code> exists. If Copilot hasn't made its folder yet, run <code>helios setup -yes copilot</code>.</td></tr>
 		<tr><td>OpenCode on a server</td><td>The plugin runs in the <code>opencode serve</code> process. Set the variables where it starts.</td></tr>
@@ -686,6 +739,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
 		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
+		<tr><td><code>helios ping</code></td><td>Check, end to end, that time recorded here reaches your site: which computer it counts as, that the site knows the sync key, that the clocks agree, and that your agent's hooks have run on this machine. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the hook of that prompt has just run.</td></tr>
 		<tr><td><code>helios hook -check &lt;tool&gt;</code></td><td>Print the record a hook payload on stdin would make. Writes nothing.</td></tr>
 	</table>
 	<p><code>helios setup</code> takes <code>-yes</code> and <code>-remove-hooks</code>, before or after a tool name. It also takes <code>-auto-update on|off</code> and <code>-auto-sync on|off</code>, which turn automatic <a href="#automatic-updates">updates</a> and <a href="#auto-sync">sync</a> on or off. Both are on by default.</p>
@@ -771,6 +825,8 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<p>If the server asks for your sync key, it was revoked. Run <code>helios login</code> again.</p>
 	<h3>My Amp cloud threads aren't counted</h3>
 	<p>See <a href="#amp-cloud-check">Check</a>. The “Cloud sessions” key under Settings, Setup shows whether Amp reached your site.</p>
+	<h3>My Claude Code on the web sessions aren't counted</h3>
+	<p>See <a href="#claude-code-web-check">Check</a>. Ask Claude to run <code>~/.local/bin/helios ping</code> in the session: it says what is missing.</p>
 	<h3>“Your clock is N minutes ahead of (or behind) the site's”</h3>
 	<p>Your computer's clock is off. <code>helios sync</code> warns at 2 minutes. Turn on automatic time in your system's date and time settings, then sync again.</p>
 	<h3>Codex prompts count late or not at all</h3>

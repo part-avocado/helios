@@ -163,6 +163,18 @@ export async function keyUser(request: Request, env: Env): Promise<User | null> 
 }
 
 /**
+ * touchKey marks the sync key the request carries as used now, even within
+ * the minute keyUser leaves alone, and returns its name. `helios ping` calls
+ * it, and the setup steps on the Settings page wait for that use.
+ */
+export async function touchKey(request: Request, env: Env): Promise<string> {
+	const key = /^Bearer (tdk_[A-Za-z0-9_-]+)$/.exec(request.headers.get('Authorization') ?? '')?.[1]
+	if (!key) return ''
+	const row = await env.DB.prepare('UPDATE sync_keys SET last_used_at = ?1 WHERE hash = ?2 RETURNING name').bind(Date.now(), await keyHash(key)).first<{ name: string }>()
+	return row?.name ?? ''
+}
+
+/**
  * adoptOldKey moves an account's own sync key, from before there were sync
  * keys, into sync_keys, where only its hash is kept and it can be revoked
  * like any other. It goes over the limit rather than stop working.

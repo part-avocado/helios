@@ -16,8 +16,8 @@ Threads started in the Amp app or on [ampcode.com](https://ampcode.com) run in A
 
 ### Install
 
-1. On your site, open [Settings](../site/settings.html#amp-cloud), Setup, and expand **Amp cloud threads**.
-2. Choose **New Amp cloud key**. Copy the key: it's shown once.
+1. On your site, open [Settings](../site/settings.html#amp-cloud), Setup. Choose **Amp app or ampcode.com**.
+2. Choose **Make the key**. Copy the key: it's shown once.
 3. Copy the prompt under the key and paste it into any Amp thread.
 4. When Amp asks for `HELIOS_KEY`, paste the key. Amp asks in a private box, so the key stays out of the thread.
 
@@ -55,7 +55,7 @@ If not:
 | --- | --- |
 | The key says “never used”. | Amp isn't running the plugin, or the plugin has no key. Check the three items above, with those exact names, then start a new thread. If a value is missing, the plugin only logs `helios: not counting this cloud thread`. |
 | The key was used, but there's no “Cloud sessions” under Computers. | Time counts when a turn ends or you stop it, so wait for the turn. A new thread also downloads helios first, which can delay its first record. |
-| It worked, then stopped. | The key was replaced or revoked. Make a new one under **Amp cloud threads** and set it as `HELIOS_KEY` in Amp. |
+| It worked, then stopped. | The key was replaced or revoked. Make a new one in Settings, Setup, **Amp app or ampcode.com**, and set it as `HELIOS_KEY` in Amp. |
 | A thread on your own computer isn't counted. | This plugin only runs in Amp's cloud. Local threads need the local plugin: `helios setup amp`. |
 
 ### What it sends

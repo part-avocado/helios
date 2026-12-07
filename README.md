@@ -116,7 +116,7 @@ The report uses a session's transcript if it exists, and the journal otherwise, 
 
 ### Amp's cloud
 
-Threads started in the Amp app or on ampcode.com run in Amp's cloud. To count them, open Settings, Setup, **Amp cloud threads** on your helios site, make a key, and paste the prompt shown into any Amp thread. No computer needed. Details: [Amp](docs/amp.md).
+Threads started in the Amp app or on ampcode.com run in Amp's cloud. To count them, open Settings, Setup on your helios site, choose **Amp app or ampcode.com**, make a key, and paste the prompt shown into any Amp thread. No computer needed. Details: [Amp](docs/amp.md).
 
 ## Accounts and sync
 
