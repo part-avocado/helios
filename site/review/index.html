@@ -25,7 +25,7 @@
 		<button class="rv-icon" type="button" data-side-toggle aria-label="Toggle menu" title="Toggle menu"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></svg></button>
 	</div>
 	<div class="rv-me" id="me"></div>
-	<button class="rv-search" type="button" data-search title="Search people"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Search</span><kbd data-keys></kbd></button>
+	<button class="rv-search" type="button" data-search title="Search people, projects, and actions"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>Search</span><kbd data-keys></kbd></button>
 	<nav class="rv-nav" aria-label="Review">
 		<h2>Review</h2>
 		<a href="#/" data-page="home" title="Home"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5V13a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z"/></svg><span>Home</span></a>
@@ -34,15 +34,41 @@
 		<a href="#/team" data-page="team" data-min="1" title="Reviewers" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.8 13 3.5v4c0 3.2-2 5.5-5 6.7-3-1.2-5-3.5-5-6.7v-4zM5.8 7.8l1.6 1.6 3-3.2"/></svg><span>Reviewers</span></a>
 		<a href="#/bans" data-page="bans" data-min="1" title="Bans" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m3.8 3.8 8.4 8.4"/></svg><span>Bans</span></a>
 		<h2>Workbench</h2>
+		<button type="button" data-tl="open" title="Time tally (T)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1.5"/><path d="M5.5 4.5h5M5.5 8h1M9.5 8h1M5.5 11h1M9.5 11h1"/></svg><span>Time tally</span><kbd>T</kbd></button>
 		<a href="#/keys" data-page="keys" title="API keys"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.7 8.3 13.5 2.5M11 5l2 2M9.3 6.7l1.5 1.5"/></svg><span>API keys</span></a>
 	</nav>
 	<div class="rv-foot">
+		<button type="button" data-keys-help title="Keyboard shortcuts (?)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h.5M7 7h.5M10 7h2M4.5 10h7"/></svg><span>Shortcuts</span><kbd>?</kbd></button>
 		<button type="button" data-theme-toggle title="Toggle theme"><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5A6 6 0 0 1 6.5 2.5a6 6 0 1 0 7 7z"/></svg><span class="to-light">Light mode</span><span class="to-dark">Dark mode</span></button>
 		<a href="/dashboard" title="Back to helios"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7 3.5 2.5 8 7 12.5M2.5 8h11"/></svg><span>Back to helios</span></a>
 	</div>
 </aside>
 <div class="rv-scrim" data-side-toggle></div>
 <main class="rv-main"><div class="rv-view" id="view"><p class="muted">Loading…</p></div></main>
+<aside class="tally" id="tally" aria-label="Time tally" hidden></aside>
+<button class="tally-pill" id="tally-pill" type="button" title="Open the tally (T)" hidden></button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog class="palette" id="palette" aria-label="Search and actions">
+	<label class="pal-input"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input autocomplete="off" spellcheck="false" placeholder="Search projects, people, and actions…" aria-label="Search" aria-controls="pal-list" aria-autocomplete="list"></label>
+	<ul class="pal-list" id="pal-list" role="listbox"></ul>
+	<div class="pal-foot"></div>
+</dialog>
+
+<dialog class="modal keys-help" id="keys-help" aria-labelledby="keys-title">
+	<h2 id="keys-title">Keyboard shortcuts</h2>
+	<dl>
+		<div><dt><kbd data-keys></kbd></dt><dd>Search projects, people, and actions</dd></div>
+		<div><dt><kbd>/</kbd></dt><dd>Filter a person's projects</dd></div>
+		<div><dt><kbd>T</kbd></dt><dd>Open or close the time tally</dd></div>
+		<div><dt><kbd>A</kbd></dt><dd>On a project: add it to the tally, or take it out</dd></div>
+		<div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>On a project: the previous or next project</dd></div>
+		<div><dt><kbd>U</kbd></dt><dd>On a project: back to the person</dd></div>
+		<div><dt><kbd>⇧</kbd> <kbd>↵</kbd></dt><dd>In search: add a project to the tally</dd></div>
+		<div><dt>Drag</dt><dd>On a project's strip in the tally: cut that stretch. With <kbd>⇧</kbd>, keep only it.</dd></div>
+	</dl>
+	<form method="dialog" class="actions"><button class="btn primary small">Done</button></form>
+</dialog>
 
 <dialog class="modal" id="key-dialog" aria-labelledby="key-title">
 	<h2 id="key-title">Your new key</h2>
@@ -53,5 +79,6 @@
 <script src="/review/vendor/lightweight-charts.standalone.production.js"></script>
 <script src="/tables.js"></script>
 <script src="/review/review.js"></script>
+<script src="/review/tools.js"></script>
 </body>
 </html>

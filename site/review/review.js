@@ -114,6 +114,7 @@ async function home() {
 			<div class="rv-found" id="found" role="listbox" hidden></div>
 		</form>
 		<p class="note">${esc(note)}</p>
+		${recentChips()}
 	</div>`
 }
 
@@ -141,14 +142,6 @@ async function showFound(form) {
 // can't be read, a Slack ID typed in full still opens its person.
 const find = (form) => me.level < 2 && showFound(form).catch(() => {})
 
-// toFind puts the cursor in Home's search box, going Home first if need be.
-let findWanted = false
-function toFind() {
-	delete root.dataset.menu
-	if ($('find')) return $('find').focus()
-	findWanted = true
-	location.hash = '#/'
-}
 
 // ---- People
 
@@ -426,11 +419,11 @@ function projectCards(projects, base, c) {
 	return `<section class="pcards">${shown.map(([p, i]) => {
 		const sum = (k) => p.blocks.reduce((s, b) => s + b[k], 0)
 		if (c.cropped) p.engaged_seconds = sum(B.engaged)
-		return `<a class="pcard" href="${base}/p/${i}${c.query}">
+		return `<div class="pcard-wrap" data-i="${i}"><a class="pcard" href="${base}/p/${i}${c.query}">
 			<div class="pcard-top"><b>${esc(p.name)}</b><small>${esc(longDate(p.blocks.at(-1)?.[B.end] ?? Date.now()))}</small></div>
 			${spark(p)}
 			<div class="pcard-nums"><span>${dur(p.engaged_seconds)}</span><span>+${compact(sum(B.added))} lines</span><span>${plural(sum(B.prompts), 'prompt')}</span><span>${plural(p.commits?.length ?? 0, 'commit')}</span></div>
-		</a>`
+		</a><button class="pcard-add" type="button" data-tally-toggle="${i}" aria-pressed="false">+</button></div>`
 	}).join('')}</section>`
 }
 
@@ -501,8 +494,8 @@ function projectPage(name, back, whole, here, query) {
 	const { total } = series(p)
 	afterDraw = () => drawProject(p)
 	return `<div class="review project">
-		<nav class="crumbs"><a href="${back}${c.query}">${esc(name)}</a><span>/</span><b>${esc(p.name)}</b></nav>
-		${head(esc(p.name), p.key && p.key !== p.name ? `<span class="status"><code>${esc(p.key)}</code></span>` : '')}
+		<nav class="crumbs"><a href="${back}${c.query}" title="Back to ${esc(name)} (U)">${esc(name)}</a><span>/</span><button type="button" class="crumb-pick" data-palette title="Switch project (⌘K)">${esc(p.name)}<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>${projectNav(c)}</nav>
+		${head(esc(p.name), `${p.key && p.key !== p.name ? `<span class="status"><code>${esc(p.key)}</code></span>` : ''}<button class="btn small tally-btn" type="button" data-tally-toggle="${ctx.at}"></button>`)}
 		${crop}
 		<div class="act-facts">${[
 			['Engaged', dur(sum(B.engaged))],
@@ -765,7 +758,7 @@ const banBanner = (ban) => `<div class="ban-banner" role="alert">
 // projectsSection leads a person's page: a card per project, each opening
 // that project alone. Without work blocks, the synced totals stand in.
 const projectsSection = (b) => `<h2 class="section">Projects <small>${b.activity.length ? `open one to review it<span class="spark-key"><i class="s-added"></i>lines added<i class="s-engaged"></i>engaged time<i class="s-committed"></i>lines committed</span>` : ''}</small></h2>` +
-	(b.activity.length ? projectCards(b.activity, open.base, open.crop) : `<div class="panel">${projectTable(b.projects)}</div>`)
+	(b.activity.length ? projectTools(b.activity.length) + projectCards(b.activity, open.base, open.crop) : `<div class="panel">${projectTable(b.projects)}</div>`)
 
 // personCrop is what a crop on a person's page changes: its bar, their
 // engaged time and projects on those days from the work blocks, and which of
@@ -787,7 +780,7 @@ function summaryView(b) {
 	const k = personCrop(b)
 	return `<div class="review">
 		<a class="back" href="#/"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Look up someone else</a>
-		${head(esc(name), `<span class="status"><code>${esc(p.slack_id)}</code></span>${b.ban ? '<span class="badge banned">Banned</span>' : ''}`)}
+		${head(esc(name), `<span class="status"><button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button></span>${b.ban ? '<span class="badge banned">Banned</span>' : ''}`)}
 		${b.ban ? banBanner(b.ban) : ''}
 		${k.bar}
 		<div class="stats">
@@ -904,7 +897,7 @@ function fullView(b) {
 	const none = open.show ? `No ${open.show} entries${open.computer ? ' for this computer' : ''}.` : open.computer ? 'No entries for this computer.' : 'Nothing logged yet. Entries appear as they sync.'
 	return `<div class="review">
 		<a class="back" href="#/people"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>All people</a>
-		${head(esc(name), `<span class="status">${p.slack_id ? `<code>${esc(p.slack_id)}</code>` : 'No Slack ID'}</span>${banned ? '<span class="badge banned">Banned</span>' : ''}${lookup()}`)}
+		${head(esc(name), `<span class="status">${p.slack_id ? `<button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button>` : 'No Slack ID'}</span>${banned ? '<span class="badge banned">Banned</span>' : ''}${lookup()}`)}
 		${ban ? banBanner(ban) : ''}
 		${k.bar}
 		<div class="stats">
@@ -965,8 +958,9 @@ async function person(arg) {
 		return head('No one found', lookup()) + notice('No one found', e.message)
 	}
 	const one = project != null && body.activity?.[Number(project)]
-	if (one) return projectPage(personName(body.person), open.base, one, `${open.base}/p/${project}`, query)
 	open.crop = readCrop(query, 'date')
+	setContext(body, open.who, open.base, one ? Number(project) : null, open.crop)
+	if (one) return projectPage(personName(body.person), open.base, one, `${open.base}/p/${project}`, query)
 	return body.limited ? summaryView(body) : body.signed_in ? fullView(body) : unknownView(body)
 }
 
@@ -1096,10 +1090,9 @@ async function route() {
 	view.innerHTML = html
 	labelCells(view)
 	afterDraw?.()
-	if (findWanted && page === 'home') {
-		findWanted = false
-		$('find')?.focus()
-	}
+	arrangeCards()
+	drawTally()
+	if (page === 'home' && matchMedia('(pointer: fine)').matches) $('find')?.focus()
 }
 
 // act carries out a change, then draws the page again. A refusal is shown
@@ -1250,7 +1243,10 @@ view.addEventListener('keydown', (e) => {
 
 // The side menu: its search button, the button that folds it, and on a phone the one that opens it.
 document.addEventListener('click', (e) => {
-	if (e.target.closest('[data-search]')) return toFind()
+	if (e.target.closest('[data-search], [data-palette]')) {
+		delete root.dataset.menu
+		return openPalette()
+	}
 	if (e.target.closest('.rv-side a')) delete root.dataset.menu
 	if (!e.target.closest('[data-side-toggle]')) return
 	if (matchMedia('(max-width: 760px)').matches) {
@@ -1268,7 +1264,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
 	if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== 'k') return
 	e.preventDefault()
-	toFind()
+	openPalette()
 })
 
 // Copy buttons copy the text next to them.

@@ -112,6 +112,14 @@ It also flags:
 
 A flag is a reason to ask, not proof.
 
+### Tools for reviewing fast
+
+- **Search (⌘K or Ctrl K):** jump to a person, one of the open person's projects, or an action. Shift-Enter on a project adds it to the tally.
+- **Filter and order projects:** on a person's page, press `/` to filter their projects by name, and pick an order. Recently opened people are listed on Home.
+- **Step through projects:** on a project, `[` and `]` go to the previous and next one, and `U` goes back to the person.
+- **Time tally (`T`):** adds up engaged time across any of a person's projects. Set a window for all of them, trim each project to its own window, and cut stretches out, by typing times or by dragging across a project's strip (Shift-drag keeps only that stretch). Time on two projects at once can be counted once. Copy the total in hours, or a summary to paste. The tally lives in the browser tab only and is gone when the tab closes; nothing is saved or sent.
+- `?` lists every shortcut.
+
 ### Bans
 
 A ban lasts until someone lifts it. It needs a reason, which only reviewers see.
