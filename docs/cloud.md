@@ -13,7 +13,7 @@ Agents that run somewhere other than your own computer need a little more setup.
 <a id="a-machine-you-keep"></a>
 ## A machine you keep
 
-Install helios there and connect it like any computer. It syncs in the background and shows as its own computer. Without a browser, use one of:
+Install helios there and connect it like any computer. It syncs in the background and shows as its own source. Without a browser, use one of:
 
 - **A code.** `helios login -server https://your-site -no-open` prints a code to type on the site from another device.
 - **A sync key.** Make one under Settings, Setup, Sync keys, then run `helios sync -server https://your-site -key tdk_…`.
@@ -95,7 +95,7 @@ At the end of a reply, it also sends that turn's tokens and lines from the trans
 
 ### How cloud time counts
 
-- **One computer.** All cloud sessions count as one computer, "cloud".
+- **One source.** All cloud sessions count as one source, "cloud".
 - **No clock correction.** Records use the container's clock.
 - **Your time zone.** Days use the UTC offset your own computers set for your account.
 - **No subagents.** Subagent activity isn't counted.

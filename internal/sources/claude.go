@@ -51,7 +51,7 @@ func ClaudeParser() Parser {
 				key := msg.ID + "\x00" + rec.RequestID
 				if u := msg.Usage; key != "\x00" && !counted[key] {
 					counted[key] = true
-					ev.In, ev.Out, ev.Cached = u.Input+u.CacheCreate, u.Output, u.CacheRead
+					ev.In, ev.Out, ev.Cached = u.Input, u.Output, u.CacheCreate+u.CacheRead
 					out.claims = append(out.claims, claim{event: len(out.Events), key: key, in: ev.In, out: ev.Out, cached: ev.Cached})
 				}
 				var edit Edit

@@ -6,7 +6,6 @@
 | --- | --- |
 | `helios` | Print your timeline and project totals. |
 | `helios dashboard` | Open the live dashboard on localhost. Takes `-addr` (default `127.0.0.1:7878`) and `-no-open`. |
-| `helios calibrate` | Show how the gaps between prompts and agent output are counted, from your own logs. Takes `-since` (default `30d`). Nothing is uploaded. |
 | `helios -version` | Print the installed version. |
 | `helios help <command>` | Print a command's flags, as `helios <command> -h` does. |
 
@@ -30,7 +29,7 @@ Flags for `helios`:
 | `helios setup -project` | Write hooks into this repository for [cloud sessions](cloud.md): `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, and an OpenCode plugin. Name tools, as in `helios setup claude -project`, to write only theirs. |
 | `helios status` | Show the synced account, each tool's hooks, records waiting to send, and the last sync. |
 | `helios doctor` | Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key. |
-| `helios ping` | Check, end to end, that time recorded here reaches your site: which computer it counts as, that the site knows the sync key, that the clocks agree, and that your agent's hooks have run on this machine. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the hook of that prompt has just run. |
+| `helios ping` | Check, end to end, that time recorded here reaches your site: which source it counts as, that the site knows the sync key, that the clocks agree, and that your agent's hooks have run on this machine. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the hook of that prompt has just run. |
 | `helios hook -check <tool>` | Print the record a hook payload on stdin would make. Writes nothing. |
 
 `helios setup` takes `-yes` and `-remove-hooks`, before or after a tool name. It also takes `-auto-update on|off` and `-auto-sync on|off`, which turn automatic [updates](install.md#automatic-updates) and [sync](sync.md#auto-sync) on or off. Both are on by default.

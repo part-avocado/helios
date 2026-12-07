@@ -15,7 +15,7 @@ After one confirmation, it:
 
 ## What's left
 
-- **Your account on the site.** Remove the computer under Settings, Computers.
+- **Your account on the site.** Remove the source under Settings, Sources.
 - **Claude Code's longer history setting.**
 - **`.helios-backup` copies** of settings files.
 

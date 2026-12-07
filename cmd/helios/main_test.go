@@ -28,7 +28,7 @@ func TestMain(m *testing.M) {
 // Every command main dispatches is in the help, except the ones tools run,
 // so the help can't go stale when a command is added.
 func TestUsageListsEveryCommand(t *testing.T) {
-	hidden := map[string]bool{"hook": true, "relay": true, "help": true, "version": true}
+	hidden := map[string]bool{"hook": true, "relay": true, "help": true, "version": true, "calibrate": true}
 	f, err := parser.ParseFile(token.NewFileSet(), "main.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -72,37 +72,21 @@ func TestUsageListsEveryCommand(t *testing.T) {
 	}
 }
 
-// The report says how many prompts each check skipped, across projects,
-// and names only the checks that skipped any.
-func TestReportSaysWhyPromptsWereSkipped(t *testing.T) {
+// The report never says how prompts were scored: no skipped counts, and no reasons.
+func TestReportHidesHowPromptsAreScored(t *testing.T) {
 	rep := timeline.Report{Projects: []timeline.ProjectTotal{
 		{Project: timeline.Project{Name: "game"}, Prompts: 9, NoisePrompts: 2, AutopilotPrompts: 1},
 		{Project: timeline.Project{Name: "site"}, Prompts: 4, NoisePrompts: 1, RepeatPrompts: 3},
 	}}
 	var out bytes.Buffer
 	printReport(&out, rep, 2)
-	for _, want := range []string{
-		"7 prompts skipped, no time counted:\n",
-		"  3 gibberish\n",
-		"  3 repeated (already asked twice in the last 5 prompts)\n",
-		"  1 just nudging (\"continue\", \"yes\", \"fix it\"), third in a row\n",
-	} {
-		if !strings.Contains(out.String(), want) {
-			t.Errorf("report lacks %q:\n%s", want, &out)
+	for _, never := range []string{"SKIPPED", "skipped", "gibberish", "repeated", "nudging", "ENGAGED"} {
+		if strings.Contains(out.String(), never) {
+			t.Errorf("report says %q:\n%s", never, &out)
 		}
 	}
-
-	rep.Projects = []timeline.ProjectTotal{{Project: timeline.Project{Name: "game"}, Prompts: 9, RepeatPrompts: 1}}
-	out.Reset()
-	printReport(&out, rep, 1)
-	if s := out.String(); !strings.Contains(s, "1 prompt skipped, no time counted") || strings.Contains(s, "gibberish") || strings.Contains(s, "nudging") {
-		t.Errorf("with only a repeat skipped:\n%s", s)
-	}
-	rep.Projects[0].RepeatPrompts = 0
-	out.Reset()
-	printReport(&out, rep, 1)
-	if strings.Contains(out.String(), "no time counted") {
-		t.Errorf("with nothing skipped:\n%s", &out)
+	if !strings.Contains(out.String(), "ACTIVE") {
+		t.Errorf("report lacks the ACTIVE column:\n%s", &out)
 	}
 }
 

@@ -94,7 +94,6 @@ See your time:
   helios -since 30d         look further back
   helios -l                 keep the timeline on screen, updating as you work
   helios dashboard          open your stats in a browser
-  helios calibrate          show how idle gaps are counted (nothing uploaded)
 
 Set up and check:
   helios setup              find your AI tools and add hooks
@@ -143,13 +142,9 @@ Flags:
 	txtBarAnalyzing = "Analyzing"
 	txtBarSessions  = "sessions"
 
-	txtBlocksHeader     = "TIME\tPROJECT\tENGAGED\tSPAN\tPROMPTS\tTOKENS IN/OUT\tTOOLS"
-	txtProjectsHeader   = "PROJECT\tENGAGED\tSESSION TIME\tPROMPTS\tSKIPPED\tTOKENS IN/OUT\tLINES +/-\tKEPT\tCOMMITTED"
-	txtTotalEngaged     = "\nEngaged: %s (%s, %s)\n"
-	txtSkippedPrompts   = "%s skipped, no time counted:\n"
-	txtSkippedNoise     = "  %d gibberish\n"
-	txtSkippedRepeat    = "  %d repeated (already asked twice in the last 5 prompts)\n"
-	txtSkippedAutopilot = "  %d just nudging (\"continue\", \"yes\", \"fix it\"), third in a row\n"
+	txtBlocksHeader     = "TIME\tPROJECT\tACTIVE\tSPAN\tPROMPTS\tTOKENS IN/OUT\tTOOLS"
+	txtProjectsHeader   = "PROJECT\tACTIVE\tSESSION TIME\tPROMPTS\tTOKENS IN/OUT\tLINES +/-\tKEPT\tCOMMITTED"
+	txtTotalEngaged     = "\nActive: %s (%s, %s)\n"
 )
 
 // helios -live (live.go).
@@ -322,7 +317,7 @@ const (
 	txtCalibrateHeader    = "Gap before\tcount\tmedian\t75%\t90%\tover cap\t"
 	txtCalibrateGapPrompt = "a prompt"
 	txtCalibrateGapAgent  = "agent output"
-	txtCalibrateGrid      = "\nEngaged total by compose cap (rows) and watch cap (columns); * = current:\n"
+	txtCalibrateGrid      = "\nActive total by compose cap (rows) and watch cap (columns); * = current:\n"
 	txtCalibrateInUse     = "*"
 )
 
@@ -461,9 +456,9 @@ const (
 	txtAutoSyncOnNote    = "on; syncs when a turn ends, and every 15 minutes while you work"
 	txtUpdateLatestAuto  = "latest; auto-update on"
 	txtUpdateLatest      = "latest"
-	txtCloudOn           = "on (%s set): hooks send time straight to the site as the computer \"cloud\""
+	txtCloudOn           = "on (%s set): hooks send time straight to the site as the source \"cloud\""
 	txtCloudOff          = "off: %s is set, but %s %s"
-	txtCloudOffFix       = "Add %s as a secret of this environment to send time without signing in. Otherwise this environment counts as a separate computer."
+	txtCloudOffFix       = "Add %s as a secret of this environment to send time without signing in. Otherwise this environment counts as a separate source."
 	txtSiteNoKey         = "%s is set, but no sync key"
 	txtSiteNoKeyCloud    = "Add HELIOS_KEY, a sync key from the site's Settings page, as a secret of this environment."
 	txtSiteFixLogin      = "Run `helios login -server %s`."
@@ -505,7 +500,7 @@ const (
 	txtPingSeen           = "Your site saw this ping, from the sync key %q.\n"
 	txtCheckSendsAs       = "Sends as"
 	txtCheckHooksRan      = "Hooks ran"
-	txtSendsAsCloud       = "the computer \"cloud\" (%s set): hooks send time straight to the site"
+	txtSendsAsCloud       = "the source \"cloud\" (%s set): hooks send time straight to the site"
 	txtSendsAsComputer    = "this computer, %s"
 	txtJustNow            = "just now"
 	txtHooksRan           = "%s, %s"
@@ -585,7 +580,7 @@ const (
 	txtUninstallNoBinary = "Almost done: delete the helios binary yourself (%v).\n"
 	txtUninstallDone     = "Done. helios is uninstalled.\n"
 	txtUninstallWindows  = "Almost done: delete %s after this window closes. Windows can't delete a running program.\n"
-	txtUninstallOutro    = "Your data stays on your site. To remove this computer, go to Settings, Computers.\n" +
+	txtUninstallOutro    = "Your data stays on your site. To remove this computer, go to Settings, Sources.\n" +
 		"Claude Code's history setting and helios's backups (*.helios-backup) stay in place.\n"
 	txtWinPathFailed  = "\n  Could not edit your Path (%v). Remove %s in Settings > Edit environment variables for your account.\n"
 	txtWinPathRemoved = "\n  Removed %s from your Path\n"

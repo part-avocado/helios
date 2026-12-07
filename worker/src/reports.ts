@@ -135,7 +135,7 @@ async function store(env: Env, user: User, body: string, entry: Entry): Promise<
 		throw refuse('it has activity dated after it was made.')
 	}
 
-	const taken = new FlaggedRefusal(409, 'This computer already syncs to another account. Remove it from that account under Settings, then Computers, then sync again.')
+	const taken = new FlaggedRefusal(409, 'This computer already syncs to another account. Remove it from that account under Settings, then Sources, then sync again.')
 	const stale = new Refusal(409, 'The server already has a newer report from this computer.')
 	let existing = await env.DB.prepare('SELECT user_id, public_key, generated_at, engaged_seconds, teardrop_version, since, days, projects, report_key FROM computers WHERE id = ?')
 		.bind(id)

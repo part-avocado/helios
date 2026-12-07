@@ -335,7 +335,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 		return json({})
 	}
 	if (request.method === 'DELETE' && path.startsWith('/api/computers/')) {
-		if (!(await removeComputer(env, user.id, path.slice('/api/computers/'.length)))) throw new Refusal(404, 'No such computer.')
+		if (!(await removeComputer(env, user.id, path.slice('/api/computers/'.length)))) throw new Refusal(404, 'No such source.')
 		return json({})
 	}
 	throw new Refusal(404, 'Not found')

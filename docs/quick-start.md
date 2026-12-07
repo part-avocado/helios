@@ -30,12 +30,12 @@ On this computer, with no account (nothing leaves your computer):
 - `helios`: timeline and project totals.
 - `helios dashboard`: charts in your browser.
 
-On the site, for all your computers:
+On the site, for all your sources:
 
 1. Open the [dashboard](../site/dashboard.html) and choose **Sign in with Hack Club**. This creates your account.
 2. Choose **Start setup**, then **Do it yourself**, and run the command shown. Or choose **Let your agent do it** and paste the prompt into your agent.
-3. Type the code your terminal prints, check the computer ID matches, and choose **Connect**.
-4. On each other computer: Settings, Setup, **Add a computer**.
+3. Type the code your terminal prints, check the source ID matches, and choose **Connect**.
+4. On each other computer: Settings, Setup, **Add one**.
 
 Only use Amp in its app or on ampcode.com? You don't need a computer: see [Amp cloud threads](amp.md#amp-cloud). Agents in the cloud or on a remote machine: see [Remote sessions](cloud.md).
 

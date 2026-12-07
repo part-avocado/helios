@@ -20,7 +20,7 @@ const (
 type Event struct {
 	Time                 time.Time
 	Kind                 Kind
-	In                   int64 // input the model read fresh: uncached input plus cache writes
+	In                   int64 // uncached input; cache writes and reads go in Cached
 	Out                  int64
 	Cached               int64 // input read back from the prompt cache
 	Added, Removed, Kept int

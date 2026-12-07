@@ -371,28 +371,12 @@ func printReport(out io.Writer, rep timeline.Report, nSessions int) {
 	fmt.Fprintln(out)
 	w = tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(w, txtProjectsHeader)
-	var noise, repeat, autopilot int
 	for _, p := range rep.Projects {
-		noise, repeat, autopilot = noise+p.NoisePrompts, repeat+p.RepeatPrompts, autopilot+p.AutopilotPrompts
-		fmt.Fprintf(w, "%s\t%s\t%s\t%d\t%d\t%s\t+%d/-%d\t%d\t%d\n", p.Project.Name, dur(time.Duration(p.Engaged)), dur(time.Duration(p.SessionTime)),
-			p.Prompts, p.NoisePrompts+p.RepeatPrompts+p.AutopilotPrompts, tokens(p.In, p.Out), p.Lines.Added, p.Lines.Removed, p.Lines.Kept, p.Committed)
+		fmt.Fprintf(w, "%s\t%s\t%s\t%d\t%s\t+%d/-%d\t%d\t%d\n", p.Project.Name, dur(time.Duration(p.Engaged)), dur(time.Duration(p.SessionTime)),
+			p.Prompts, tokens(p.In, p.Out), p.Lines.Added, p.Lines.Removed, p.Lines.Kept, p.Committed)
 	}
 	w.Flush()
 	fmt.Fprintf(out, txtTotalEngaged, dur(time.Duration(rep.Engaged)), plural(len(rep.Projects), txtNounProject), plural(nSessions, txtNounSession))
-	if skipped := noise + repeat + autopilot; skipped > 0 {
-		// Which check skipped how many, so someone whose prompts are read as
-		// mashing finds out; not which prompts, so no one tunes them one by one.
-		fmt.Fprintf(out, txtSkippedPrompts, plural(skipped, txtNounPrompt))
-		if noise > 0 {
-			fmt.Fprintf(out, txtSkippedNoise, noise)
-		}
-		if repeat > 0 {
-			fmt.Fprintf(out, txtSkippedRepeat, repeat)
-		}
-		if autopilot > 0 {
-			fmt.Fprintf(out, txtSkippedAutopilot, autopilot)
-		}
-	}
 }
 
 func reportWarnings(warnings []string, verbose bool) {

@@ -189,7 +189,7 @@ async function people() {
 			<label>Order<select data-people="by">${Object.entries(ORDERS).map(([by, [name]]) => `<option value="${by}"${by === listing.by ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
 		</div>
 		<div class="table-scroll"><table class="data people stack">
-			<thead><tr><th>Name</th><th>Slack ID</th><th>Engaged, past year</th><th>Computers</th><th>Flagged</th><th>Last sync</th></tr></thead>
+			<thead><tr><th>Name</th><th>Slack ID</th><th>Active, past year</th><th>Sources</th><th>Flagged</th><th>Last sync</th></tr></thead>
 			<tbody id="people-rows"></tbody>
 		</table></div>
 	</div>
@@ -202,7 +202,7 @@ function projectTable(projects) {
 	if (!projects.length) return '<p class="muted">No project time yet.</p>'
 	const total = projects.reduce((sum, p) => sum + p.engaged_seconds, 0)
 	return `<div class="table-scroll"><table class="data left stack">
-		<tr><th>Project</th><th>Share</th><th>Engaged, past year</th></tr>
+		<tr><th>Project</th><th>Share</th><th>Active, past year</th></tr>
 		${projects.map((p) => `<tr><td>${esc(p.name)}</td><td>${Math.round((100 * p.engaged_seconds) / total)}%</td><td>${dur(p.engaged_seconds)}</td></tr>`).join('')}
 	</table></div>`
 }

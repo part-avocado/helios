@@ -20,7 +20,7 @@ Usually a tool is still writing them. `helios -verbose` lists them. The rest of 
 
 1. Run `helios status` to see the synced account, records waiting to send, and the last sync.
 2. Not connected? On the site, open Settings, Setup, and follow the steps.
-3. On the site, open Settings, Computers. If this computer is missing, run `helios sync` and read its output.
+3. On the site, open Settings, Sources. If this computer is missing, run `helios sync` and read its output.
 
 If the server asks for your sync key, it was revoked. Run `helios login` again.
 
@@ -46,4 +46,4 @@ Run `helios help` to list commands, and `helios help <command>`, such as `helios
 
 ## My hours look too low or too high
 
-[Open an issue](https://github.com/part-avocado/helios/issues) with your ENGAGED time and how long you think you worked.
+[Open an issue](https://github.com/part-avocado/helios/issues) with your ACTIVE time and how long you think you worked.

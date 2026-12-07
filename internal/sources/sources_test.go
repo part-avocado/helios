@@ -116,8 +116,8 @@ func TestTokens(t *testing.T) {
 `
 	parse := ClaudeParser()
 	r, _ := parse(strings.NewReader(resp+`{"type":"assistant","timestamp":"2026-11-20T15:01:00.000Z","requestId":"r2","message":{"id":"m2","content":"z","usage":{"input_tokens":5,"output_tokens":3}}}`), "a")
-	if in, out := sum(r); in != 115 || out != 10 || cached(r) != 1000 {
-		t.Errorf("claude tokens = %d/%d cached %d, want 115/10 cached 1000", in, out, cached(r))
+	if in, out := sum(r); in != 15 || out != 10 || cached(r) != 1100 {
+		t.Errorf("claude tokens = %d/%d cached %d, want 15/10 cached 1100", in, out, cached(r))
 	}
 	resumed, _ := parse(strings.NewReader(resp), "resumed")
 	raws := []Raw{r, resumed}
@@ -125,7 +125,7 @@ func TestTokens(t *testing.T) {
 	if in, out := sum(raws[1]); in != 0 || out != 0 || cached(raws[1]) != 0 || len(raws[1].Events) != 2 {
 		t.Errorf("copied response counted again: %d/%d", in, out)
 	}
-	if in, _ := sum(raws[0]); in != 115 {
+	if in, _ := sum(raws[0]); in != 15 || cached(raws[0]) != 1100 {
 		t.Errorf("first copy lost its tokens: %d", in)
 	}
 

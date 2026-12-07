@@ -11,11 +11,11 @@ A timeline of the day by tool, an activity heatmap, daily totals, projects, tool
 <a id="account"></a>
 ## Website
 
-The [dashboard on the site](../site/dashboard.html) adds up all your computers. Only you and your server's reviewers can see it. Your [public profile](#profile) shows a summary to anyone.
+The [dashboard on the site](../site/dashboard.html) adds up all your sources. Only you and your server's reviewers can see it. Your [public profile](#profile) shows a summary to anyone.
 
 1. Open the [dashboard](../site/dashboard.html) and choose **Sign in with Hack Club**. This creates your account.
 2. Choose **Start setup** and run the command shown. Type the code your terminal prints and choose **Connect**.
-3. On each other computer: Settings, Setup, **Add a computer**.
+3. On each other computer: Settings, Setup, **Add one**.
 4. Keep working. The page fills in after the first sync. helios syncs each time a reply finishes, or when you stop one in Claude Code or Amp. Run `helios sync` to update now.
 
 ### Projects
@@ -31,18 +31,18 @@ The [dashboard on the site](../site/dashboard.html) adds up all your computers. 
 
 | Pane | Purpose |
 | --- | --- |
-| Setup | Connect another computer, set up [Amp cloud threads](amp.md#amp-cloud), and manage sync keys. |
+| Setup | Add another source, set up [Amp cloud threads](amp.md#amp-cloud), and manage sync keys. |
 | Profile | Your [public profile](#profile): handle, visibility, and a README badge. |
-| Computers | Each synced computer and its last sync. Remove one to drop its hours. |
-| Data | Upload a stats file from a computer that can't reach the site: make it with `helios export -o stats.json` and upload it within 7 days. Or download your name, Slack ID, handle, and each computer's latest stats as one file. |
+| Sources | Each synced source and its last sync. Remove one to drop its hours. |
+| Data | Upload a stats file from a computer that can't reach the site: make it with `helios export -o stats.json` and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file. |
 | API | Read keys, for a script or another site to read your stats. See [Public API](run-server.md#public-api). |
-| Account | Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which removes all your computers and stats from the site. |
+| Account | Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which removes all your sources and stats from the site. |
 
-A sync key is a password that lets one computer or cloud session send your hours. It can't read your stats. Each computer has its own, listed by computer ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only what uses it.
+A sync key is a password that lets one source send your hours. It can't read your stats. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only what uses it.
 
 Sign out from the sidebar, or the top-right menu on a narrow window.
 
-A computer syncs to one account. To move it to another, remove it under Computers first.
+A source syncs to one account. To move it to another, remove it under Sources first.
 
 <a id="local"></a>
 ## Local
@@ -95,7 +95,7 @@ The site refuses a report that:
 - is over 7 days old;
 - is dated in the future, or has activity after it was made.
 
-Each computer makes its key at its first sync or export and keeps it as `account.key` in the data folder. Settings lists computers by that key's ID, such as `td-4283292a8f76`.
+Each computer makes its key at its first sync or export and keeps it as `account.key` in the data folder. Settings lists sources by that key's ID, such as `td-4283292a8f76`.
 
 > [!WARNING]
 > A signature only proves a file wasn't edited after `helios export` made it. The key lives on your computer, so a file alone can't prove the numbers are real. For hours that count, [sync](sync.md).

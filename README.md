@@ -66,7 +66,7 @@ helios dashboard     # live charts in your browser, on localhost only
 helios export -o stats.json   # signed report to upload under Settings, Data
 ```
 
-**ENGAGED** is the time you spend working with your AI tools. Prompt text is never stored.
+**ACTIVE** is the time you spend working with your AI tools. Prompt text is never stored.
 
 Each project also has three line counts:
 
@@ -127,7 +127,7 @@ helios login -server https://your-site
 ```
 
 1. It prints a code like `BCDF-GHJK` and opens `/connect` on the site.
-2. Sign in, type the code, and confirm the computer ID shown.
+2. Sign in, type the code, and confirm the source ID shown.
 3. helios saves the sync key and syncs.
 
 - A code lasts 10 minutes, works once, and must be typed, so nobody can send you a link that connects their computer to your account.

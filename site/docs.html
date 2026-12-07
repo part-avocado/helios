@@ -120,12 +120,12 @@
 		<li><code>helios</code>: timeline and project totals.</li>
 		<li><code>helios dashboard</code>: charts in your browser.</li>
 	</ul>
-	<p>On the site, for all your computers:</p>
+	<p>On the site, for all your sources:</p>
 	<ol>
 		<li>Open the <a href="dashboard.html">dashboard</a> and choose <strong>Sign in with Hack Club</strong>. This creates your account.</li>
 		<li>Choose <strong>Start setup</strong>, then <strong>Do it yourself</strong>, and run the command shown. Or choose <strong>Let your agent do it</strong> and paste the prompt into your agent.</li>
-		<li>Type the code your terminal prints, check the computer ID matches, and choose <strong>Connect</strong>.</li>
-		<li>On each other computer: Settings, Setup, <strong>Add a computer</strong>.</li>
+		<li>Type the code your terminal prints, check the source ID matches, and choose <strong>Connect</strong>.</li>
+		<li>On each other computer: Settings, Setup, <strong>Add one</strong>.</li>
 	</ol>
 	<p>Only use Amp in its app or on ampcode.com? You don't need a computer: see <a href="#amp-cloud">Amp cloud threads</a>. Agents in the cloud or on a remote machine: see <a href="#cloud">Remote sessions</a>.</p>
 	<p>Something not counting? Run <code>helios doctor</code>, then see <a href="#troubleshooting">Troubleshooting</a>.</p>
@@ -196,11 +196,10 @@ helios setup -auto-sync off</code></pre>
 	<p>It shows two tables: work blocks, then project totals.</p>
 	<table>
 		<tr><th>Column</th><th>Meaning</th></tr>
-		<tr><td>ENGAGED</td><td>Time you spent working with your AI tools. The number that matters.</td></tr>
+		<tr><td>ACTIVE</td><td>Time you spent working with your AI tools. The number that matters.</td></tr>
 		<tr><td>SPAN / SESSION TIME</td><td>Clock time from first to last activity.</td></tr>
-		<tr><td>PROMPTS</td><td>Prompts that earned time.</td></tr>
-		<tr><td>SKIPPED</td><td>Prompts that earned no time.</td></tr>
-		<tr><td>TOKENS IN/OUT</td><td>New input tokens the model read (uncached input plus cache writes) and tokens it wrote. Cache reads, where the model rereads the whole conversation on every tool call, are left out because they dwarf the rest; <code>-json</code> gives them as <code>tokens_cached</code>.</td></tr>
+		<tr><td>PROMPTS</td><td>Prompts you sent.</td></tr>
+		<tr><td>TOKENS IN/OUT</td><td>Uncached input tokens the model read and tokens it wrote. Prompt-cache writes and reads, where the model resends the whole conversation on every tool call, are left out because they dwarf the rest; <code>-json</code> gives them as <code>tokens_cached</code>.</td></tr>
 		<tr><td>TOOLS</td><td>AI tools used in the block.</td></tr>
 	</table>
 	<p>Flags:</p>
@@ -228,11 +227,11 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>Click a project</strong> to show only that project. Click it again, or the chip at the top, to clear.</li>
 	</ul>
 	<h3 id="account">Website</h3>
-	<p>The <a href="dashboard.html">dashboard on the site</a> adds up all your computers. Only you and your server's reviewers can see it. Your <a href="#profile">public profile</a> shows a summary to anyone.</p>
+	<p>The <a href="dashboard.html">dashboard on the site</a> adds up all your sources. Only you and your server's reviewers can see it. Your <a href="#profile">public profile</a> shows a summary to anyone.</p>
 	<ol>
 		<li>Open the <a href="dashboard.html">dashboard</a> and choose <strong>Sign in with Hack Club</strong>. This creates your account.</li>
 		<li>Choose <strong>Start setup</strong> and run the command shown. Type the code your terminal prints and choose <strong>Connect</strong>.</li>
-		<li>On each other computer: Settings, Setup, <strong>Add a computer</strong>.</li>
+		<li>On each other computer: Settings, Setup, <strong>Add one</strong>.</li>
 		<li>Keep working. The page fills in after the first sync. helios syncs each time a reply finishes, or when you stop one in Claude Code or Amp. Run <code>helios sync</code> to update now.</li>
 	</ol>
 	<h4>Projects</h4>
@@ -245,16 +244,16 @@ helios setup -auto-sync off</code></pre>
 	<p><a href="settings.html">Settings</a> has these panes:</p>
 	<table>
 		<tr><th>Pane</th><th>Purpose</th></tr>
-		<tr><td>Setup</td><td>Connect another computer, set up <a href="#amp-cloud">Amp cloud threads</a>, and manage sync keys.</td></tr>
+		<tr><td>Setup</td><td>Add another source, set up <a href="#amp-cloud">Amp cloud threads</a>, and manage sync keys.</td></tr>
 		<tr><td>Profile</td><td>Your <a href="#profile">public profile</a>: handle, visibility, and a README badge.</td></tr>
-		<tr><td>Computers</td><td>Each synced computer and its last sync. Remove one to drop its hours.</td></tr>
-		<tr><td>Data</td><td>Upload a stats file from a computer that can't reach the site: make it with <code>helios export -o stats.json</code> and upload it within 7 days. Or download your name, Slack ID, handle, and each computer's latest stats as one file.</td></tr>
+		<tr><td>Sources</td><td>Each synced source and its last sync. Remove one to drop its hours.</td></tr>
+		<tr><td>Data</td><td>Upload a stats file from a computer that can't reach the site: make it with <code>helios export -o stats.json</code> and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file.</td></tr>
 		<tr><td>API</td><td>Read keys, for a script or another site to read your stats. See <a href="#public-api">Public API</a>.</td></tr>
-		<tr><td>Account</td><td>Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which removes all your computers and stats from the site.</td></tr>
+		<tr><td>Account</td><td>Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which removes all your sources and stats from the site.</td></tr>
 	</table>
-	<p>A sync key is a password that lets one computer or cloud session send your hours. It can't read your stats. Each computer has its own, listed by computer ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only what uses it.</p>
+	<p>A sync key is a password that lets one source send your hours. It can't read your stats. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only what uses it.</p>
 	<p>Sign out from the sidebar, or the top-right menu on a narrow window.</p>
-	<p>A computer syncs to one account. To move it to another, remove it under Computers first.</p>
+	<p>A source syncs to one account. To move it to another, remove it under Sources first.</p>
 	<h3 id="local">Local</h3>
 	<p><code>helios dashboard</code> opens the same charts with live data from this computer, refreshed every 30 seconds. No account needed. It serves <code>localhost</code> only and refuses requests from other sites.</p>
 	<h3 id="profile">Public profile</h3>
@@ -291,7 +290,7 @@ helios setup -auto-sync off</code></pre>
 		<li>is over 7 days old;</li>
 		<li>is dated in the future, or has activity after it was made.</li>
 	</ul>
-	<p>Each computer makes its key at its first sync or export and keeps it as <code>account.key</code> in the data folder. Settings lists computers by that key's ID, such as <code>td-4283292a8f76</code>.</p>
+	<p>Each computer makes its key at its first sync or export and keeps it as <code>account.key</code> in the data folder. Settings lists sources by that key's ID, such as <code>td-4283292a8f76</code>.</p>
 	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>A signature only proves a file wasn't edited after <code>helios export</code> made it. The key lives on your computer, so a file alone can't prove the numbers are real. For hours that count, <a href="#server">sync</a>.</p></div>
 
 	<h2 id="server">Sync</h2>
@@ -302,13 +301,13 @@ helios setup -auto-sync off</code></pre>
 	<ol>
 		<li>helios prints a code such as <code>BCDF-GHJK</code> and opens the site's connect page.</li>
 		<li>Sign in and type the code.</li>
-		<li>Check the computer ID on the page matches your terminal, then choose <strong>Connect</strong>.</li>
+		<li>Check the source ID on the page matches your terminal, then choose <strong>Connect</strong>.</li>
 	</ol>
 	<p>helios saves a sync key for this computer and syncs. Settings, Setup on the site shows this command with your site filled in.</p>
 	<p>A code lasts 10 minutes, works once, and must be typed. A link can't connect a computer, so nobody can send you one that connects their computer to your account.</p>
 	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Never type a code someone sent you. It would give their computer a sync key to your account. The connect page shows when and where each code was requested.</p></div>
 	<h4>Sync keys</h4>
-	<p>A sync key is a password that lets one computer send your hours. It can only upload: it can't read or change your account or settings. Each computer has its own, listed by computer ID under Settings, Setup, Sync keys. Revoke one without affecting the rest.</p>
+	<p>A sync key is a password that lets one computer send your hours. It can only upload: it can't read or change your account or settings. Each source has its own, listed by source ID under Settings, Setup, Sync keys. Revoke one without affecting the rest.</p>
 	<h4>No browser</h4>
 	<p>Run this, then type the code on any other device:</p>
 	<pre><code>helios login -server https://your-site -no-open</code></pre>
@@ -339,7 +338,7 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>Your site's admins</strong> (<a href="#review-app">neoadmins and superadmins</a>). Everything you synced.</li>
 		<li><strong>Anyone.</strong> What your <a href="#profile">public profile</a> shows.</li>
 	</ul>
-	<p>Deleting your account (Settings, Account) removes your stats. Admins keep your Slack ID and a record of what your computers reported, without project names.</p>
+	<p>Deleting your account (Settings, Account) removes your stats. Admins keep your Slack ID and a record of what your sources reported, without project names.</p>
 	<h3>Credit</h3>
 	<p>helios doesn't credit hours. Programs that pay or credit hours read your time through the <a href="#stats-api">Stats API</a> and decide what counts.</p>
 	<p>To host the site yourself, see <a href="#run-server">Running a server</a>.</p>
@@ -374,7 +373,7 @@ helios setup -auto-sync off</code></pre>
 		<tr><td>Codex</td><td>The usage saved with each response, from the increase in its running totals.</td></tr>
 		<tr><td>Amp</td><td>The usage Amp gives the helios plugin at each turn end. Needs helios v0.6.0 or later; older Amp turns have no tokens.</td></tr>
 	</table>
-	<p><strong>In</strong> counts the input the model read fresh: uncached input plus tokens written to the prompt cache. Each tool call in a turn sends the whole conversation again, and most of it comes back from the cache, so cache reads alone often run to tens of millions of tokens a day. They are kept apart as <code>tokens_cached</code>, in <code>helios -json</code> and in what <code>helios sync</code> sends the site, rather than added to <strong>In</strong>. For Codex, whose input count includes its cached input, the cached part is moved to <code>tokens_cached</code> the same way.</p>
+	<p><strong>In</strong> counts only uncached input. Each tool call in a turn sends the whole conversation again through the prompt cache, so cache writes and reads often run to tens of millions of tokens a day. They are kept apart as <code>tokens_cached</code>, in <code>helios -json</code> and in what <code>helios sync</code> sends the site, rather than added to <strong>In</strong>. For Codex, whose input count includes its cached input, the cached part is moved to <code>tokens_cached</code> the same way.</p>
 
 	<h2 id="claude-code">Claude Code</h2>
 	<p>helios reads Claude Code's saved transcripts, and its hooks record each event as it happens.</p>
@@ -391,7 +390,7 @@ helios setup -auto-sync off</code></pre>
 	<ol>
 		<li>The environment's setup script installs helios and adds its hooks. Claude runs the script once and keeps the result, so every new session starts with them.</li>
 		<li>At each prompt and when Claude finishes, the hook runs helios. Claude Code sets <code>CLAUDE_CODE_REMOTE=true</code> in cloud sessions, so helios knows it's in the cloud and sends the event to <code>HELIOS_SERVER</code> with <code>HELIOS_KEY</code>, instead of writing a journal.</li>
-		<li>Your site counts the events as one computer named “cloud”.</li>
+		<li>Your site counts the events as one source named “cloud”.</li>
 	</ol>
 	<h4>Install</h4>
 	<p>The site walks you through this: open <a href="settings.html#claude-code-web">Settings</a>, Setup, and choose <strong>Claude Code on the web</strong>. It fills in your site and key, and its last step waits until your site hears from the environment. By hand:</p>
@@ -413,7 +412,7 @@ HELIOS_KEY=tdk_...</code></pre>
 	<ol>
 		<li>Start a <strong>new</strong> session on the repository, in that environment. A session that was already open keeps its old variables.</li>
 		<li>Ask Claude: “Run <code>~/.local/bin/helios ping</code> and show me its output.” It checks the variables, the key, the clock, and that the hook of that very prompt ran, and says how to fix each problem. The Settings page's setup steps notice the ping.</li>
-		<li>Under Sync keys, the “Claude Code on the web” key has a last-used time. After Claude finishes a reply, Computers lists one named <code>cloud</code>, and the time shows on the dashboard.</li>
+		<li>Under Sync keys, the “Claude Code on the web” key has a last-used time. After Claude finishes a reply, Sources lists one named <code>cloud</code>, and the time shows on the dashboard.</li>
 	</ol>
 	<p>If not:</p>
 	<table>
@@ -430,7 +429,7 @@ HELIOS_KEY=tdk_...</code></pre>
 	<p>When Claude finishes, it also sends that turn's tokens and the lines its edits added and removed, read from the session's transcript, and your new commits in the repository. Never the code.</p>
 	<h4>How it counts</h4>
 	<ul>
-		<li>All cloud sessions count as one computer, “cloud”, shared with Codex cloud and Codespaces.</li>
+		<li>All cloud sessions count as one source, “cloud”, shared with Codex cloud and Codespaces.</li>
 		<li>Days split at the UTC offset your own computers set for your account.</li>
 		<li>Subagent activity isn't counted.</li>
 		<li>To stop, revoke the key, or take the line out of the setup script. Hooks committed to a repository come out with <code>helios setup claude -project -remove-hooks</code>.</li>
@@ -498,14 +497,14 @@ HELIOS_KEY=tdk_...</code></pre>
 	</ol>
 	<ul>
 		<li>Setup, Sync keys: the “Cloud sessions” key has a last-used time.</li>
-		<li>Computers: an entry named “Cloud sessions”.</li>
+		<li>Sources: an entry named “Cloud sessions”.</li>
 		<li>Dashboard: the time.</li>
 	</ul>
 	<p>If not:</p>
 	<table>
 		<tr><th>Problem</th><th>Fix</th></tr>
 		<tr><td>The key says “never used”.</td><td>Amp isn't running the plugin, or the plugin has no key. Check the three items above, with those exact names, then start a new thread. If a value is missing, the plugin only logs <code>helios: not counting this cloud thread</code>.</td></tr>
-		<tr><td>The key was used, but there's no “Cloud sessions” under Computers.</td><td>Time counts when a turn ends or you stop it, so wait for the turn. A new thread also downloads helios first, which can delay its first record.</td></tr>
+		<tr><td>The key was used, but there's no “Cloud sessions” under Sources.</td><td>Time counts when a turn ends or you stop it, so wait for the turn. A new thread also downloads helios first, which can delay its first record.</td></tr>
 		<tr><td>It worked, then stopped.</td><td>The key was replaced or revoked. Make a new one in Settings, Setup, <strong>Amp app or ampcode.com</strong>, and set it as <code>HELIOS_KEY</code> in Amp.</td></tr>
 		<tr><td>A thread on your own computer isn't counted.</td><td>This plugin only runs in Amp's cloud. Local threads need the local plugin: <code>helios setup amp</code>.</td></tr>
 	</table>
@@ -521,7 +520,7 @@ HELIOS_KEY=tdk_...</code></pre>
 	<p>When a turn ends or you stop it, helios in that thread reads back all your cloud lines from your site, counts them with the usual rules, and syncs the result.</p>
 	<ul>
 		<li>Time when several threads ran at once counts once.</li>
-		<li>All cloud threads show as one computer: “Cloud sessions”.</li>
+		<li>All cloud threads show as one source: “Cloud sessions”.</li>
 	</ul>
 	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Cloud time reaches your dashboard when a turn ends or you stop it. Days split at midnight UTC, because a cloud thread doesn't know your time zone.</p></div>
 	<h4>Threads on your Mac</h4>
@@ -529,7 +528,7 @@ HELIOS_KEY=tdk_...</code></pre>
 	<h3 id="agent-prompt">Set up with a prompt</h3>
 	<p>Your agent can set helios up for you.</p>
 	<ol>
-		<li>On the dashboard, or under Settings, Setup, choose <strong>Start setup</strong> (or <strong>Add a computer</strong> if you already have one).</li>
+		<li>On the dashboard, or under Settings, Setup, choose <strong>Start setup</strong> (or <strong>Add one</strong> if you already have a source).</li>
 		<li>Choose <strong>Let your agent do it</strong>.</li>
 		<li>Paste the prompt into Claude Code, Codex, or Amp. Your server is already filled in.</li>
 	</ol>
@@ -562,7 +561,7 @@ HELIOS_KEY=tdk_...</code></pre>
 	<table>
 		<tr><th>Event</th><th>Recorded as</th></tr>
 		<tr><td><code>SessionStart</code></td><td>Session start.</td></tr>
-		<tr><td><code>PreInvocation</code>, on the first model call of a run</td><td>Your prompt, scored for effort and repeats, then discarded.</td></tr>
+		<tr><td><code>PreInvocation</code>, on the first model call of a run</td><td>Your prompt, read on your computer, then discarded.</td></tr>
 		<tr><td><code>Stop</code></td><td>Turn end.</td></tr>
 	</table>
 	<ul>
@@ -590,7 +589,7 @@ HELIOS_KEY=tdk_...</code></pre>
 		<tr><td>claude.ai, ChatGPT, or another chat app</td><td><a href="#connectors">Connectors</a>.</td></tr>
 	</table>
 	<h3 id="a-machine-you-keep">A machine you keep</h3>
-	<p>Install helios there and connect it like any computer. It syncs in the background and shows as its own computer. Without a browser, use one of:</p>
+	<p>Install helios there and connect it like any computer. It syncs in the background and shows as its own source. Without a browser, use one of:</p>
 	<ul>
 		<li><strong>A code.</strong> <code>helios login -server https://your-site -no-open</code> prints a code to type on the site from another device.</li>
 		<li><strong>A sync key.</strong> Make one under Settings, Setup, Sync keys, then run <code>helios sync -server https://your-site -key tdk_…</code>.</li>
@@ -651,7 +650,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<p>At the end of a reply, it also sends that turn's tokens and lines from the transcript, and your new commits in the repository. There is no sync and no account key in cloud mode.</p>
 	<h4>How cloud time counts</h4>
 	<ul>
-		<li><strong>One computer.</strong> All cloud sessions count as one computer, "cloud".</li>
+		<li><strong>One source.</strong> All cloud sessions count as one source, "cloud".</li>
 		<li><strong>No clock correction.</strong> Records use the container's clock.</li>
 		<li><strong>Your time zone.</strong> Days use the UTC offset your own computers set for your account.</li>
 		<li><strong>No subagents.</strong> Subagent activity isn't counted.</li>
@@ -677,7 +676,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<p>A record holds a hash of the name the model gives the conversation, your message's word count, and the repository if you name one. Never your message or the reply.</p>
 	<h3>How it counts</h3>
 	<ul>
-		<li><strong>Time.</strong> The site timestamps each record when it arrives, so chat time is witnessed and counts like any other.</li>
+		<li><strong>Time.</strong> The site timestamps each record when it arrives, so chat time counts like any other.</li>
 		<li><strong>Tool.</strong> Chats count under the app's name, such as <code>claude-ai</code> or <code>chatgpt</code>, so reviewers can tell chat time from coding time.</li>
 		<li><strong>Project.</strong> None, unless the model passes a repository, such as <code>github.com/owner/name</code>. Otherwise it shows as the app's chats.</li>
 	</ul>
@@ -692,7 +691,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>session_id</code></td><td>Required. One conversation or thread.</td></tr>
 		<tr><td><code>hook_event_name</code></td><td>Required, unless you pass <code>-event</code>. One of <code>prompt</code>, <code>turn_end</code>, <code>session_start</code>, <code>session_end</code>, or <code>edit</code>.</td></tr>
 		<tr><td><code>cwd</code></td><td>The folder. The project is named from its git remote, and only that name leaves the computer.</td></tr>
-		<tr><td><code>prompt</code></td><td>For <code>prompt</code> events. Scored for effort and repeats on the computer, then discarded. Never stored or sent.</td></tr>
+		<tr><td><code>prompt</code></td><td>For <code>prompt</code> events. Read on your computer, then discarded. Never stored or sent.</td></tr>
 		<tr><td><code>tokens_in</code>, <code>tokens_out</code>, <code>tokens_cached</code>, <code>lines_added</code>, <code>lines_removed</code></td><td>Optional, on <code>turn_end</code> or <code>edit</code>. <code>tokens_cached</code> is input read back from the prompt cache, not counted in <code>tokens_in</code>.</td></tr>
 	</table>
 	<h3>What it does</h3>
@@ -717,7 +716,6 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios</code></td><td>Print your timeline and project totals.</td></tr>
 		<tr><td><code>helios dashboard</code></td><td>Open the live dashboard on localhost. Takes <code>-addr</code> (default <code>127.0.0.1:7878</code>) and <code>-no-open</code>.</td></tr>
-		<tr><td><code>helios calibrate</code></td><td>Show how the gaps between prompts and agent output are counted, from your own logs. Takes <code>-since</code> (default <code>30d</code>). Nothing is uploaded.</td></tr>
 		<tr><td><code>helios -version</code></td><td>Print the installed version.</td></tr>
 		<tr><td><code>helios help &lt;command&gt;</code></td><td>Print a command's flags, as <code>helios &lt;command&gt; -h</code> does.</td></tr>
 	</table>
@@ -739,7 +737,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
 		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
-		<tr><td><code>helios ping</code></td><td>Check, end to end, that time recorded here reaches your site: which computer it counts as, that the site knows the sync key, that the clocks agree, and that your agent's hooks have run on this machine. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the hook of that prompt has just run.</td></tr>
+		<tr><td><code>helios ping</code></td><td>Check, end to end, that time recorded here reaches your site: which source it counts as, that the site knows the sync key, that the clocks agree, and that your agent's hooks have run on this machine. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the hook of that prompt has just run.</td></tr>
 		<tr><td><code>helios hook -check &lt;tool&gt;</code></td><td>Print the record a hook payload on stdin would make. Writes nothing.</td></tr>
 	</table>
 	<p><code>helios setup</code> takes <code>-yes</code> and <code>-remove-hooks</code>, before or after a tool name. It also takes <code>-auto-update on|off</code> and <code>-auto-sync on|off</code>, which turn automatic <a href="#automatic-updates">updates</a> and <a href="#auto-sync">sync</a> on or off. Both are on by default.</p>
@@ -820,7 +818,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<ol>
 		<li>Run <code>helios status</code> to see the synced account, records waiting to send, and the last sync.</li>
 		<li>Not connected? On the site, open Settings, Setup, and follow the steps.</li>
-		<li>On the site, open Settings, Computers. If this computer is missing, run <code>helios sync</code> and read its output.</li>
+		<li>On the site, open Settings, Sources. If this computer is missing, run <code>helios sync</code> and read its output.</li>
 	</ol>
 	<p>If the server asks for your sync key, it was revoked. Run <code>helios login</code> again.</p>
 	<h3>My Amp cloud threads aren't counted</h3>
@@ -834,7 +832,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<h3>“unknown command”</h3>
 	<p>Run <code>helios help</code> to list commands, and <code>helios help &lt;command&gt;</code>, such as <code>helios help sync</code>, for one command's flags.</p>
 	<h3>My hours look too low or too high</h3>
-	<p><a href="https://github.com/part-avocado/helios/issues">Open an issue</a> with your ENGAGED time and how long you think you worked.</p>
+	<p><a href="https://github.com/part-avocado/helios/issues">Open an issue</a> with your ACTIVE time and how long you think you worked.</p>
 
 	<h2 id="uninstall">Uninstall</h2>
 	<pre><code>helios uninstall</code></pre>
@@ -848,7 +846,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<p><code>-yes</code> answers yes to everything, including deleting the data folder. Add <code>-keep-data</code> to keep it.</p>
 	<h3>What's left</h3>
 	<ul>
-		<li><strong>Your account on the site.</strong> Remove the computer under Settings, Computers.</li>
+		<li><strong>Your account on the site.</strong> Remove the source under Settings, Sources.</li>
 		<li><strong>Claude Code's longer history setting.</strong></li>
 		<li><strong><code>.helios-backup</code> copies</strong> of settings files.</li>
 	</ul>
@@ -1061,8 +1059,8 @@ npm run dev</code></pre>
 </div>
 
 <footer><div class="wrap">
-	<span data-i18n="footer.creditDocs">helios · AGPLv3 · made for <a href="https://hackclub.com">Hack Club</a></span>
-	<span><a href="index.html" data-i18n="footer.home">Home</a> · <a href="https://github.com/part-avocado/helios/issues" data-i18n="footer.report">Report a problem</a></span>
+	<span data-i18n="footer.creditDocs">helios * AGPLv3 * made for <a href="https://hackclub.com">Hack Club</a></span>
+	<span><a href="index.html" data-i18n="footer.home">Home</a> * <a href="https://github.com/part-avocado/helios/issues" data-i18n="footer.report">Report a problem</a></span>
 </div></footer>
 </body>
 </html>

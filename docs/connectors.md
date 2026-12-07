@@ -25,7 +25,7 @@ A record holds a hash of the name the model gives the conversation, your message
 
 ## How it counts
 
-- **Time.** The site timestamps each record when it arrives, so chat time is witnessed and counts like any other.
+- **Time.** The site timestamps each record when it arrives, so chat time counts like any other.
 - **Tool.** Chats count under the app's name, such as `claude-ai` or `chatgpt`, so reviewers can tell chat time from coding time.
 - **Project.** None, unless the model passes a repository, such as `github.com/owner/name`. Otherwise it shows as the app's chats.
 

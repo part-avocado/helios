@@ -11,9 +11,9 @@ const helios = __HELIOS_PATH__
 
 /**
  * Adds up the tokens the model read and wrote in one turn, from the usage Amp
- * records with each reply. Read counts what the model read fresh: uncached
- * input plus cache writes. Cache reads are kept apart, as they are for the
- * other tools, since each tool call reads the whole thread back from the cache.
+ * records with each reply. Read counts only uncached input. Cache writes and
+ * reads are kept apart as cached, as they are for the other tools, since each
+ * tool call sends the whole thread through the cache.
  * Replies without usage add nothing.
  */
 function tokens(messages: readonly unknown[] = []) {
@@ -23,9 +23,9 @@ function tokens(messages: readonly unknown[] = []) {
 	let tokens_cached = 0
 	for (const m of messages as { role?: string; usage?: Usage }[]) {
 		if (m?.role !== 'assistant' || !m.usage) continue
-		tokens_in += (m.usage.inputTokens ?? 0) + (m.usage.cacheCreationInputTokens ?? 0)
+		tokens_in += m.usage.inputTokens ?? 0
 		tokens_out += m.usage.outputTokens ?? 0
-		tokens_cached += m.usage.cacheReadInputTokens ?? 0
+		tokens_cached += (m.usage.cacheCreationInputTokens ?? 0) + (m.usage.cacheReadInputTokens ?? 0)
 	}
 	return { tokens_in, tokens_out, tokens_cached }
 }

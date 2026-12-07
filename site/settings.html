@@ -66,7 +66,7 @@
 		<nav class="side" aria-label="Settings" data-i18n-attr="aria-label:settings.nav">
 			<a href="#setup"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11zM5 6.5l2 1.5-2 1.5M8.5 10H11"/></svg><span data-i18n="settings.side.setup">Setup</span></a>
 			<a href="#profile"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.6 1.6 2.3 3.4 2.3 5.5S9.6 11.9 8 13.5M8 2.5C6.4 4.1 5.7 5.9 5.7 8s.7 3.9 2.3 5.5"/></svg><span data-i18n="settings.side.profile">Profile</span></a>
-			<a href="#computers"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 3h11v7.5h-11zM6 13.5h4M8 10.5v3"/></svg><span data-i18n="settings.side.computers">Computers</span></a>
+			<a href="#computers"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 3h11v7.5h-11zM6 13.5h4M8 10.5v3"/></svg><span data-i18n="settings.side.computers">Sources</span></a>
 			<a href="#data"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 10.5V3M5 6l3-3 3 3M3 10.5V13h10v-2.5"/></svg><span data-i18n="settings.side.data">Data</span></a>
 			<a href="#api"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.7 8.3 13.5 2.5M11 5l2 2M9.3 6.7l1.5 1.5"/></svg><span data-i18n="settings.side.api">API</span></a>
 			<a href="#account"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.5 2.6-4 5-4s4.4 1.5 5 4"/></svg><span data-i18n="settings.side.account">Account</span></a>
@@ -75,7 +75,7 @@
 		<section class="pane" id="setup" hidden>
 			<div id="setup-steps"><span class="skeleton block"></span></div>
 			<h3 data-i18n="settings.sync.h3">Sync keys</h3>
-			<p class="muted" data-i18n="settings.sync.lead">A sync key lets a computer or cloud session send hours to your account. It can't read your stats. Each <code>helios login</code> adds a key, named by computer ID. Revoking a key stops only that computer. To read stats from a script, make a read key under <a href="#api">API</a>.</p>
+			<p class="muted" data-i18n="settings.sync.lead">A sync key lets a source send hours to your account. It can't read your stats. Each <code>helios login</code> adds a key, named by source ID. Revoking a key stops only that source. To read stats from a script, make a read key under <a href="#api">API</a>.</p>
 			<form class="key-form" id="sync-key-form">
 				<label class="field"><span data-i18n="settings.keyUse">Key name</span><input name="name" maxlength="60" autocomplete="off" placeholder="work laptop" data-i18n-attr="placeholder:settings.sync.placeholder" required></label>
 				<button class="btn small primary" data-i18n="settings.sync.make">New sync key</button>
@@ -113,8 +113,8 @@
 		</section>
 
 		<section class="pane" id="computers" hidden>
-			<h2 data-i18n="settings.computers.h2">Computers</h2>
-			<p class="muted" data-i18n="settings.computers.lead">Every computer that syncs to your account.</p>
+			<h2 data-i18n="settings.computers.h2">Sources</h2>
+			<p class="muted" data-i18n="settings.computers.lead">Every source that syncs to your account.</p>
 			<div class="list" id="computer-list"><div class="item"><div class="grow"><span class="skeleton"></span></div></div></div>
 			<p class="msg bad" id="computer-msg" role="alert" hidden></p>
 		</section>
@@ -140,7 +140,7 @@
 			</ol>
 			<p class="muted fine" data-i18n="settings.upload.fine">The file holds times and counts, never prompt text. Edited files are rejected.</p>
 			<h3 data-i18n="settings.export.h3">Export</h3>
-			<p class="muted" data-i18n="settings.export.p">One JSON file: your name, Slack ID, handle, and each computer's latest stats. No sync keys.</p>
+			<p class="muted" data-i18n="settings.export.p">One JSON file: your name, Slack ID, handle, and each source's latest stats. No sync keys.</p>
 			<a class="btn small" href="/api/export" download data-i18n="settings.export.go">Download</a>
 		</section>
 
@@ -158,9 +158,9 @@
 			<div class="cmdbox"><div class="cmd"><code id="api-example"></code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
 			<div class="table-scroll"><table class="data left api-calls">
 				<tr><th data-i18n="settings.api.col.call">Call</th><th data-i18n="settings.api.col.returns">Returns</th></tr>
-				<tr><td><code>GET /api/public/v1/me</code></td><td data-i18n="settings.api.me">Name, Slack ID, join date, engaged seconds in the past year, and last sync.</td></tr>
-				<tr><td><code>GET /api/public/v1/projects</code></td><td data-i18n="settings.api.projects">Per project: name, repository (such as <code>github.com/you/site</code>, or <code>null</code>), engaged seconds, and first and last activity.</td></tr>
-				<tr><td><code>GET /api/public/v1/days?since=2026-01-01</code></td><td data-i18n="settings.api.days">Engaged seconds per day.</td></tr>
+				<tr><td><code>GET /api/public/v1/me</code></td><td data-i18n="settings.api.me">Name, Slack ID, join date, active seconds in the past year, and last sync.</td></tr>
+				<tr><td><code>GET /api/public/v1/projects</code></td><td data-i18n="settings.api.projects">Per project: name, repository (such as <code>github.com/you/site</code>, or <code>null</code>), active seconds, and first and last activity.</td></tr>
+				<tr><td><code>GET /api/public/v1/days?since=2026-01-01</code></td><td data-i18n="settings.api.days">Active seconds per day.</td></tr>
 				<tr><td><code>GET /api/public/v1/users/{handle}</code></td><td data-i18n="settings.api.users">Any public profile, as shown at /@handle. No key needed.</td></tr>
 			</table></div>
 			<p class="muted fine" data-i18n="settings.api.more">More in the <a href="docs.html#public-api">docs</a>.</p>
@@ -177,7 +177,7 @@
 			</dl>
 			<form method="post" action="/logout"><button class="btn small" data-i18n="nav.signOut">Sign out</button></form>
 			<h3 data-i18n="settings.delete.h3">Delete account</h3>
-			<p class="muted" data-i18n="settings.delete.p">Deletes your computers and stats from this site and signs you out. Nothing on your computers changes. Reviewers keep your Slack ID and a record of your reported times and totals, without project names. If you sign in again, you start with an empty account.</p>
+			<p class="muted" data-i18n="settings.delete.p">Deletes your sources and stats from this site and signs you out. Nothing on your computers changes. Reviewers keep your Slack ID and a record of your reported times and totals, without project names. If you sign in again, you start with an empty account.</p>
 			<label class="field"><span data-i18n="settings.delete.confirmLabel">Type <b>delete</b> to confirm</span>
 				<input id="delete-confirm" type="text" autocomplete="off" spellcheck="false">
 			</label>

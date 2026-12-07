@@ -6,11 +6,10 @@ It shows two tables: work blocks, then project totals.
 
 | Column | Meaning |
 | --- | --- |
-| ENGAGED | Time you spent working with your AI tools. The number that matters. |
+| ACTIVE | Time you spent working with your AI tools. The number that matters. |
 | SPAN / SESSION TIME | Clock time from first to last activity. |
-| PROMPTS | Prompts that earned time. |
-| SKIPPED | Prompts that earned no time. |
-| TOKENS IN/OUT | New input tokens the model read (uncached input plus cache writes) and tokens it wrote. Cache reads, where the model rereads the whole conversation on every tool call, are left out because they dwarf the rest; `-json` gives them as `tokens_cached`. |
+| PROMPTS | Prompts you sent. |
+| TOKENS IN/OUT | Uncached input tokens the model read and tokens it wrote. Prompt-cache writes and reads, where the model resends the whole conversation on every tool call, are left out because they dwarf the rest; `-json` gives them as `tokens_cached`. |
 | TOOLS | AI tools used in the block. |
 
 Flags:

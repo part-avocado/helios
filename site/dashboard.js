@@ -88,12 +88,6 @@ function render() {
 			total += v
 		}
 	}
-	// How many prompts earned no time, in all.
-	let noise = 0
-	for (const p of report.projects || []) {
-		if (only && p.project?.key !== only) continue
-		noise += (p.noise_prompts || 0) + (p.repeat_prompts || 0) + (p.autopilot_prompts || 0)
-	}
 
 	// Streak: consecutive days with activity, ending today (or yesterday, if nothing yet today).
 	const allDays = new Set(scoped.map((b) => dayKey(b.s)))
@@ -118,7 +112,6 @@ function render() {
 	$('s-top').title = top?.name || '' // in full, where the card cuts a long name short
 	$('s-top-hint').textContent = top ? dur(top.engaged) : ''
 	$('s-prompts').textContent = count(prompts)
-	$('s-prompts-hint').textContent = noise ? t('dash.skipped', { n: noise }) : t('dash.noneSkipped')
 	$('s-tokens').textContent = count(tin + tout)
 	$('s-tokens-hint').textContent = t('dash.tokenHint', { read: count(tin), written: count(tout), cached: count(tcached) })
 

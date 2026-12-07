@@ -9,7 +9,7 @@ The group runs `helios hook antigravity` on three events:
 | Event | Recorded as |
 | --- | --- |
 | `SessionStart` | Session start. |
-| `PreInvocation`, on the first model call of a run | Your prompt, scored for effort and repeats, then discarded. |
+| `PreInvocation`, on the first model call of a run | Your prompt, read on your computer, then discarded. |
 | `Stop` | Turn end. |
 
 - `PreInvocation` runs before every model call, but only the first follows your prompt, so helios skips the rest.

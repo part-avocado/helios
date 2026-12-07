@@ -13,7 +13,7 @@ helios login -server https://your-site
 
 1. helios prints a code such as `BCDF-GHJK` and opens the site's connect page.
 2. Sign in and type the code.
-3. Check the computer ID on the page matches your terminal, then choose **Connect**.
+3. Check the source ID on the page matches your terminal, then choose **Connect**.
 
 helios saves a sync key for this computer and syncs. Settings, Setup on the site shows this command with your site filled in.
 
@@ -24,7 +24,7 @@ A code lasts 10 minutes, works once, and must be typed. A link can't connect a c
 
 ### Sync keys
 
-A sync key is a password that lets one computer send your hours. It can only upload: it can't read or change your account or settings. Each computer has its own, listed by computer ID under Settings, Setup, Sync keys. Revoke one without affecting the rest.
+A sync key is a password that lets one computer send your hours. It can only upload: it can't read or change your account or settings. Each source has its own, listed by source ID under Settings, Setup, Sync keys. Revoke one without affecting the rest.
 
 ### No browser
 
@@ -75,7 +75,7 @@ If the server asks for your sync key, it was revoked. Run `helios login` again.
 - **Your site's admins** ([neoadmins and superadmins](run-server.md#review-app)). Everything you synced.
 - **Anyone.** What your [public profile](dashboard.md#profile) shows.
 
-Deleting your account (Settings, Account) removes your stats. Admins keep your Slack ID and a record of what your computers reported, without project names.
+Deleting your account (Settings, Account) removes your stats. Admins keep your Slack ID and a record of what your sources reported, without project names.
 
 ## Credit
 

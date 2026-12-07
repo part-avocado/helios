@@ -25,7 +25,7 @@ You set it up once per Claude environment. After that, every new session in it c
 
 1. The environment's setup script installs helios and adds its hooks. Claude runs the script once and keeps the result, so every new session starts with them.
 2. At each prompt and when Claude finishes, the hook runs helios. Claude Code sets `CLAUDE_CODE_REMOTE=true` in cloud sessions, so helios knows it's in the cloud and sends the event to `HELIOS_SERVER` with `HELIOS_KEY`, instead of writing a journal.
-3. Your site counts the events as one computer named “cloud”.
+3. Your site counts the events as one source named “cloud”.
 
 ### Install
 
@@ -62,7 +62,7 @@ If `helios ping` says the hooks never ran, or you'd rather a repository carry th
 
 1. Start a **new** session on the repository, in that environment. A session that was already open keeps its old variables.
 2. Ask Claude: “Run `~/.local/bin/helios ping` and show me its output.” It checks the variables, the key, the clock, and that the hook of that very prompt ran, and says how to fix each problem. The Settings page's setup steps notice the ping.
-3. Under Sync keys, the “Claude Code on the web” key has a last-used time. After Claude finishes a reply, Computers lists one named `cloud`, and the time shows on the dashboard.
+3. Under Sync keys, the “Claude Code on the web” key has a last-used time. After Claude finishes a reply, Sources lists one named `cloud`, and the time shows on the dashboard.
 
 If not:
 
@@ -83,7 +83,7 @@ When Claude finishes, it also sends that turn's tokens and the lines its edits a
 
 ### How it counts
 
-- All cloud sessions count as one computer, “cloud”, shared with Codex cloud and Codespaces.
+- All cloud sessions count as one source, “cloud”, shared with Codex cloud and Codespaces.
 - Days split at the UTC offset your own computers set for your account.
 - Subagent activity isn't counted.
 - To stop, revoke the key, or take the line out of the setup script. Hooks committed to a repository come out with `helios setup claude -project -remove-hooks`.

@@ -13,7 +13,7 @@ Pick a tool name of lowercase letters, digits, and dashes.
 | `session_id` | Required. One conversation or thread. |
 | `hook_event_name` | Required, unless you pass `-event`. One of `prompt`, `turn_end`, `session_start`, `session_end`, or `edit`. |
 | `cwd` | The folder. The project is named from its git remote, and only that name leaves the computer. |
-| `prompt` | For `prompt` events. Scored for effort and repeats on the computer, then discarded. Never stored or sent. |
+| `prompt` | For `prompt` events. Read on your computer, then discarded. Never stored or sent. |
 | `tokens_in`, `tokens_out`, `tokens_cached`, `lines_added`, `lines_removed` | Optional, on `turn_end` or `edit`. `tokens_cached` is input read back from the prompt cache, not counted in `tokens_in`. |
 
 ## What it does
