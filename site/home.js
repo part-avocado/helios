@@ -180,8 +180,7 @@ function dither(ctx, w, h, levels) {
 // Which scene each canvas shows, by theme.
 const PICK = { hero: ['cove', 'dusk'], close: ['canyon', 'dusk'] }
 function paint(canvas) {
-	const Q = new URLSearchParams(location.search), DOT = +(Q.get('dot') || 1), LV = +(Q.get('lv') || 5) // SCRATCH
-	const w = Math.round(canvas.clientWidth / DOT), h = Math.round(canvas.clientHeight / DOT)
+	const w = Math.round(canvas.clientWidth), h = Math.round(canvas.clientHeight)
 	if (!w || !h) return
 	const dark = document.documentElement.dataset.theme !== 'light'
 	const scene = PICK[canvas.dataset.scene][dark ? 1 : 0]
@@ -189,9 +188,9 @@ function paint(canvas) {
 	canvas.width = w
 	canvas.height = h
 	canvas.dataset.drawn = scene
-	const ctx = canvas.getContext('2d', { willReadFrequently: Q.get('gpu') !== '1' })
+	const ctx = canvas.getContext('2d', { willReadFrequently: true })
 	SCENES[scene](ctx, w, h)
-	dither(ctx, w, h, LV)
+	dither(ctx, w, h, 9)
 }
 
 // Activity, 26 weeks by 7 days, as on a profile.
@@ -211,14 +210,6 @@ const day = document.getElementById('day')
 if (day) drawDay(day)
 const heat = document.getElementById('mini-heat')
 if (heat) drawHeat(heat)
-{ // SCRATCH: switches for finding the scroll flicker
-	const Q = new URLSearchParams(location.search), css = []
-	if (Q.get('glass') === '0') css.push('* { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }')
-	if (Q.get('mask') === '0') css.push('.scene { mask-image: none !important; -webkit-mask-image: none !important; }')
-	if (Q.get('pix') === '0') css.push('.scene { image-rendering: auto !important; }')
-	if (Q.get('scene') === '0') css.push('.scene { display: none !important; }')
-	if (css.length) document.head.append(Object.assign(document.createElement('style'), { textContent: css.join('\n') }))
-}
 const scenes = document.querySelectorAll('canvas.scene')
 const paintAll = () => scenes.forEach(paint)
 paintAll()
