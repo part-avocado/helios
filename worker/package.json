@@ -3,7 +3,9 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
+		"predev": "node -e \"fs.existsSync('.dev.vars') || (fs.copyFileSync('.dev.vars.example', '.dev.vars'), console.log('Made .dev.vars from .dev.vars.example.'))\"",
 		"dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+		"seed": "node scripts/seed.ts",
 		"deploy": "node scripts/deploy.ts",
 		"docs": "node scripts/docs.ts",
 		"check": "wrangler types --strict-vars false --env-file .dev.vars.example && tsc --noEmit && tsc --noEmit -p test",

@@ -59,6 +59,7 @@ const recentChips = () => {
 
 const PSORTS = {
 	engaged: ['Most time', (a, b) => b.f.engaged - a.f.engaged],
+	flags: ['Most to check', (a, b) => b.f.flags - a.f.flags || b.f.engaged - a.f.engaged],
 	recent: ['Latest work', (a, b) => b.f.last - a.f.last],
 	lines: ['Most lines added', (a, b) => b.f.lines - a.f.lines],
 	commits: ['Most commits', (a, b) => b.f.commits - a.f.commits],
@@ -73,6 +74,7 @@ function facts(p, c) {
 		last: q.blocks.at(-1)?.[B.end] ?? 0,
 		lines: q.blocks.reduce((s, b) => s + b[B.added], 0),
 		commits: q.commits?.length ?? 0,
+		flags: checks(q.blocks).filter(([kind]) => kind !== 'ok').length,
 		empty: Boolean(c?.cropped) && !q.blocks.length && !q.commits?.length,
 	}
 }

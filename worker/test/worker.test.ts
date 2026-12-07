@@ -311,6 +311,8 @@ test('DEV_LOGIN signs visitors in on localhost only', async () => {
 	const local = (await (await server.fetch('/api/me')).json()) as { slack_id: string }
 	assert.equal(local.slack_id, 'UDEV')
 	assert.equal((await call('/api/me')).status, 401)
+	// The seed script's flush, too, is for localhost only: elsewhere a signed-in person has no such call.
+	assert.equal((await call('/api/dev/flush', { method: 'POST', cookie: await signIn('admin'), origin: SITE })).status, 404)
 })
 
 test('signing in creates one account per person, with no key of its own', async () => {

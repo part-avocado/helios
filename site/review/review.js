@@ -419,8 +419,11 @@ function projectCards(projects, base, c) {
 	return `<section class="pcards">${shown.map(([p, i]) => {
 		const sum = (k) => p.blocks.reduce((s, b) => s + b[k], 0)
 		if (c.cropped) p.engaged_seconds = sum(B.engaged)
+		// What the project's page would ask about, so a reviewer knows which to open first.
+		const found = checks(p.blocks).filter(([kind]) => kind !== 'ok')
+		const flag = found.length ? `<span class="pcard-flag ${found.some(([kind]) => kind === 'bad') ? 'bad' : 'warn'}" title="${esc(found.map(([, text]) => text).join('\n'))}">${found.length} to check</span>` : ''
 		return `<div class="pcard-wrap" data-i="${i}"><a class="pcard" href="${base}/p/${i}${c.query}">
-			<div class="pcard-top"><b>${esc(p.name)}</b><small>${esc(longDate(p.blocks.at(-1)?.[B.end] ?? Date.now()))}</small></div>
+			<div class="pcard-top"><b>${esc(p.name)}</b>${flag}<small>${esc(longDate(p.blocks.at(-1)?.[B.end] ?? Date.now()))}</small></div>
 			${spark(p)}
 			<div class="pcard-nums"><span>${dur(p.engaged_seconds)}</span><span>+${compact(sum(B.added))} lines</span><span>${plural(sum(B.prompts), 'prompt')}</span><span>${plural(p.commits?.length ?? 0, 'commit')}</span></div>
 		</a><button class="pcard-add" type="button" data-tally-toggle="${i}" aria-pressed="false">+</button></div>`

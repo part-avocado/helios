@@ -3,7 +3,7 @@
 // person's synced reports in D1, and the API the pages and the CLI use. The
 // review app, at /review/, is the files in ../site/review and the API under
 // /api/review/.
-import { clearSession, createSyncKey, finishSignIn, keyUser, reviewKeyUser, revokeSyncKey, sameOrigin, sessionUser, signOut, startSignIn, syncKeys, touchKey, type User, userByID } from './auth.ts'
+import { clearSession, createSyncKey, devLogin, finishSignIn, keyUser, reviewKeyUser, revokeSyncKey, sameOrigin, sessionUser, signOut, startSignIn, syncKeys, touchKey, type User, userByID } from './auth.ts'
 import { avatarPath, serveAvatar } from './avatar.ts'
 import { cloudComputer, holdEvents, MAX_EVENTS_BYTES, readEvents } from './events.ts'
 import { json, jsonText, readText, redirect, Refusal } from './http.ts'
@@ -248,6 +248,12 @@ async function route(request: Request, env: Env): Promise<Response> {
 	if (!path.startsWith('/api/')) return new Response('Not found\n', { status: 404 })
 	if (!user) throw new Refusal(401, 'Sign in first.')
 	if (request.method !== 'GET') sameOrigin(request)
+	// Local runs only: save every hub's records to D1 now, not ten minutes on (scripts/seed.ts).
+	if (call === 'POST /api/dev/flush' && devLogin(request, env)) {
+		const { results } = await env.DB.prepare('SELECT id FROM users').all<{ id: number }>()
+		await Promise.all(results.map((u) => env.HUB.get(env.HUB.idFromName(String(u.id))).flush()))
+		return json({ flushed: results.length })
+	}
 	if (call === 'GET /api/me') {
 		// The computer their cloud threads sync as is named as such, since it is no machine of theirs.
 		const cloud = (await cloudComputer(env, user)).id

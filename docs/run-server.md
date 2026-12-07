@@ -16,11 +16,12 @@ The Worker is in the `worker` folder of the [repository](https://github.com/part
 ```
 cd worker
 npm install
-cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-`.dev.vars` signs every visitor in as the Slack user ID in `DEV_LOGIN`, on localhost only. Open the printed address and follow the dashboard's setup steps.
+The first `npm run dev` copies `.dev.vars.example` to `.dev.vars`, which signs every visitor in as the Slack user ID in `DEV_LOGIN`, on localhost only, as a superadmin. Open the printed address and follow the dashboard's setup steps.
+
+To see the dashboard and the review app with data, run `npm run seed` in another terminal while the site runs. It adds made-up people and three weeks of their records, some of them scripted so that the review checks fire. Run it again to add more, or `npm run seed -- --people 20 --days 30`.
 
 ### Put it online
 

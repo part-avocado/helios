@@ -106,7 +106,7 @@ async function unsign(env: Env, signed: string): Promise<string | null> {
 }
 
 /** devLogin is the Slack user ID every visitor is signed in as, on localhost only. */
-function devLogin(request: Request, env: Env): string {
+export function devLogin(request: Request, env: Env): string {
 	const host = new URL(request.url).hostname
 	return host === 'localhost' || host === '127.0.0.1' ? env.DEV_LOGIN : ''
 }

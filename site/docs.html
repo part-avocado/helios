@@ -37,7 +37,6 @@
 			<a href="projects.html" data-i18n="nav.projects">Projects</a>
 			<a href="/settings#profile" data-own-profile data-i18n="nav.yourProfile">Your profile</a>
 			<a href="settings.html" data-i18n="nav.settings">Settings</a>
-			<a href="settings.html#account" data-i18n="nav.account">Account</a>
 			<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
 			<form method="post" action="/logout"><button data-i18n="nav.signOut">Sign out</button></form>
 		</div>
@@ -865,9 +864,9 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<h4>Run locally</h4>
 	<pre><code>cd worker
 npm install
-cp .dev.vars.example .dev.vars
 npm run dev</code></pre>
-	<p><code>.dev.vars</code> signs every visitor in as the Slack user ID in <code>DEV_LOGIN</code>, on localhost only. Open the printed address and follow the dashboard's setup steps.</p>
+	<p>The first <code>npm run dev</code> copies <code>.dev.vars.example</code> to <code>.dev.vars</code>, which signs every visitor in as the Slack user ID in <code>DEV_LOGIN</code>, on localhost only, as a superadmin. Open the printed address and follow the dashboard's setup steps.</p>
+	<p>To see the dashboard and the review app with data, run <code>npm run seed</code> in another terminal while the site runs. It adds made-up people and three weeks of their records, some of them scripted so that the review checks fire. Run it again to add more, or <code>npm run seed -- --people 20 --days 30</code>.</p>
 	<h4>Put it online</h4>
 	<p>Connect the repository to Cloudflare. You don't need to install anything.</p>
 	<ol>
