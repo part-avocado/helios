@@ -60,3 +60,37 @@ test('the site keeps its data in D1 and R2 through the bridge', async () => {
 		rmSync(config, { force: true })
 	}
 })
+
+test('Cloudflare serves the home page and docs to visitors who are not signed in, as the app does', async () => {
+	const config = new URL('../.pagestest.wrangler.json', import.meta.url)
+	writeFileSync(config, JSON.stringify({
+		name: 'pages-test',
+		main: 'src/index.ts',
+		compatibility_date: '2026-11-21',
+		assets: { directory: '../site', binding: 'ASSETS', run_worker_first: ['/', '/docs'] },
+		durable_objects: { bindings: [{ name: 'SITE', class_name: 'Site' }] },
+		migrations: [{ tag: 'v1', new_sqlite_classes: ['Site'] }],
+		d1_databases: [{ binding: 'DB', database_name: 'pages-test', database_id: 'pages-test' }],
+	}))
+	// No container runs here, so a page that reaches the app fails: these must not.
+	const cf = workerHarness({ workers: [{ configPath: config, secrets: { SESSION_SECRET: 'x' } }] })
+	const site = railsHarness({ workers: [{ secrets: { SESSION_SECRET: 'x', HCA_CLIENT_ID: 'a', HCA_CLIENT_SECRET: 'b', ADMINS: '' } }] })
+	try {
+		const { url } = await cf.listen()
+		await site.listen()
+		const kept = ['content-type', 'cache-control', 'x-frame-options', 'content-security-policy', 'x-content-type-options', 'referrer-policy', 'speculation-rules']
+		for (const path of ['/', '/docs']) {
+			const [worker, app] = [await fetch(new URL(path, url)), await site.fetch(path)]
+			assert.equal(worker.status, 200, path)
+			assert.deepEqual(kept.map((h) => worker.headers.get(h)), kept.map((h) => app.headers.get(h)), path)
+			assert.equal(await worker.text(), await app.text(), path)
+			assert.equal(await (await fetch(new URL(path, url), { method: 'HEAD' })).text(), '', path)
+		}
+		// A signed-in visitor's page shows their account, so it goes to the app.
+		assert.notEqual((await fetch(new URL('/', url), { headers: { Cookie: 'helios_session=abc' } })).status, 200)
+	} finally {
+		await site.close()
+		await cf.close()
+		rmSync(config, { force: true })
+	}
+})

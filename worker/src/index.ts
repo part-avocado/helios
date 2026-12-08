@@ -69,6 +69,42 @@ function toSite(request: Request, env: Env): Promise<Response> {
 	return site(env).fetch(new Request(request, { headers }))
 }
 
+// The pages anyone can read. The app marks them for a signed-in visitor, to
+// show their account menu; for anyone else they are the same file every
+// time, so Cloudflare serves them here without waking the container.
+const PUBLIC_PAGES = new Set(['/', '/docs'])
+
+const signedIn = (request: Request) => /(?:^|;\s*)helios_session=/.test(request.headers.get('Cookie') ?? '')
+
+// The headers the app gives every page (Guard in server/lib/middleware/guard.rb).
+// worker.test.ts checks that these pages match the app's.
+const PAGE_HEADERS = {
+	'cache-control': 'public, max-age=0, must-revalidate',
+	'x-frame-options': 'DENY',
+	'content-security-policy': [
+		"default-src 'self'",
+		"script-src 'self'",
+		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+		"font-src 'self' https://fonts.gstatic.com",
+		"img-src 'self' data:",
+		"connect-src 'self'",
+		"object-src 'none'",
+		"base-uri 'self'",
+		"frame-ancestors 'none'",
+	].join('; '),
+	'x-content-type-options': 'nosniff',
+	'referrer-policy': 'strict-origin-when-cross-origin',
+	'speculation-rules': '"/speculation-rules.json"',
+}
+
+/** publicPage serves a page anyone can read as the app serves it to a visitor who isn't signed in (Pages.serve), or null if the file isn't there. */
+async function publicPage(request: Request, env: Env): Promise<Response | null> {
+	const file = await env.ASSETS.fetch(new Request(request.url))
+	if (!file.ok || !file.headers.get('content-type')?.includes('text/html')) return null
+	const html = (await file.text()).replace(/<html\b(?![^>]*\sdata-web\b)([^>]*)>/, '<html$1 data-web>')
+	return new Response(request.method === 'HEAD' ? null : html, { headers: { 'content-type': 'text/html; charset=utf-8', ...PAGE_HEADERS } })
+}
+
 /** tick asks the app for its scheduled work. */
 async function tick(env: Env, git: boolean) {
 	const res = await site(env).fetch(new Request(`http://site.helios/internal/tick${git ? '?git=1' : ''}`, { method: 'POST', headers: { 'X-Helios-Bridge': bridgeSecret(env) } }))
@@ -88,6 +124,10 @@ export default {
 		if (path === '/up') {
 			const res = bridgeSecret(env) ? await toSite(request, env).catch(() => null) : null
 			return res?.ok ? res : Response.json({ up: false }, { status: 503, headers: { 'cache-control': 'no-store' } })
+		}
+		if (PUBLIC_PAGES.has(path) && (request.method === 'GET' || request.method === 'HEAD') && !signedIn(request) && !env.DEV_LOGIN) {
+			const page = await publicPage(request, env)
+			if (page) return page
 		}
 		if (!bridgeSecret(env)) {
 			return new Response("This server isn’t set up yet. Set SESSION_SECRET under the Worker's Settings, then Variables and Secrets.\n", { status: 503 })
