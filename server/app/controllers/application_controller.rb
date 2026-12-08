@@ -42,6 +42,7 @@ class ApplicationController < ActionController::API
     view = %w[GET HEAD].include?(method)
 
     return reply(200, { "content-type" => "application/speculationrules+json", "cache-control" => "public, max-age=3600" }, SPECULATION_RULES) if view && path == "/speculation-rules.json"
+    return up if view && path == "/up"
     # The bridge's own calls: the hourly and per-minute work, sent by the Worker's cron.
     return tick if call == "POST /internal/tick"
     return flush_hub if call == "POST /internal/flush"
@@ -368,6 +369,15 @@ class ApplicationController < ActionController::API
     Hub.flush_due
     checked = request.query_parameters["git"] == "1" ? Git.check : 0
     json(flushed: true, checked: checked)
+  end
+
+  # up says whether the site is up: it answers, and so does its database. For uptime monitors.
+  def up
+    DB.first("SELECT 1 AS y")
+    json(up: true)
+  rescue => e
+    Rails.logger.error(JSON.generate(message: "up: the database did not answer", error: e.message))
+    json({ up: false }, status: 503)
   end
 
   # flush_hub writes one account's records out now, for tests and operators, and returns the days it wrote.

@@ -60,7 +60,13 @@ const GIT_CRON = '17 * * * *'
 export default {
 	async fetch(request, env): Promise<Response> {
 		// The app's own calls are for the Worker alone.
-		if (new URL(request.url).pathname.startsWith('/internal/')) return new Response('Not found\n', { status: 404 })
+		const path = new URL(request.url).pathname
+		if (path.startsWith('/internal/')) return new Response('Not found\n', { status: 404 })
+		// Whether the site is up, for uptime monitors: the app answers it, and anything else, such as a container that isn't running, is down.
+		if (path === '/up') {
+			const res = bridgeSecret(env) ? await toSite(request, env).catch(() => null) : null
+			return res?.ok ? res : Response.json({ up: false }, { status: 503, headers: { 'cache-control': 'no-store' } })
+		}
 		if (!bridgeSecret(env)) {
 			return new Response("This server isn’t set up yet. Set SESSION_SECRET under the Worker's Settings, then Variables and Secrets.\n", { status: 503 })
 		}

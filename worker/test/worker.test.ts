@@ -1428,6 +1428,14 @@ test('pages answer HEAD as they answer GET, without a body', async () => {
 	assert.equal((await call('/dashboard', { method: 'HEAD' })).headers.get('location'), '/login?next=%2Fdashboard')
 })
 
+test('/up says the site is up to anyone, and is never cached', async () => {
+	const res = await call('/up')
+	assert.equal(res.status, 200)
+	assert.equal(res.headers.get('cache-control'), 'no-store')
+	assert.deepEqual(await res.json(), { up: true })
+	assert.equal((await call('/up', { method: 'HEAD' })).status, 200)
+})
+
 test('exporting and deleting your own data', async () => {
 	const cookie = await signIn('leaver')
 	const key = await newSyncKey(cookie)
