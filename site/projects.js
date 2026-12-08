@@ -120,6 +120,8 @@ const again = (fn, ms) => {
 
 async function loadHosted() {
 	let body
+	// Asked for alongside the report, not after it, so the page waits for one call.
+	const mine = viewing ? null : api('/api/projects').catch(() => null)
 	try {
 		body = await api('/api/report' + (viewing ? `?user=${encodeURIComponent(viewing)}` : ''))
 	} catch (e) {
@@ -132,9 +134,8 @@ async function loadHosted() {
 		document.querySelector('.nav .links .active')?.classList.remove('active')
 	} else {
 		showBan(body.ban)
-		try {
-			linked = new Map((await api('/api/projects')).projects.map((p) => [p.key, p.repos]))
-		} catch {}
+		const owned = await mine
+		if (owned) linked = new Map(owned.projects.map((p) => [p.key, p.repos]))
 	}
 	if (!body.computers.length) {
 		report = null

@@ -188,20 +188,33 @@ module Reports
   end
 
   # reports_json returns the latest report of each of a person's computers, as JSON text.
+  # Each computer's report is made as latest_payload makes it, but what they
+  # are made from is read in one trip: on Cloudflare each trip goes through
+  # the Worker, so a trip per computer made the dashboard take seconds.
   def reports_json(user_id, skip = "")
-    items = DB.all("SELECT id, synced_at FROM computers WHERE user_id = ? AND id != ? ORDER BY id", user_id, skip).filter_map do |c|
-      payload = latest_payload(c[:id])
+    list = DB.all("SELECT id, synced_at, since, report_key FROM computers WHERE user_id = ? AND id != ? ORDER BY id", user_id, skip)
+    cloud = cloud_records(user_id)
+    # Day totals, or an old report's chunks; a report in storage is read from there.
+    read = list.reject { |c| c[:since] != RECORDS && c[:report_key] }.map do |c|
+      c[:since] == RECORDS ? record_days_query(user_id, c[:id], true) : ["SELECT data FROM report_chunks WHERE computer_id = ? ORDER BY seq", c[:id]]
+    end
+    read << record_days_query(user_id, CLOUD, true) if cloud
+    read = DB.batch(read).map { |r| r[:rows] }
+    items = list.filter_map do |c|
+      payload = if c[:since] == RECORDS then payload_of_days(read.shift, c[:synced_at])
+      elsif c[:report_key] then Store.get_text(c[:report_key])
+      else (chunks = read.shift).empty? ? nil : chunks.map { |r| r[:data] }.join
+      end
       payload && "{\"id\":#{JSON.generate(c[:id])},\"synced_at\":#{c[:synced_at]},\"report\":#{payload}}"
     end
-    cloud = cloud_records(user_id)
-    items << "{\"id\":\"#{CLOUD}\",\"synced_at\":#{cloud[:synced_at]},\"report\":#{record_payload(user_id, CLOUD, cloud[:synced_at])}}" if cloud
+    items << "{\"id\":\"#{CLOUD}\",\"synced_at\":#{cloud[:synced_at]},\"report\":#{payload_of_days(read.shift, cloud[:synced_at])}}" if cloud
     "[#{items.join(",")}]"
   end
 
   # dashboard_json is what a person's dashboard reads, as the members of a JSON object.
   def dashboard_json(user_id)
     dup = duplicate_cloud(user_id)
-    totals = person_totals(user_id, dup)
+    totals = person_totals(user_id)
     per_day = Hash.new(0)
     totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
     days = per_day.keys.sort.map { |d| { "date" => d, "engaged_seconds" => per_day[d] } }
@@ -227,15 +240,20 @@ module Reports
     sends ? Events.cloud_computer(user_id)[:id] : ""
   end
 
-  def record_days(user_id, computer_id, blocks = false)
-    DB.all("SELECT day, witnessed_seconds + unwitnessed_seconds AS s, projects, #{blocks ? "blocks, " : ""}updated_at FROM prompt_days WHERE user_id = ? AND computer_id = ? ORDER BY day DESC LIMIT 400", user_id, computer_id)
+  def record_days(user_id, computer_id, blocks = false) = DB.all(*record_days_query(user_id, computer_id, blocks))
+
+  # record_days_query is record_days as a statement, to read in a batch with others.
+  def record_days_query(user_id, computer_id, blocks = false)
+    ["SELECT day, witnessed_seconds + unwitnessed_seconds AS s, projects, #{blocks ? "blocks, " : ""}updated_at FROM prompt_days WHERE user_id = ? AND computer_id = ? ORDER BY day DESC LIMIT 400", user_id, computer_id]
   end
 
   def name_of(key) = (key.split(%r{[\\/]}).reject(&:empty?).last || "")[0, 80].then { |n| n.empty? ? "unnamed" : n }
 
   # record_payload makes, from a computer's day totals and work blocks, the same shape of payload a synced report has.
-  def record_payload(user_id, computer_id, synced_at)
-    rows = record_days(user_id, computer_id, true)
+  def record_payload(user_id, computer_id, synced_at) = payload_of_days(record_days(user_id, computer_id, true), synced_at)
+
+  # payload_of_days is record_payload from day totals already read, with their blocks.
+  def payload_of_days(rows, synced_at)
     projects = Hash.new(0)
     blocks = []
     rows.each do |d|
@@ -309,12 +327,13 @@ module Reports
   end
 
   # person_totals adds up a person's time: their synced reports and the account's rollup of its records.
-  def person_totals(user_id, dup = nil)
-    rows = DB.all(<<~SQL, user_id, RECORDS, dup || duplicate_cloud(user_id))
-      SELECT engaged_seconds, days, projects FROM computers WHERE user_id = ?1 AND since != ?2 AND id != ?3
+  # The old Amp-cloud computer is left out when the same time is in the records, as duplicate_cloud says, decided in the query so it all takes one trip.
+  def person_totals(user_id)
+    rows, rolled = DB.batch([[<<~SQL, user_id, RECORDS, Events.cloud_computer(user_id)[:id]], record_days_query(user_id, "")]).map { |r| r[:rows] }
+      SELECT engaged_seconds, days, projects FROM computers WHERE user_id = ?1 AND since != ?2
+      AND id != CASE WHEN EXISTS (SELECT 1 FROM prompt_days WHERE user_id = ?1 AND computer_id = 'cloud') THEN ?3 ELSE '' END
       AND NOT EXISTS (SELECT 1 FROM prompt_days p WHERE p.user_id = ?1 AND p.computer_id = computers.id)
     SQL
-    rolled = record_days(user_id, "")
     all = {}
     add = ->(key, name, seconds) { (all[key] ||= { key: key, name: name, engaged_seconds: 0 })[:engaged_seconds] += seconds }
     rows.each { |c| (Helios.parse_stored(c[:projects]) || {}).each { |key, (name, seconds)| add.call(key, name, seconds) } }
