@@ -1,13 +1,15 @@
-// The projects page: every project in a person's reports, as a card, with the
-// time spent on it in the range picked. A card opens the dashboard for just
-// that project. On the hosted site the reports are the signed-in visitor's
-// synced ones (/api/report); from `helios dashboard` it is the signed
-// report made live on this computer. reports.js reads both.
+// The projects page: every project worked on in the range picked, as a card,
+// with the time spent on it. A card opens the dashboard for just that
+// project. The server adds up each project (/api/dashboard, through
+// reports.js): on the hosted site from the visitor's synced stats, from
+// `helios dashboard` from this computer's. The page shows at once, and the
+// cards fill in as they arrive, with a small note while they are fetched.
 const hosted = 'hosted' in document.documentElement.dataset
 const params = new URLSearchParams(location.search)
 // Set when a reviewer opens someone else's projects, as on the dashboard.
 const viewing = hosted ? params.get('user') : null
-let report = null
+let data = null // the server's latest answer
+let live = false // whether `helios dashboard` has answered
 let days = rangeFrom(params)
 let query = params.get('q') || ''
 // The GitHub repositories the visitor linked to each of their projects, by key, once loaded.
@@ -19,10 +21,10 @@ const repoOf = (key) => (REPO.test(key) ? key : '')
 
 const LINK = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
-// The page shows one of four things: the projects, that there are none yet, a
-// notice, or, until the first answer arrives, the shapes of the cards to come.
+// The page shows one of three things: the projects, that there are none yet,
+// or a notice. It starts on the projects, which fill in when they arrive.
 function reveal(id) {
-	for (const part of ['content', 'empty', 'notice', 'loading']) $(part).hidden = part !== id
+	for (const part of ['content', 'empty', 'notice']) $(part).hidden = part !== id
 	$('range').hidden = id !== 'content'
 }
 
@@ -34,25 +36,6 @@ function notice(title, html, retry = false) {
 	$('notice-actions').hidden = !retry
 }
 
-// projects adds up each project's blocks in the range, and when it was last worked on at all.
-function projects() {
-	const from = addDays(new Date(), -(days - 1))
-	const all = new Map()
-	for (const b of report.blocks || []) {
-		const key = b.project.key
-		const p = all.get(key) || { key, name: b.project.name, engaged: 0, prompts: 0, tools: new Map(), last: 0 }
-		const end = Date.parse(b.end)
-		p.last = Math.max(p.last, end)
-		if (end >= from.getTime()) {
-			p.engaged += b.engaged_seconds
-			p.prompts += b.prompts
-			for (const tool of b.tools?.length ? b.tools : ['unknown']) p.tools.set(tool, (p.tools.get(tool) || 0) + b.engaged_seconds / Math.max(1, b.tools?.length || 1))
-		}
-		all.set(key, p)
-	}
-	return [...all.values()]
-}
-
 // dashURL is the dashboard for one project, for the same person and range.
 function dashURL(key) {
 	const q = new URLSearchParams()
@@ -62,35 +45,33 @@ function dashURL(key) {
 	return 'dashboard.html?' + q
 }
 
-function card(p, total, max) {
+function card(p, max) {
 	const repos = linked.get(p.key) ?? (repoOf(p.key) ? [repoOf(p.key)] : [])
 	const repo = repos[0]
-	const tools = [...p.tools].sort((a, b) => b[1] - a[1]).map(([tool]) => `<span class="tag">${esc(tool === 'unknown' ? t('dash.unknownTool') : tool)}</span>`).join('')
-	const share = total ? Math.round((p.engaged / total) * 100) : 0
+	const tools = p.tools.map((tool) => `<span class="tag">${esc(tool === 'unknown' ? t('dash.unknownTool') : tool)}</span>`).join('')
 	return `<article class="project-card">
 		<h2><a class="open" href="${esc(dashURL(p.key))}" title="${esc(t('projects.open', { name: p.name }))}">${esc(p.name)}</a></h2>
 		<p class="key">${repo ? `<a class="repo" href="https://${esc(repo)}" rel="nofollow noopener" title="${esc(t('projects.repo', { repo }))}"><span>${esc(repo)}</span>${LINK}</a>${repos.length > 1 ? ` <span class="muted">+${repos.length - 1}</span>` : ''}` : `<span title="${esc(p.key)}">${esc(p.key)}</span>`}</p>
-		<div class="time"><b>${dur(p.engaged)}</b><span class="muted">${t('projects.share', { pct: share + '%' })}</span></div>
-		<div class="track" aria-hidden="true"><div class="fill" style="width:${max ? (p.engaged / max) * 100 : 0}%"></div></div>
+		<div class="time"><b>${dur(p.engaged_seconds)}</b><span class="muted">${t('projects.share', { pct: p.share + '%' })}</span></div>
+		<div class="track" aria-hidden="true"><div class="fill" style="width:${max ? (p.engaged_seconds / max) * 100 : 0}%"></div></div>
 		<dl class="facts-row">
 			<div><dt>${t('dash.col.prompts')}</dt><dd>${count(p.prompts)}</dd></div>
-			<div><dt>${t('projects.lastActive')}</dt><dd title="${esc(new Date(p.last).toLocaleString(LANG))}">${esc(ago(p.last))}</dd></div>
+			<div><dt>${t('projects.lastActive')}</dt><dd title="${esc(new Date(p.last_active).toLocaleString(LANG))}">${esc(ago(p.last_active))}</dd></div>
 		</dl>
 		<p class="tools">${tools}</p>
 	</article>`
 }
 
 function render() {
-	if (!report) return
-	const list = projects()
-	if (!list.length) return showEmpty()
+	if (!data) return
+	if (!data.has_data) return showEmpty()
 	reveal('content')
-	const inRange = list.filter((p) => p.engaged > 0).sort((a, b) => b.engaged - a.engaged || b.last - a.last)
+	// The server sends the projects in range, the most engaged first; the search only narrows them.
+	const inRange = data.projects.filter((p) => p.engaged_seconds > 0)
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean)
 	const shown = inRange.filter((p) => words.every((w) => (p.name + ' ' + p.key).toLowerCase().includes(w)))
-	const total = inRange.reduce((n, p) => n + p.engaged, 0)
-	const max = Math.max(0, ...inRange.map((p) => p.engaged))
-	$('cards').innerHTML = shown.map((p) => card(p, total, max)).join('')
+	const max = Math.max(0, ...inRange.map((p) => p.engaged_seconds))
+	$('cards').innerHTML = shown.map((p) => card(p, max)).join('')
 	$('count').textContent = shown.length || !words.length ? tn('projects.count', shown.length) : ''
 	$('none').hidden = shown.length > 0
 	$('none').textContent = inRange.length ? t('projects.noMatch', { q: query.trim() }) : t('projects.noneInRange')
@@ -118,61 +99,52 @@ const again = (fn, ms) => {
 	timer = setTimeout(fn, ms)
 }
 
-async function loadHosted() {
+// load asks for the projects of the range picked, and shows them. On the
+// hosted site it asks again every five minutes; from `helios dashboard`,
+// every 30 seconds, as the logs grow.
+async function load() {
+	clearTimeout(timer)
 	let body
-	// Asked for alongside the report, not after it, so the page waits for one call.
-	const mine = viewing ? null : api('/api/projects').catch(() => null)
+	// Asked for alongside the numbers, not after them, so the page waits for one call.
+	const mine = hosted && !viewing ? api('/api/projects').catch(() => null) : null
 	try {
-		body = await api('/api/report' + (viewing ? `?user=${encodeURIComponent(viewing)}` : ''))
+		body = await summary({ days, user: viewing })
+		if (!body) return // overtaken by a newer range, whose answer is on its way
 	} catch (e) {
-		if (report) $('status').textContent = t('dash.status.unreachable')
-		else notice(viewing ? t('dash.notice.cannotLoadThese') : t('dash.notice.cannotLoadYour'), esc(e.message), true)
-		return again(loadHosted, 15000)
-	}
-	if (viewing) {
-		$('title').textContent = body.person.name ? t('projects.for', { name: body.person.name }) : t('projects.theirs')
-		document.querySelector('.nav .links .active')?.classList.remove('active')
-	} else {
-		showBan(body.ban)
-		const owned = await mine
-		if (owned) linked = new Map(owned.projects.map((p) => [p.key, p.repos]))
-	}
-	if (!body.computers.length) {
-		report = null
-		$('status').textContent = ''
-		showEmpty()
-		return again(loadHosted, 10000) // so the projects appear as soon as the first sync lands
-	}
-	const last = Math.max(...body.computers.map((c) => c.synced_at))
-	const stale = Date.now() - last > 3 * 86400000
-	report = merge(body.computers, body.days)
-	$('status').innerHTML = `<span class="dot${stale ? ' old' : ''}"></span>${t('dash.status.synced', { ago: esc(ago(last)), from: tn('common.computer', body.computers.length) })}`
-	render()
-	again(loadHosted, 5 * 60000)
-}
-
-// loadLocal reads the live report that `helios dashboard` serves on this computer.
-async function loadLocal() {
-	let body
-	try {
-		const res = await fetch('/api/report?since=365d', { cache: 'no-store' })
-		if (!res.ok) throw new Error(res.status)
-		body = await res.json()
-	} catch {
-		if (!report) return notice(t('dash.notice.liveOnComputer'), t('dash.notice.liveHowTo'))
+		if (hosted) {
+			if (data) $('status').textContent = t('dash.status.unreachable')
+			else notice(viewing ? t('dash.notice.cannotLoadThese') : t('dash.notice.cannotLoadYour'), esc(e.message), true)
+			return again(load, 15000)
+		}
+		if (!live) return notice(t('dash.notice.liveOnComputer'), t('dash.notice.liveHowTo'))
 		$('status').textContent = t('dash.status.lostContact')
-		return again(loadLocal, 5000)
+		return again(load, 5000)
 	}
-	try {
-		const p = await verify(body)
-		report = p.report
-		$('status').innerHTML = `<span class="dot live"></span>${t('dash.status.live', { time: new Date().toLocaleTimeString(LANG), note: verifiedNote(p) })}`
-		render()
-	} catch (e) {
-		if (report) $('status').textContent = e.message
-		else notice(t('dash.notice.cannotShow'), esc(e.message))
+	if (hosted) {
+		if (viewing) {
+			$('title').textContent = body.person.name ? t('projects.for', { name: body.person.name }) : t('projects.theirs')
+			document.querySelector('.nav .links .active')?.classList.remove('active')
+		} else {
+			showBan(body.ban)
+			const owned = await mine
+			if (owned) linked = new Map(owned.projects.map((p) => [p.key, p.repos]))
+		}
+		if (!body.computers.length) {
+			data = null
+			$('status').textContent = ''
+			showEmpty()
+			return again(load, 10000) // so the projects appear as soon as the first sync lands
+		}
+		const last = Math.max(...body.computers.map((c) => c.synced_at))
+		const stale = Date.now() - last > 3 * 86400000
+		$('status').innerHTML = `<span class="dot${stale ? ' old' : ''}"></span>${t('dash.status.synced', { ago: esc(ago(last)), from: tn('common.computer', body.computers.length) })}`
+	} else {
+		live = true
+		$('status').innerHTML = `<span class="dot live"></span>${t('dash.status.live', { time: new Date().toLocaleTimeString(LANG) })}`
 	}
-	again(loadLocal, 30000)
+	data = body
+	render()
+	again(load, hosted ? 5 * 60000 : 30000)
 }
 
 for (const b of document.querySelectorAll('#range button')) {
@@ -181,7 +153,7 @@ for (const b of document.querySelectorAll('#range button')) {
 		days = Number(b.dataset.days)
 		for (const o of document.querySelectorAll('#range button')) o.setAttribute('aria-pressed', String(o === b))
 		syncURL()
-		render()
+		load()
 	})
 }
 $('search').value = query
@@ -197,10 +169,6 @@ $('search').addEventListener('keydown', (e) => {
 		render()
 	}
 })
-$('notice-retry').addEventListener('click', () => {
-	reveal('loading')
-	loadHosted()
-})
+$('notice-retry').addEventListener('click', () => load())
 
-if (hosted) loadHosted()
-else loadLocal()
+load()

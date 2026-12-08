@@ -66,9 +66,9 @@
 	<div class="dash-head">
 		<div class="dash-title">
 			<h1 id="title" data-i18n="dash.yourStats">Your stats</h1>
-			<p class="status-line"><span class="status" id="status"></span><span class="status" id="live-now" aria-live="polite" hidden></span></p>
+			<p class="status-line"><span class="status" id="status"></span><span class="status fetching" id="fetching" role="status" hidden data-i18n="common.fetching">Fetching data…</span><span class="status" id="live-now" aria-live="polite" hidden></span></p>
 		</div>
-		<div class="seg" id="range" role="group" aria-label="Range" hidden data-i18n-attr="aria-label:dash.timeRange">
+		<div class="seg" id="range" role="group" aria-label="Range" data-i18n-attr="aria-label:dash.timeRange">
 			<button data-days="7" data-i18n="dash.range7">7 days</button>
 			<button data-days="30" aria-pressed="true" data-i18n="dash.range30">30 days</button>
 			<button data-days="365" data-i18n="dash.rangeYear">Year</button>
@@ -89,24 +89,7 @@
 		<p class="actions" id="notice-actions" hidden><button class="btn" type="button" id="notice-retry" data-i18n="common.tryAgain">Try again</button></p>
 	</div>
 
-	<!-- Until the first answer arrives: the page's own shapes, so nothing jumps when the stats do. -->
-	<div id="loading" class="loading" role="status" aria-label="Loading your stats…" data-i18n-attr="aria-label:dash.loading">
-		<div class="stats six">
-			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
-			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
-			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
-			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
-			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
-			<div class="stat"><span class="skeleton label"></span><span class="skeleton value"></span><span class="skeleton hint"></span></div>
-		</div>
-		<div class="panels">
-			<div class="panel wide"><span class="skeleton chart"></span></div>
-			<div class="panel"><span class="skeleton chart"></span></div>
-			<div class="panel"><span class="skeleton chart"></span></div>
-		</div>
-	</div>
-
-	<div id="content" hidden>
+	<div id="content">
 		<div class="chips" id="chips" hidden></div>
 		<!-- One project's own settings, on its page (?project=), for its owner. -->
 		<section class="panel project-settings" id="project-settings" hidden>

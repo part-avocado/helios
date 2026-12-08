@@ -211,14 +211,30 @@ module Reports
     "[#{items.join(",")}]"
   end
 
-  # dashboard_json is what a person's dashboard reads, as the members of a JSON object.
+  # dashboard_json is a person's latest reports and day totals, as the members of a JSON object (GET /api/report).
   def dashboard_json(user_id)
-    dup = duplicate_cloud(user_id)
-    totals = person_totals(user_id)
-    per_day = Hash.new(0)
-    totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
+    per_day = account_days(user_id)
     days = per_day.keys.sort.map { |d| { "date" => d, "engaged_seconds" => per_day[d] } }
-    "\"days\":#{Helios.json(days)},\"computers\":#{reports_json(user_id, dup)}"
+    "\"days\":#{Helios.json(days)},\"computers\":#{reports_json(user_id, duplicate_cloud(user_id))}"
+  end
+
+  # dashboard_input is what Dashboard adds up for a person: each computer's
+  # id and when it last synced, every work block in their latest reports, and
+  # the account's day totals, where time on two computers at once counts once.
+  def dashboard_input(user_id)
+    computers = JSON.parse(reports_json(user_id, duplicate_cloud(user_id)))
+    blocks = computers.flat_map do |c|
+      report = c["report"].is_a?(Hash) ? c["report"]["report"] : nil
+      Dashboard.blocks(report.is_a?(Hash) ? report["blocks"] : nil)
+    end
+    [computers.map { |c| { "id" => c["id"], "synced_at" => c["synced_at"] } }, blocks, account_days(user_id)]
+  end
+
+  # account_days adds up a person's engaged seconds by date, from every computer and their records.
+  def account_days(user_id)
+    per_day = Hash.new(0)
+    person_totals(user_id)[:days].each { |c| c.each { |date, s| per_day[date] += s } }
+    per_day
   end
 
   def cloud_records(user_id)

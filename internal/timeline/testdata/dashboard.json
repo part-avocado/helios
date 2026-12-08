@@ -1,0 +1,162 @@
+[
+	{
+		"name": "hours, days, and tools follow the visitor's time zone; a picked day lists its blocks",
+		"tz": "America/New_York",
+		"now": "2026-12-08T15:00:00Z",
+		"options": { "range": 7, "project": "", "pick": "2026-12-07", "span": 1 },
+		"totals": null,
+		"blocks": [
+			{ "project": { "key": "a", "name": "A" }, "start": "2026-12-08T13:30:00Z", "end": "2026-12-08T14:30:00Z", "engaged_seconds": 3600, "prompts": 3, "tokens_in": 10, "tokens_out": 5, "tokens_cached": 0, "tools": ["amp", "codex"] },
+			{ "project": { "key": "b", "name": "B" }, "start": "2026-12-07T23:30:00Z", "end": "2026-12-08T00:30:00Z", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 1, "tokens_out": 1, "tokens_cached": 0, "tools": [] },
+			{ "project": { "key": "a", "name": "A" }, "start": "2026-10-01T10:00:00Z", "end": "2026-10-01T11:00:00Z", "engaged_seconds": 100, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"] }
+		],
+		"expect": {
+			"today": "2026-12-08",
+			"first": "2026-12-02",
+			"has_data": true,
+			"project": null,
+			"engaged_seconds": 5400,
+			"today_seconds": 3600,
+			"active_days": 2,
+			"streak": 2,
+			"prompts": 4,
+			"tokens_in": 11,
+			"tokens_out": 6,
+			"top": { "key": "a", "name": "A", "engaged_seconds": 3600 },
+			"hours": [[8, 1800, 33], [9, 1800, 33], [18, 900, 17], [19, 900, 17]],
+			"tools": [
+				{ "tool": "amp", "engaged_seconds": 1800, "share": 33 },
+				{ "tool": "codex", "engaged_seconds": 1800, "share": 33 },
+				{ "tool": "unknown", "engaged_seconds": 1800, "share": 33 }
+			],
+			"projects": [
+				{ "key": "a", "name": "A", "engaged_seconds": 3600, "prompts": 3, "tokens_in": 10, "tokens_out": 5, "tokens_cached": 0, "tools": ["amp", "codex"], "last_active": 1796740200000, "share": 67 },
+				{ "key": "b", "name": "B", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 1, "tokens_out": 1, "tokens_cached": 0, "tools": ["unknown"], "last_active": 1796689800000, "share": 33 }
+			],
+			"heatmap": [
+				{ "date": "2026-10-01", "engaged_seconds": 100 },
+				{ "date": "2026-12-07", "engaged_seconds": 1800 },
+				{ "date": "2026-12-08", "engaged_seconds": 3600 }
+			],
+			"pick": { "date": "2026-12-07", "span": 1, "engaged_seconds": 1800 },
+			"day": {
+				"date": "2026-12-07",
+				"engaged_seconds": 1800,
+				"blocks": [{ "project": { "key": "b", "name": "B" }, "tools": ["unknown"], "start": 1796686200000, "end": 1796689800000, "engaged_seconds": 1800 }]
+			},
+			"blocks": [
+				{ "project": { "key": "b", "name": "B" }, "start": 1796686200000, "end": 1796689800000, "engaged_seconds": 1800, "prompts": 1, "tokens_in": 1, "tokens_out": 1, "tokens_cached": 0, "tools": [] }
+			]
+		}
+	},
+	{
+		"name": "day totals count two projects at once only once, and a year is shown by week",
+		"tz": "UTC",
+		"now": "2026-12-08T12:00:00Z",
+		"options": { "range": 365, "project": "", "pick": "", "span": 0 },
+		"totals": { "2026-12-08": 3600, "2026-12-01": 7200, "2025-12-01": 50 },
+		"blocks": [
+			{ "project": { "key": "p", "name": "P" }, "start": "2026-12-08T10:00:00Z", "end": "2026-12-08T11:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"] },
+			{ "project": { "key": "q", "name": "Q" }, "start": "2026-12-08T10:00:00Z", "end": "2026-12-08T11:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code"] }
+		],
+		"expect": {
+			"first": "2025-12-09",
+			"engaged_seconds": 10800,
+			"today_seconds": 3600,
+			"active_days": 2,
+			"streak": 1,
+			"bars": { "step": 7, "count": 52, "nonzero": [["2026-11-25", 7200], ["2026-12-02", 3600]] },
+			"heatmap": [
+				{ "date": "2026-12-01", "engaged_seconds": 7200 },
+				{ "date": "2026-12-08", "engaged_seconds": 3600 }
+			],
+			"tools": [
+				{ "tool": "amp", "engaged_seconds": 3600, "share": 50 },
+				{ "tool": "claude-code", "engaged_seconds": 3600, "share": 50 }
+			],
+			"top": { "key": "p", "name": "P", "engaged_seconds": 3600 },
+			"pick": null,
+			"day": {
+				"date": "2026-12-08",
+				"engaged_seconds": 3600,
+				"blocks": [
+					{ "project": { "key": "p", "name": "P" }, "tools": ["amp"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 3600 },
+					{ "project": { "key": "q", "name": "Q" }, "tools": ["claude-code"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 3600 }
+				]
+			}
+		}
+	},
+	{
+		"name": "a picked project adds up its own blocks, not the day totals",
+		"tz": "UTC",
+		"now": "2026-12-08T12:00:00Z",
+		"options": { "range": 7, "project": "q", "pick": "", "span": 0 },
+		"totals": { "2026-12-08": 3600, "2026-12-01": 7200 },
+		"blocks": [
+			{ "project": { "key": "p", "name": "P" }, "start": "2026-12-08T10:00:00Z", "end": "2026-12-08T11:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"] },
+			{ "project": { "key": "q", "name": "Q" }, "start": "2026-12-08T10:00:00Z", "end": "2026-12-08T11:00:00Z", "engaged_seconds": 1200, "prompts": 2, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code"] }
+		],
+		"expect": {
+			"project": { "key": "q", "name": "Q" },
+			"engaged_seconds": 1200,
+			"prompts": 2,
+			"top": { "key": "q", "name": "Q", "engaged_seconds": 1200 },
+			"heatmap": [{ "date": "2026-12-08", "engaged_seconds": 1200 }],
+			"day": {
+				"date": "2026-12-08",
+				"engaged_seconds": 1200,
+				"blocks": [{ "project": { "key": "q", "name": "Q" }, "tools": ["claude-code"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 1200 }]
+			}
+		}
+	},
+	{
+		"name": "an unknown project shows everything, and the range starts on its first day",
+		"tz": "UTC",
+		"now": "2026-12-08T12:00:00Z",
+		"options": { "range": 7, "project": "gone", "pick": "", "span": 0 },
+		"totals": { "2026-12-08": 3600, "2026-12-01": 7200 },
+		"blocks": [
+			{ "project": { "key": "p", "name": "P" }, "start": "2026-12-08T10:00:00Z", "end": "2026-12-08T11:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"] }
+		],
+		"expect": {
+			"project": null,
+			"first": "2026-12-02",
+			"engaged_seconds": 3600,
+			"active_days": 1,
+			"bars": { "step": 1, "count": 7, "nonzero": [["2026-12-08", 3600]] }
+		}
+	},
+	{
+		"name": "with nothing today, the day shown is the latest with work, and the streak is broken",
+		"tz": "UTC",
+		"now": "2026-12-08T12:00:00Z",
+		"options": { "range": 30, "project": "", "pick": "", "span": 0 },
+		"totals": null,
+		"blocks": [
+			{ "project": { "key": "p", "name": "P" }, "start": "2026-12-05T10:00:00Z", "end": "2026-12-05T11:00:00Z", "engaged_seconds": 600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"] }
+		],
+		"expect": {
+			"today_seconds": 0,
+			"streak": 0,
+			"day": {
+				"date": "2026-12-05",
+				"engaged_seconds": 600,
+				"blocks": [{ "project": { "key": "p", "name": "P" }, "tools": ["amp"], "start": 1796464800000, "end": 1796468400000, "engaged_seconds": 600 }]
+			}
+		}
+	},
+	{
+		"name": "hours begin where the zone says, even half an hour off UTC",
+		"tz": "Asia/Kolkata",
+		"now": "2026-12-08T12:00:00Z",
+		"options": { "range": 7, "project": "", "pick": "", "span": 0 },
+		"totals": null,
+		"blocks": [
+			{ "project": { "key": "p", "name": "P" }, "start": "2026-12-08T04:00:00Z", "end": "2026-12-08T05:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"] }
+		],
+		"expect": {
+			"hours": [[9, 1800, 50], [10, 1800, 50]],
+			"streak": 1
+		}
+	}
+]

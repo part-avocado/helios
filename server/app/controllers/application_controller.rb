@@ -187,6 +187,21 @@ class ApplicationController < ActionController::API
       person = other.match?(/\A\d+\z/) ? DB.first("SELECT id, name, slack_id FROM users WHERE id = ?", other.to_i) : nil
       raise Refusal.new(404, "No such person.") unless person
       return json_text("{\"person\":#{Helios.json(person)},#{Reports.dashboard_json(person[:id])}}")
+    when "GET /api/dashboard"
+      # Every number the dashboard and projects pages show, for what they picked (Dashboard).
+      q = request.query_parameters
+      other = q["user"].to_s
+      about = if other.empty? then { "ban" => own_ban(user) }
+      else
+        Staff.need(user, 1)
+        person = other.match?(/\A\d+\z/) ? DB.first("SELECT id, name, slack_id FROM users WHERE id = ?", other.to_i) : nil
+        raise Refusal.new(404, "No such person.") unless person
+        { "person" => person }
+      end
+      computers, blocks, totals = Reports.dashboard_input(person ? person[:id] : user.id)
+      summary = Dashboard.summary(blocks, totals: totals, range: q["days"].to_i, project: q["project"].presence, pick: q["pick"].presence && [q["pick"], q["span"].to_i],
+        zone: Dashboard.zone(q["tz"]), now: Helios.now_ms)
+      return json(about.merge("computers" => computers).merge(summary))
     when "POST /api/reports"
       raise Refusal.new(403, Staff.ban_message) if user.ban
       return json(computer: Reports.store(user, read_text(Reports::MAX_REPORT_BYTES), "upload"))

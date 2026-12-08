@@ -1,156 +1,81 @@
-// The dashboard shows helios reports. On the hosted site they are the
-// signed-in visitor's synced reports (/api/report). From `helios dashboard`
-// it is one signed report made live on this computer.
+// The dashboard shows a person's time. On the hosted site it is the
+// signed-in visitor's synced stats; from `helios dashboard`, this
+// computer's. The server adds up every number (/api/dashboard, through
+// reports.js), and this page lays them out. The page shows at once, and the
+// numbers fill in as they arrive, with a small note while they are fetched.
 const DAY = 86400000
 const hosted = 'hosted' in document.documentElement.dataset
 const params = new URLSearchParams(location.search)
 // Set when a neoadmin or superadmin opens someone else's stats from the review app.
 const viewing = hosted ? params.get('user') : null
-let report = null
+let data = null // the server's latest answer
 // The range, and the project picked, come from the address (?days=7&project=…),
 // and are kept in it, so a view can be linked, reloaded, and bookmarked.
 let days = rangeFrom(params)
-let live = false
+let live = false // whether `helios dashboard` has answered
 
 // What the visitor has picked. Clicking a day on the heatmap or a bar picks
 // that day (a week, on the yearly chart) and shows its work blocks below.
 // Clicking a project picks it, and then every number and chart follows it.
 // Clicking either again clears it.
 let heatScrolled = false
-let pick = null // { from: Date, to: Date, label: string }
+let pick = null // { date: 'YYYY-MM-DD', span: 1 or 7, label }
 let only = params.get('project') || null // a project key
 
 const fmtDay = new Intl.DateTimeFormat(LANG, { weekday: 'short', month: 'short', day: 'numeric' })
 const fmtShort = new Intl.DateTimeFormat(LANG, { month: 'short', day: 'numeric' })
 const hm = new Intl.DateTimeFormat(LANG, { hour: '2-digit', minute: '2-digit' })
 const hourName = (h) => new Date(2000, 0, 1, h % 24).toLocaleTimeString(LANG, { hour: 'numeric' })
-const pct = (v, of) => (of ? Math.round((v / of) * 100) : 0) + '%'
 
 const X = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
 
 function render() {
-	if (!report) return
-	const now = new Date()
-	const from = addDays(now, -(days - 1))
-	const all = (report.blocks || []).map((b) => ({ ...b, s: new Date(b.start), e: new Date(b.end), tools: b.tools || [] }))
-	if (only && !all.some((b) => b.project.key === only)) only = null
-	const scoped = only ? all.filter((b) => b.project.key === only) : all
-	const blocks = scoped.filter((b) => b.e >= from)
+	const s = data
+	if (!s) return
+	$('s-total').textContent = dur(s.engaged_seconds)
+	$('s-total-hint').textContent = t('dash.activeSummary', { days: tn('common.activeDay', s.active_days), avg: dur(s.active_days ? s.engaged_seconds / s.active_days : 0) })
+	$('s-today').textContent = dur(s.today_seconds)
+	$('s-today-hint').textContent = s.today_seconds ? t('dash.keepGoing') : t('dash.nothingToday')
+	$('s-streak').textContent = tn('common.day', s.streak)
+	$('s-top').textContent = s.top?.name || '-'
+	$('s-top').title = s.top?.name || '' // in full, where the card cuts a long name short
+	$('s-top-hint').textContent = s.top ? dur(s.top.engaged_seconds) : ''
+	$('s-prompts').textContent = count(s.prompts)
+	$('s-tokens').textContent = count(s.tokens_in + s.tokens_out)
+	$('s-tokens-hint').textContent = t('dash.tokenHint', { read: count(s.tokens_in), written: count(s.tokens_out), cached: count(s.tokens_cached) })
 
-	// Per-day, per-hour, and per-tool totals from the blocks in range.
-	const perDay = new Map(), perHour = new Array(24).fill(0), tools = new Map()
-	let total = 0, prompts = 0, tin = 0, tout = 0, tcached = 0
-	for (const b of blocks) {
-		total += b.engaged_seconds
-		prompts += b.prompts
-		tin += b.tokens_in
-		tout += b.tokens_out
-		// Reports and records from before cached tokens were kept have none.
-		tcached += b.tokens_cached || 0
-		const k = dayKey(b.s)
-		perDay.set(k, (perDay.get(k) || 0) + b.engaged_seconds)
-		// Spread engaged time over the hours the block spans.
-		const span = Math.max(1, b.e - b.s)
-		for (let t = b.s.getTime(); t < b.e.getTime() || t === b.s.getTime(); ) {
-			const d = new Date(t)
-			const next = Math.min(b.e.getTime(), new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours() + 1).getTime())
-			perHour[d.getHours()] += (b.engaged_seconds * Math.max(next - t, b.e > b.s ? 0 : 1)) / span
-			if (next <= t) break
-			t = next
-		}
-		for (const t of b.tools.length ? b.tools : ['unknown']) {
-			tools.set(t, (tools.get(t) || 0) + b.engaged_seconds / Math.max(1, b.tools.length))
-		}
-	}
-	// The table lists every project in range, so another can be picked at any time.
-	const projects = new Map()
-	for (const b of all) {
-		if (b.e < from) continue
-		const p = projects.get(b.project.key) || { key: b.project.key, name: b.project.name, engaged: 0, prompts: 0, tin: 0, tout: 0, tcached: 0 }
-		p.engaged += b.engaged_seconds
-		p.prompts += b.prompts
-		p.tin += b.tokens_in
-		p.tout += b.tokens_out
-		p.tcached += b.tokens_cached || 0
-		projects.set(b.project.key, p)
-	}
-	// Reports from helios 0.4 and later carry per-day totals that count time
-	// on two projects at once only once, as the helios command does. Summing
-	// blocks, the fallback for older reports and for one project, counts that
-	// time twice.
-	const totals = only ? null : dayTotals()
-	if (totals) {
-		perDay.clear()
-		total = 0
-		for (let i = 0; i < days; i++) {
-			const k = dayKey(addDays(from, i)), v = totals.get(k) || 0
-			if (v) perDay.set(k, v)
-			total += v
-		}
-	}
+	renderChips()
+	renderDay()
+	renderHeatmap()
+	renderBars()
 
-	// Streak: consecutive days with activity, ending today (or yesterday, if nothing yet today).
-	const allDays = new Set(scoped.map((b) => dayKey(b.s)))
-	let streak = 0
-	let d = startOfDay(now)
-	if (!allDays.has(dayKey(d))) d = addDays(d, -1)
-	while (allDays.has(dayKey(d))) {
-		streak++
-		d = addDays(d, -1)
-	}
+	const maxHour = Math.max(...s.hours.map((h) => h.engaged_seconds))
+	$('hours-peak').textContent = maxHour > 0 ? t('dash.busiest', { hour: hourName(s.hours.findIndex((h) => h.engaged_seconds === maxHour)) }) : ''
+	$('hours').innerHTML = s.hours.map((h, i) =>
+		`<div class="col"${tipAttrs(t('dash.hourRange', { from: hourName(i), to: hourName(i + 1) }), h.engaged_seconds ? t('dash.hourTip', { time: dur(h.engaged_seconds), pct: h.share + '%' }) : t('common.noActivity'))}><i style="height:${maxHour ? (h.engaged_seconds / maxHour) * 100 : 0}%"></i></div>`).join('')
 
-	const ranked = [...projects.values()].sort((a, b) => b.engaged - a.engaged)
-	const top = only ? projects.get(only) : ranked[0]
-	const today = perDay.get(dayKey(now)) || 0
-	const activeDays = [...perDay.values()].filter((v) => v > 0).length
-	$('s-total').textContent = dur(total)
-	$('s-total-hint').textContent = t('dash.activeSummary', { days: tn('common.activeDay', activeDays), avg: dur(activeDays ? total / activeDays : 0) })
-	$('s-today').textContent = dur(today)
-	$('s-today-hint').textContent = today ? t('dash.keepGoing') : t('dash.nothingToday')
-	$('s-streak').textContent = tn('common.day', streak)
-	$('s-top').textContent = top?.name || '-'
-	$('s-top').title = top?.name || '' // in full, where the card cuts a long name short
-	$('s-top-hint').textContent = top ? dur(top.engaged) : ''
-	$('s-prompts').textContent = count(prompts)
-	$('s-tokens').textContent = count(tin + tout)
-	$('s-tokens-hint').textContent = t('dash.tokenHint', { read: count(tin), written: count(tout), cached: count(tcached) })
-
-	renderChips(projects, scoped)
-	renderDay(now, scoped)
-	renderHeatmap(now, scoped)
-	renderBars(perDay, from)
-
-	const maxHour = Math.max(...perHour)
-	$('hours-peak').textContent = maxHour > 0 ? t('dash.busiest', { hour: hourName(perHour.indexOf(maxHour)) }) : ''
-	$('hours').innerHTML = perHour.map((v, h) =>
-		`<div class="col"${tipAttrs(t('dash.hourRange', { from: hourName(h), to: hourName(h + 1) }), v ? t('dash.hourTip', { time: dur(v), pct: pct(v, perHour.reduce((a, b) => a + b, 0)) }) : t('common.noActivity'))}><i style="height:${maxHour ? (v / maxHour) * 100 : 0}%"></i></div>`).join('')
-
-	const toolTotal = [...tools.values()].reduce((a, b) => a + b, 0)
-	const maxTool = Math.max(1, ...tools.values())
-	$('tools').innerHTML = [...tools].sort((a, b) => b[1] - a[1]).map(([tool, v]) => {
-		const name = toolName(tool)
-		return `<div class="row"${tipAttrs(name, t('dash.toolTip', { time: dur(v), pct: pct(v, toolTotal) }))}><div class="top"><span>${esc(name)}</span><span class="muted">${dur(v)}</span></div><div class="track"><div class="fill" style="width:${(v / maxTool) * 100}%"></div></div></div>`
+	const maxTool = Math.max(1, ...s.tools.map((x) => x.engaged_seconds))
+	$('tools').innerHTML = s.tools.map((x) => {
+		const name = toolName(x.tool)
+		return `<div class="row"${tipAttrs(name, t('dash.toolTip', { time: dur(x.engaged_seconds), pct: x.share + '%' }))}><div class="top"><span>${esc(name)}</span><span class="muted">${dur(x.engaged_seconds)}</span></div><div class="track"><div class="fill" style="width:${(x.engaged_seconds / maxTool) * 100}%"></div></div></div>`
 	}).join('') ||
 		`<p class="muted">${t('common.noActivityRange')}</p>`
 
 	$('projects').innerHTML = `<tr><th>${t('common.project')}</th><th>${t('common.engaged')}</th><th>${t('dash.col.prompts')}</th><th>${t('dash.col.tokens')}</th><th>${t('dash.col.cached')}</th></tr>` +
-		(ranked.map((p) => `<tr class="pick${only === p.key ? ' sel' : ''}" data-project="${esc(p.key)}"><td><button type="button" class="link" aria-pressed="${only === p.key}" title="${t(only === p.key ? 'dash.showAllProjects' : 'dash.showOnlyProject')}">${esc(p.name)}</button></td><td>${dur(p.engaged)}</td><td>${p.prompts}</td><td>${count(p.tin)}/${count(p.tout)}</td><td>${count(p.tcached)}</td></tr>`).join('') ||
+		(s.projects.map((p) => `<tr class="pick${only === p.key ? ' sel' : ''}" data-project="${esc(p.key)}"><td><button type="button" class="link" aria-pressed="${only === p.key}" title="${t(only === p.key ? 'dash.showAllProjects' : 'dash.showOnlyProject')}">${esc(p.name)}</button></td><td>${dur(p.engaged_seconds)}</td><td>${p.prompts}</td><td>${count(p.tokens_in)}/${count(p.tokens_out)}</td><td>${count(p.tokens_cached)}</td></tr>`).join('') ||
 			`<tr><td colspan="5" class="muted">${t('common.noActivityRange')}</td></tr>`)
 
-	// With a day picked, list that day's blocks, even if it is outside the range above.
-	const listed = (pick ? scoped.filter((b) => b.s >= pick.from && b.s < pick.to) : blocks).slice().sort((a, b) => b.s - a.s)
-	$('blocks-title').textContent = pick ? t('dash.panel.blocksFor', { label: pick.label }) : t('dash.panel.recentBlocks')
+	// With a day picked, the server lists that day's blocks, even if it is outside the range above.
+	$('blocks-title').textContent = s.pick && pick ? t('dash.panel.blocksFor', { label: pick.label }) : t('dash.panel.recentBlocks')
 	$('blocks').innerHTML = `<tr><th>${t('dash.col.when')}</th><th>${t('common.project')}</th><th>${t('common.engaged')}</th><th>${t('dash.col.span')}</th><th>${t('dash.col.prompts')}</th><th>${t('dash.col.tokens')}</th><th>${t('dash.col.cached')}</th><th>${t('dash.col.tools')}</th></tr>` +
-		(listed.slice(0, pick ? 100 : 25).map((b) =>
-			`<tr><td>${fmtDay.format(b.s)}, ${hm.format(b.s)}–${hm.format(b.e)}</td><td>${esc(b.project.name)}</td><td>${dur(b.engaged_seconds)}</td><td>${dur((b.e - b.s) / 1000)}</td><td>${b.prompts}</td><td>${count(b.tokens_in)}/${count(b.tokens_out)}</td><td>${count(b.tokens_cached || 0)}</td><td>${b.tools.map((tool) => `<span class="tag">${esc(toolName(tool))}</span>`).join('')}</td></tr>`).join('') ||
-			`<tr><td colspan="8" class="muted">${pick ? t('dash.noBlocks') : t('common.noActivityRange')}</td></tr>`)
+		(s.blocks.map((b) =>
+			`<tr><td>${fmtDay.format(b.start)}, ${hm.format(b.start)}–${hm.format(b.end)}</td><td>${esc(b.project.name)}</td><td>${dur(b.engaged_seconds)}</td><td>${dur((b.end - b.start) / 1000)}</td><td>${b.prompts}</td><td>${count(b.tokens_in)}/${count(b.tokens_out)}</td><td>${count(b.tokens_cached)}</td><td>${(b.tools || []).map((tool) => `<span class="tag">${esc(toolName(tool))}</span>`).join('')}</td></tr>`).join('') ||
+			`<tr><td colspan="8" class="muted">${s.pick ? t('dash.noBlocks') : t('common.noActivityRange')}</td></tr>`)
 	labelCells()
 	// A year with nothing in it says so, and what to do, instead of leaving a page of zeros to explain itself.
-	$('no-data').hidden = all.length > 0
-	if (!all.length) {
-		$('no-data').innerHTML = hosted ? t('dash.noDataHosted') : t('dash.noDataLocal')
-	}
-	syncURL(only && (projects.get(only)?.name || scoped[0]?.project.name || only))
+	$('no-data').hidden = s.has_data
+	if (!s.has_data) $('no-data').innerHTML = hosted ? t('dash.noDataHosted') : t('dash.noDataLocal')
+	syncURL(only && (s.project?.name || only))
 	showProjectSettings()
 }
 
@@ -176,27 +101,19 @@ function projectsURL() {
 }
 
 // renderChips shows what is picked, each with a way to clear it.
-function renderChips(projects, scoped) {
+function renderChips() {
 	const chips = []
 	if (only) {
-		chips.push(`<button type="button" class="chip" data-clear="project" title="${t('dash.showAllProjects')}">${esc(projects.get(only)?.name || scoped[0]?.project.name || only)}${X}</button>`)
+		chips.push(`<button type="button" class="chip" data-clear="project" title="${t('dash.showAllProjects')}">${esc(data.project?.name || only)}${X}</button>`)
 		chips.push(`<a class="link" href="${esc(projectsURL())}">${t('dash.allProjects')}</a>`)
 	}
 	if (pick) {
-		const inPick = scoped.filter((b) => b.s >= pick.from && b.s < pick.to)
-		const secs = inPick.reduce((n, b) => n + b.engaged_seconds, 0)
-		chips.push(`<button type="button" class="chip" data-clear="pick" title="${t('dash.backToRange')}">${esc(pick.label)} · ${dur(secs)}${X}</button>`)
+		const secs = data.pick?.engaged_seconds
+		chips.push(`<button type="button" class="chip" data-clear="pick" title="${t('dash.backToRange')}">${esc(pick.label)}${secs == null ? '' : ` · ${dur(secs)}`}${X}</button>`)
 		chips.push(`<a class="link" href="#blocks-panel">${t('dash.seeBlocks')}</a>`)
 	}
 	$('chips').hidden = !chips.length
 	$('chips').innerHTML = chips.length ? `<span class="muted">${t('dash.showing')}</span>` + chips.join('') : ''
-}
-
-// dayTotals returns the report's engaged seconds per day, keyed like dayKey,
-// or null for a report without them.
-function dayTotals() {
-	if (!Array.isArray(report.days)) return null
-	return new Map(report.days.map((d) => [d.date.split('-').map(Number).join('-'), d.engaged_seconds]))
 }
 
 // Tools by the names people know them by, in the order their lanes go.
@@ -207,98 +124,70 @@ const toolColor = (tool) => `var(--t-${tool === 'claude-code' ? 'claude' : tool.
 
 // renderDay draws one day as a lane per tool, as the homepage shows it: each
 // work block runs from its start to its end, solid for the share of it that
-// was engaged, and the day's blocks are listed under the lanes. The day is
-// the one picked, or today, or, with nothing yet today, the latest day with work.
-function renderDay(now, scoped) {
+// was engaged, and the day's blocks are listed under the lanes. The server
+// picks the day: the one picked, or today, or, with nothing yet today, the
+// latest day with work.
+function renderDay() {
 	const box = $('day')
-	box.hidden = !scoped.length
-	if (!scoped.length) return
-	const single = pick && addDays(pick.from, 1).getTime() === pick.to.getTime()
-	let from = single ? pick.from : startOfDay(now)
-	if (!single && !scoped.some((b) => b.e > from)) from = startOfDay(scoped.reduce((a, b) => (b.s > a.s ? b : a)).s)
-	const to = addDays(from, 1), length = to - from
-	// Each block that day, cut at midnight, with its engaged time shared out by the part kept.
-	const day = scoped.filter((b) => b.s < to && (b.e > from || b.s >= from)).map((b) => {
-		const s = new Date(Math.max(b.s, from)), e = new Date(Math.min(b.e, to))
-		const engaged = b.e > b.s ? (b.engaged_seconds * (e - s)) / (b.e - b.s) : b.engaged_seconds
-		return { ...b, s, e, engaged, tools: b.tools.length ? b.tools : ['unknown'] }
-	}).sort((a, b) => a.s - b.s)
-	// The day's total, from the report's own when it has one, which counts time on two projects at once only once.
-	const total = (only ? null : dayTotals()?.get(dayKey(from))) ?? day.reduce((n, b) => n + b.engaged, 0)
+	const view = data.day
+	box.hidden = !view
+	if (!view) return
+	const from = localDay(view.date), length = addDays(from, 1) - from
+	const day = view.blocks
 	const order = Object.keys(TOOL_NAMES)
 	const tools = [...new Set(day.flatMap((b) => b.tools))].sort((a, b) => ((order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)) || a.localeCompare(b))
 	const pc = (ms) => `${((ms / length) * 100).toFixed(3)}%`
 	const lanes = tools.map((tool) => {
 		const pills = day.filter((b) => b.tools.includes(tool)).map((b) => {
-			const span = (b.e - b.s) / 1000, share = span > 0 ? Math.min(1, b.engaged / span) : 1
-			return `<span style="--c:${toolColor(tool)};left:${pc(b.s - from)};width:${pc(b.e - b.s)}"${tipAttrs(`${b.project.name} · ${toolName(tool)}`, t('dash.day.tip', { from: hm.format(b.s), to: hm.format(b.e), time: dur(b.engaged) }))}><i style="width:${(share * 100).toFixed(1)}%"></i></span>`
+			const span = (b.end - b.start) / 1000, share = span > 0 ? Math.min(1, b.engaged_seconds / span) : 1
+			return `<span style="--c:${toolColor(tool)};left:${pc(b.start - from)};width:${pc(b.end - b.start)}"${tipAttrs(`${b.project.name} · ${toolName(tool)}`, t('dash.day.tip', { from: hm.format(b.start), to: hm.format(b.end), time: dur(b.engaged_seconds) }))}><i style="width:${(share * 100).toFixed(1)}%"></i></span>`
 		}).join('')
 		return `<div class="lane"><span>${esc(toolName(tool))}</span><div class="track">${pills}</div></div>`
 	}).join('')
 	const list = day.slice().reverse().map((b) =>
-		`<li style="--c:${toolColor(b.tools[0])}"><i></i><span>${esc(b.project.name)}</span><span class="when">${hm.format(b.s)}–${hm.format(b.e)}</span><b>${dur(b.engaged)}</b></li>`).join('')
-	const today = from.getTime() === startOfDay(now).getTime()
-	box.innerHTML = `<div class="day-head"><div>${t(today ? 'dash.day.today' : 'dash.day.engaged')} · ${fmtDay.format(from)}<div class="day-total">${dur(total)}</div></div><span>${tn('dash.day.blocks', day.length)}</span></div>
+		`<li style="--c:${toolColor(b.tools[0])}"><i></i><span>${esc(b.project.name)}</span><span class="when">${hm.format(b.start)}–${hm.format(b.end)}</span><b>${dur(b.engaged_seconds)}</b></li>`).join('')
+	box.innerHTML = `<div class="day-head"><div>${t(view.date === data.today ? 'dash.day.today' : 'dash.day.engaged')} · ${fmtDay.format(from)}<div class="day-total">${dur(view.engaged_seconds)}</div></div><span>${tn('dash.day.blocks', day.length)}</span></div>
 		<div class="lanes"><div class="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${lanes}</div>
 		<ul class="sessions">${list}</ul>`
 }
 
 // picked says whether the days from d for span days overlap the picked ones.
-const picked = (d, span) => pick && pick.from < addDays(d, span) && pick.to > d
+function picked(d, span) {
+	if (!pick) return false
+	const from = localDay(pick.date)
+	return from < addDays(d, span) && addDays(from, pick.span) > d
+}
 
 // A year of days, one column per week, like a contribution graph.
-function renderHeatmap(now, scoped) {
-	const perDay = (!only && dayTotals()) || new Map()
-	if (!perDay.size) {
-		for (const b of scoped) {
-			const k = dayKey(b.s)
-			perDay.set(k, (perDay.get(k) || 0) + b.engaged_seconds)
-		}
-	}
-	$('heatmap').innerHTML = heatmapHTML(perDay, now, { clickable: true, selected: (d) => picked(d, 1) })
+function renderHeatmap() {
+	const perDay = new Map((data?.heatmap || []).map((d) => [dayKey(localDay(d.date)), d.engaged_seconds]))
+	$('heatmap').innerHTML = heatmapHTML(perDay, data ? localDay(data.today) : new Date(), { clickable: true, selected: (d) => picked(d, 1) })
 	// The first time, start on the latest weeks, which is what the eye wants on a narrow screen.
 	if (!heatScrolled) $('heatmap').scrollLeft = $('heatmap').scrollWidth, (heatScrolled = true)
 }
 
-// One bar per day, or per week when a year of days wouldn't fit. Weeks are
-// counted back from today, so no bar stands for less than a whole week.
-function renderBars(perDay, from) {
-	const step = days > 90 ? 7 : 1
-	const n = Math.floor(days / step)
-	const first = addDays(from, days - n * step)
-	const vals = []
-	for (let i = 0; i < n; i++) {
-		const d = addDays(first, i * step)
-		let v = 0
-		for (let j = 0; j < step; j++) v += perDay.get(dayKey(addDays(d, j))) || 0
-		vals.push([d, v])
-	}
-	const max = Math.max(...vals.map((v) => v[1]))
+// One bar per day, or per week when a year of days wouldn't fit. The server
+// counts weeks back from today, so no bar stands for less than a whole week.
+function renderBars() {
+	const { step, bars } = data.bars
+	const max = Math.max(0, ...bars.map((b) => b.engaged_seconds))
 	$('bars-title').textContent = step === 7 ? t('dash.panel.perWeek') : t('dash.panel.perDay')
 	$('bars-peak').textContent = max > 0 ? t('dash.peak', { time: dur(max) }) : ''
-	$('bars').classList.toggle('dense', vals.length > 40)
-	$('bars').innerHTML = vals.map(([d, v]) => {
+	$('bars').classList.toggle('dense', bars.length > 40)
+	$('bars').innerHTML = bars.map((b) => {
+		const d = localDay(b.date), v = b.engaged_seconds
 		const label = step === 7 ? t('dash.weekOf', { date: fmtShort.format(d) }) : fmtDate.format(d)
-		const click = v > 0 ? ` data-ts="${d.getTime()}" data-span="${step}" data-label="${esc(label)}"` : ''
+		const click = v > 0 ? ` data-date="${b.date}" data-span="${step}" data-label="${esc(label)}"` : ''
 		return `<button type="button" class="col${picked(d, step) ? ' sel' : ''}"${click}${v > 0 ? '' : ' tabindex="-1"'}${tipAttrs(label, v ? dur(v) : t('common.noActivity'), v ? t(step === 7 ? 'dash.clickWeek' : 'dash.clickDay') : '')}><i style="height:${max ? Math.max((v / max) * 100, v ? 1.5 : 0) : 0}%"></i></button>`
 	}).join('')
-	$('bar-labels').innerHTML = `<span>${fmtShort.format(first)}</span><span>${fmtShort.format(addDays(from, days - 1))}</span>`
+	$('bar-labels').innerHTML = bars.length ? `<span>${fmtShort.format(localDay(bars[0].date))}</span><span>${fmtShort.format(localDay(data.today))}</span>` : ''
 }
 
-// verify, verifiedNote, and merge, which read reports, are in reports.js.
-
-// The page shows one of four things: stats, the setup steps, a notice, or,
-// until the first answer arrives, the shapes of the stats to come.
+// The page shows one of three things: stats, the setup steps, or a notice.
+// It starts on the stats, which fill in when the first answer arrives.
 function reveal(id) {
-	for (const part of ['content', 'setup', 'notice', 'loading']) $(part).hidden = part !== id
+	for (const part of ['content', 'setup', 'notice']) $(part).hidden = part !== id
 	$('range').hidden = id !== 'content'
-}
-
-function show(rep, source) {
-	report = rep
-	reveal('content')
-	$('status').innerHTML = source
-	render()
 }
 
 // notice says why there are no stats to show. With retry it offers to ask
@@ -310,16 +199,13 @@ function notice(title, html, retry = false) {
 	$('notice-text').innerHTML = html
 	$('notice-actions').hidden = !retry
 }
-$('notice-retry').addEventListener('click', () => {
-	reveal('loading')
-	loadHosted()
-})
+$('notice-retry').addEventListener('click', () => load())
 
 let setupReady = false
 let noteAsked = false // whether profileNote has been asked for, once there are stats
 
 // showSetup nudges a signed-in visitor with nothing synced to connect a computer.
-async function showSetup() {
+function showSetup() {
 	if (!setupReady) {
 		renderSetup($('setup-steps'))
 		setupReady = true
@@ -328,74 +214,63 @@ async function showSetup() {
 	$('status').textContent = ''
 }
 
-let hostedTimer = 0
+let timer = 0
 const again = (ms) => {
-	clearTimeout(hostedTimer)
-	hostedTimer = setTimeout(loadHosted, ms)
+	clearTimeout(timer)
+	timer = setTimeout(load, ms)
 }
 
-async function loadHosted() {
+// load asks for the numbers of what is picked now, and shows them. On the
+// hosted site it asks again every five minutes; from `helios dashboard`,
+// every 30 seconds, as the logs grow.
+async function load() {
+	clearTimeout(timer)
 	let body
 	try {
-		body = await api('/api/report' + (viewing ? `?user=${encodeURIComponent(viewing)}` : ''))
+		body = await summary({ days, project: only, pick, user: viewing })
+		if (!body) return // overtaken by a newer pick, whose answer is on its way
+	} catch (e) {
+		if (hosted) {
+			if (data) $('status').textContent = t('dash.status.unreachable')
+			else notice(viewing ? t('dash.notice.cannotLoadThese') : t('dash.notice.cannotLoadYour'), esc(e.message), true)
+			return again(15000)
+		}
+		// A copy of the site with nothing behind it to ask.
+		if (!live) return notice(t('dash.notice.liveOnComputer'), t('dash.notice.liveHowTo'))
+		// helios dashboard was stopped or the computer slept: keep the last stats and keep asking.
+		$('status').textContent = t('dash.status.lostContact')
+		return again(5000)
+	}
+	if (hosted) {
 		if (viewing) {
 			$('title').textContent = body.person.name ? t('dash.statsFor', { name: body.person.name }) : t('dash.theirStats')
 			document.querySelector('.nav .links .active')?.classList.remove('active')
-		}
-		if (!viewing) showBan(body.ban)
+		} else showBan(body.ban)
 		if (!body.computers.length) {
 			if (viewing) notice(t('dash.notice.nothingSynced'), t('dash.notice.noComputers'))
 			else if (body.ban) notice(t('dash.notice.nothingSyncedBanned'), t('dash.notice.bannedBefore'))
-			else await showSetup()
-			again(10000) // so the stats appear as soon as the first sync lands
-			return
+			else showSetup()
+			return again(10000) // so the stats appear as soon as the first sync lands
 		}
-	} catch (e) {
-		if (report) $('status').textContent = t('dash.status.unreachable')
-		else notice(viewing ? t('dash.notice.cannotLoadThese') : t('dash.notice.cannotLoadYour'), esc(e.message), true)
-		again(15000)
-		return
-	}
-	if (!viewing && !noteAsked) {
-		noteAsked = true
-		profileNote().catch(() => {})
-	}
-	const last = Math.max(...body.computers.map((c) => c.synced_at))
-	const stale = Date.now() - last > 3 * DAY
-	const from = tn('common.computer', body.computers.length)
-	show(merge(body.computers, body.days), `<span class="dot${stale ? ' old' : ''}"></span>${t('dash.status.synced', { ago: esc(ago(last)), from })}` +
-		(viewing ? ` · <a href="/review/#/person/id:${encodeURIComponent(viewing)}">${t('dash.status.review')}</a> · <a href="/review/#/people">${t('dash.status.allPeople')}</a>` : body.ban ? ` · <b>${t('dash.status.paused')}</b>` : stale ? ` · ${t('dash.status.runSync')}` : ''))
-	again(5 * 60000)
-}
-
-// poll reads the live report that `helios dashboard` serves on this computer.
-async function poll() {
-	let body
-	try {
-		const res = await fetch('/api/report?since=365d', { cache: 'no-store' })
-		if (!res.ok) throw new Error(res.status)
-		body = await res.json()
-	} catch {
-		if (!live) {
-			// A copy of the site with nothing behind it to ask.
-			notice(t('dash.notice.liveOnComputer'), t('dash.notice.liveHowTo'))
-			return
+		if (!viewing && !noteAsked) {
+			noteAsked = true
+			profileNote().catch(() => {})
 		}
-		// helios dashboard was stopped or the computer slept: keep the last stats and keep asking.
-		$('status').textContent = t('dash.status.lostContact')
-		setTimeout(poll, 5000)
-		return
-	}
-	try {
-		const p = await verify(body)
+		const last = Math.max(...body.computers.map((c) => c.synced_at))
+		const stale = Date.now() - last > 3 * DAY
+		const from = tn('common.computer', body.computers.length)
+		$('status').innerHTML = `<span class="dot${stale ? ' old' : ''}"></span>${t('dash.status.synced', { ago: esc(ago(last)), from })}` +
+			(viewing ? ` · <a href="/review/#/person/id:${encodeURIComponent(viewing)}">${t('dash.status.review')}</a> · <a href="/review/#/people">${t('dash.status.allPeople')}</a>` : body.ban ? ` · <b>${t('dash.status.paused')}</b>` : stale ? ` · ${t('dash.status.runSync')}` : '')
+	} else {
 		live = true
-		show(p.report, `<span class="dot live"></span>${t('dash.status.live', { time: new Date().toLocaleTimeString(LANG), note: verifiedNote(p) })}`)
-	} catch (e) {
-		// Stats already on the page stay, with what went wrong beside the title.
-		if (report) $('status').textContent = e.message
-		else notice(t('dash.notice.cannotShow'), esc(e.message))
+		$('status').innerHTML = `<span class="dot live"></span>${t('dash.status.live', { time: new Date().toLocaleTimeString(LANG) })}`
 	}
-	setTimeout(poll, 30000)
+	// A project that is no longer there, such as one from an old link, shows everything.
+	if (only && !body.project) only = null
+	data = body
+	reveal('content')
+	render()
+	again(hosted ? 5 * 60000 : 30000)
 }
 
 for (const b of document.querySelectorAll('#range button')) {
@@ -403,27 +278,34 @@ for (const b of document.querySelectorAll('#range button')) {
 	b.addEventListener('click', () => {
 		days = Number(b.dataset.days)
 		for (const o of document.querySelectorAll('#range button')) o.setAttribute('aria-pressed', String(o === b))
-		render()
+		syncURL(only && (data?.project?.name || only))
+		load()
 	})
 }
 // Clicking a day or week, or a project, narrows the page to it; clicking it
-// again, or its chip, widens it back.
+// again, or its chip, widens it back. What is clicked shows as picked at
+// once, and the numbers follow when the server answers.
 $('content').addEventListener('click', (e) => {
 	const clear = e.target.closest('[data-clear]')?.dataset.clear
 	if (clear === 'project') only = null
 	else if (clear === 'pick') pick = null
 	else {
-		const day = e.target.closest('[data-ts]')
+		const day = e.target.closest('[data-date], [data-ts]')
 		const row = e.target.closest('[data-project]')
 		if (day) {
-			const from = new Date(Number(day.dataset.ts)), to = addDays(from, Number(day.dataset.span))
-			const same = pick && pick.from.getTime() === from.getTime() && pick.to.getTime() === to.getTime()
-			pick = same ? null : { from, to, label: day.dataset.label || fmtDate.format(from) }
+			const date = day.dataset.date || isoDate(new Date(Number(day.dataset.ts))), span = Number(day.dataset.span)
+			pick = pick?.date === date && pick.span === span ? null : { date, span, label: day.dataset.label || fmtDate.format(localDay(date)) }
 		} else if (row) {
 			only = only === row.dataset.project ? null : row.dataset.project
 		} else return
 	}
-	render()
+	if (data) {
+		renderChips()
+		renderHeatmap()
+		renderBars()
+		for (const r of document.querySelectorAll('#projects [data-project]')) r.classList.toggle('sel', r.dataset.project === only)
+	}
+	load()
 })
 
 initTips($('content'))
@@ -525,7 +407,6 @@ function onLive(s) {
 	wasWorking = !!s.working
 }
 
-if (hosted) {
-	loadHosted()
-	if (!viewing) liveFeed('/api/live', '/api/live/ws', onLive)
-} else poll()
+renderHeatmap() // the year's grid, empty until the numbers arrive
+load()
+if (hosted && !viewing) liveFeed('/api/live', '/api/live/ws', onLive)

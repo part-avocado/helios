@@ -414,6 +414,29 @@ test('settings: upload, revoking a key, and removing a computer', async () => {
 	assert.deepEqual((await me(cookie)).computers, [])
 })
 
+test('the site adds up the dashboard: day totals for all projects, blocks for one', async () => {
+	const cookie = await signIn('totals')
+	const end = Date.now() - 60_000
+	const day = new Date(end - 600_000).toISOString().slice(0, 10)
+	const blocks = [{ ...block(end, 'a'), prompts: 2, tools: ['amp'] }, { ...block(end, 'b'), engaged_seconds: 300, prompts: 1, tools: [] }]
+	// The day's total counts the two projects at once only once.
+	const body = computer()({ engaged_seconds: 600, blocks, days: [{ date: day, engaged_seconds: 600 }] })
+	assert.equal((await call('/api/reports', { method: 'POST', body, cookie, origin: SITE })).status, 200)
+	const ask = async (q: string) => {
+		const res = await call('/api/dashboard?tz=UTC&days=7' + q, { cookie })
+		assert.equal(res.status, 200)
+		return (await res.json()) as { engaged_seconds: number; prompts: number; project: { key: string } | null; projects: { key: string; engaged_seconds: number }[]; tools: { tool: string }[]; computers: unknown[] }
+	}
+	const all = await ask('')
+	assert.deepEqual([all.engaged_seconds, all.prompts, all.computers.length], [600, 3, 1])
+	assert.deepEqual(all.projects.map((p) => [p.key, p.engaged_seconds]), [['a', 600], ['b', 300]])
+	assert.deepEqual(all.tools.map((x) => x.tool), ['amp', 'unknown'])
+	const b = await ask('&project=b')
+	assert.deepEqual([b.engaged_seconds, b.prompts, b.project?.key], [300, 1, 'b'])
+	assert.equal((await call('/api/dashboard')).status, 401)
+	assert.equal((await call('/api/dashboard?user=1', { cookie })).status, 403)
+})
+
 test('only reviewers see other people, in the review app', async () => {
 	const member = await signIn('member')
 	const admin = await signIn('admin')
