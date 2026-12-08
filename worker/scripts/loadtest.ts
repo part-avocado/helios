@@ -1,9 +1,9 @@
 // The upload load test: simulated accounts send records to a helios site
 // at honest rates, as helios's hooks and first sync do, and it prints how
 // fast the site answered and what it refused. It exits 1 if the site refused
-// any upload, since honest use must never meet the limits in src/hub.ts.
+// any upload, since honest use must never meet the limits in server/app/models/hub.rb.
 //
-//   npx wrangler dev                    # in another terminal, from worker/
+//   npm run dev                         # in another terminal, from worker/
 //   node scripts/loadtest.ts            # 200 live accounts for a minute, 1 backfill
 //   node scripts/loadtest.ts --accounts 50 --seconds 120 --backfills 3
 //
@@ -11,9 +11,9 @@
 // localhost unless given --remote and --keys, a file of sync keys of test
 // accounts on a staging site, one per line. Never point it at production:
 // it stores a year of made-up records in every account it uses.
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
+import { localSQL } from './localdb.ts'
 
 const { values: opt } = parseArgs({
 	options: {
@@ -45,7 +45,7 @@ function keys(n: number): string[] {
 	const made = Array.from({ length: n }, (_, i) => `tdk_loadtest${String(i).padStart(5, '0')}`)
 	const rows = made.map((k, i) => `('loadtest-${i}', 'ULOAD${i}', 'Load test ${i}', '${k}', ${Date.now()})`).join(',\n')
 	const sql = `INSERT OR IGNORE INTO users (hca_id, slack_id, name, api_key, created_at) VALUES\n${rows};`
-	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--command', sql], { cwd: new URL('..', import.meta.url), stdio: 'ignore' })
+	localSQL(sql)
 	return made
 }
 
@@ -137,7 +137,7 @@ let bad = report('Live', liveRuns.flat(), liveSeconds)
 for (const [i, b] of backfillRuns.entries()) bad += report(`First sync ${i + 1}`, b.r, b.seconds)
 // What src/hub.ts allows, to read the numbers against.
 console.log(`\nDefault limits per account (wrangler.jsonc): 1,000 uploads at once, then one a second; 30,000 recent and 100,000 older records a day.`)
-console.log(`scripts/cost-model.ts assumes 2.15 records a turn and 3 ms of CPU an upload; wrangler dev can't measure CPU.`)
+console.log(`scripts/cost-model.ts assumes 2.15 records a turn and 3 ms of CPU an upload; a local run can't measure the Worker's CPU.`)
 if (bad) {
 	console.log(`\n${bad} upload${bad === 1 ? ' was' : 's were'} not taken. Honest use must never be refused.`)
 	process.exit(1)

@@ -1,0 +1,10 @@
+# The image needs only the Rails app (server) and the website's pages (site).
+*
+!server
+!site
+server/.bundle
+server/vendor/bundle
+server/log
+server/tmp
+server/storage
+server/test

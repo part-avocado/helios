@@ -1,0 +1,221 @@
+# What reviewers read. A reviewer gets a person's totals per project and no
+# more. Neoadmins and superadmins get everyone with an account, and one
+# person's computers and log. Who is which is in Staff.
+module Review
+  PEOPLE_LIMIT = 1000
+  LOG_PAGE = 200
+  LOG_DOWNLOAD = 100_000
+  # The longest a calendar day gets, when the clocks go back, in seconds.
+  LONGEST_DAY = 25 * 3600
+  FLAG_DAYS = 400
+
+  module_function
+
+  # people lists everyone with an account, those who synced most recently first.
+  def people
+    results = DB.all(<<~SQL)
+      SELECT u.id, u.name, u.slack_id, u.created_at, u.deleted_at, COUNT(c.id) AS computers,
+      	COALESCE(SUM(CASE WHEN c.since != 'records' THEN c.engaged_seconds ELSE 0 END), 0) AS engaged_seconds, MAX(c.synced_at) AS synced_at,
+      	(SELECT COUNT(*) FROM account_log l WHERE l.user_id = u.id AND l.flagged = 1) + (SELECT COALESCE(SUM(a.flagged), 0) FROM log_archives a WHERE a.user_id = u.id) AS flagged,
+      	EXISTS (SELECT 1 FROM bans b WHERE b.slack_id = u.slack_id AND u.slack_id != '' AND b.lifted_at IS NULL) AS banned
+      FROM users u LEFT JOIN computers c ON c.user_id = u.id
+      GROUP BY u.id ORDER BY synced_at DESC NULLS LAST, u.created_at DESC LIMIT #{PEOPLE_LIMIT}
+    SQL
+    by_id = results.to_h { |p| [p[:id], p] }
+    DB.all("SELECT user_id, SUM(witnessed_seconds + unwitnessed_seconds) AS n FROM prompt_days WHERE computer_id = '' GROUP BY user_id").each do |r|
+      by_id[r[:user_id]][:engaged_seconds] += r[:n] if by_id[r[:user_id]]
+    end
+    twice = DB.all(<<~SQL)
+      SELECT c.id, c.user_id, c.engaged_seconds, EXISTS (SELECT 1 FROM prompt_days p WHERE p.user_id = c.user_id AND p.computer_id = c.id) AS own
+      FROM computers c WHERE c.since != 'records' AND c.user_id IN (SELECT DISTINCT user_id FROM prompt_days WHERE computer_id = '')
+    SQL
+    cloudy = {}
+    DB.all("SELECT DISTINCT user_id FROM prompt_days WHERE computer_id = 'cloud'").each do |r|
+      cloudy[r[:user_id]] = Events.cloud_computer(r[:user_id])[:id] if by_id[r[:user_id]] && twice.any? { |c| c[:user_id] == r[:user_id] }
+    end
+    twice.each do |c|
+      person = by_id[c[:user_id]]
+      person[:engaged_seconds] -= c[:engaged_seconds] if person && (c[:own] == 1 || cloudy[c[:user_id]] == c[:id])
+    end
+    results
+  end
+
+  # lookup finds the person a reviewer asked for, by Slack user ID or, with by_number, by account number.
+  def lookup(params, by_number = true)
+    id = by_number ? params["id"].to_s : ""
+    slack = params["slack"].to_s.strip
+    columns = "SELECT id, name, slack_id, created_at, deleted_at FROM users"
+    who = if id.match?(/\A\d{1,15}\z/) then DB.first("#{columns} WHERE id = ?", id.to_i)
+    elsif !slack.empty? then DB.first("#{columns} WHERE slack_id = ? COLLATE NOCASE ORDER BY id LIMIT 1", slack)
+    end
+    raise Refusal.new(404, slack.empty? ? "No such person." : "No one with the Slack ID #{slack[0, 32]} has signed in.") unless who
+    who
+  end
+
+  # with_commits adds to each project's work blocks the commits its computers reported, for the graphs.
+  def with_commits(user_id, full)
+    git = Git.project_commits(user_id)
+    Reports.project_blocks(user_id).map do |p|
+      p.merge(
+        commit_checks: !Helios.env("GITHUB_TOKEN").empty?,
+        commits: (git[p[:key]]&.dig(:commits) || []).map do |c|
+          { t: c["t"], added: c["added"], removed: c["removed"], found: c.fetch("found", nil), author_t: c["author_t"], moved: Git.moved?(c) }
+            .merge(full ? { sha: c["sha"], login: c["login"] } : {})
+        end
+      )
+    end
+  end
+
+  # explain turns a log row into what a reviewer reads.
+  def explain(e)
+    e = e.transform_keys(&:to_s)
+    row = e.except("report_key")
+    row.merge("detail" => Helios.parse_stored(e["detail"]), "has_report" => !e["report_key"].nil?,
+      "findings" => e["refusal"].to_s != "" ? [] : AccountLog.findings(e), "remarks" => AccountLog.remarks(e))
+  end
+
+  # full_log returns everything in one person's log, newest first.
+  def full_log(params)
+    who = lookup(params)
+    rows = DB.all("SELECT * FROM account_log WHERE user_id = ? ORDER BY id DESC LIMIT #{LOG_DOWNLOAD}", who[:id])
+    older = AccountLog.archived_rows(who[:id], rows.last&.dig(:id) || 2**53, LOG_DOWNLOAD)
+    { person: who, downloaded_at: Helios.now_ms, log: (rows + older).map { |r| explain(r) } }
+  end
+
+  # person returns what a neoadmin needs about one person: computers, findings, and a page of their log.
+  def person(actor, params)
+    if params["id"].to_s.empty? && !params["slack"].to_s.empty?
+      slack = Staff.slack_id(params["slack"])
+      unless DB.first("SELECT 1 AS y FROM users WHERE slack_id = ? COLLATE NOCASE", slack)
+        return { signed_in: false, person: { slack_id: slack }, access: Staff.access(actor, slack), bans: Staff.bans(slack) }
+      end
+    end
+    who = lookup(params)
+    before = params["before"].to_s.match?(/\A\d{1,15}\z/) ? params["before"].to_i : 2**53 - 1
+    shown = params["show"].to_s
+    show = { "flagged" => "AND flagged = 1", "refused" => "AND refusal != ''" }[shown] || ""
+    computer = params["computer"].to_s
+    log = DB.all("SELECT * FROM account_log WHERE user_id = ?1 AND id < ?2 AND (?3 = '' OR computer_id = ?3) #{show} ORDER BY id DESC LIMIT #{LOG_PAGE + 1}", who[:id], before, computer)
+    counts = DB.first("SELECT COUNT(*) AS entries, COALESCE(SUM(flagged), 0) AS flagged, COALESCE(SUM(refusal != ''), 0) AS refused FROM account_log WHERE user_id = ?", who[:id])
+    unchecked = DB.first(<<~SQL, who[:id])
+      SELECT COALESCE(SUM(engaged_seconds), 0) AS seconds FROM account_log
+      WHERE user_id = ?1 AND refusal = '' AND event != 'remove' AND prev_generated_at IS NULL
+      	AND computer_id IN (SELECT id FROM computers WHERE user_id = ?1)
+    SQL
+    their_computers = Reports.computers(who[:id])
+    totals = Reports.person_totals(who[:id])
+    capped = Reports.capped_days(who[:id])
+    their_bans = who[:slack_id] != "" ? Staff.bans(who[:slack_id]) : []
+    activity = params.key?("before") ? [] : with_commits(who[:id], true)
+    archived = AccountLog.archive_totals(who[:id])
+    if log.length <= LOG_PAGE
+      keep = ->(r) { (computer.empty? || r["computer_id"] == computer) && (shown != "flagged" || r["flagged"] == 1) && (shown != "refused" || r["refusal"] != "") }
+      log.concat(AccountLog.archived_rows(who[:id], log.last&.dig(:id) || before, LOG_PAGE + 1 - log.length, &keep))
+    end
+    archived_unchecked = their_computers.sum { |c| archived[:unchecked][c[:id]] || 0 }
+    per_day = Hash.new(0)
+    totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
+    cut = capped.to_h { |d| [d[:day], d[:uncapped_seconds]] }
+    impossible = (per_day.keys.select { |d| per_day[d] > LONGEST_DAY } | cut.keys).sort.reverse.map do |date|
+      per_day[date] > LONGEST_DAY ? "#{date}: their computers add up to #{AccountLog.dur(per_day[date])}, more than 24 hours." :
+        "#{date}: their records add up to #{AccountLog.dur(cut[date])}, capped at 16 credited hours."
+    end
+    page = log.first(LOG_PAGE)
+    {
+      signed_in: true,
+      person: who,
+      access: who[:slack_id] != "" ? Staff.access(actor, who[:slack_id]) : nil,
+      computers: their_computers,
+      projects: totals[:projects],
+      activity: activity,
+      bans: their_bans,
+      counts: { entries: counts[:entries] + archived[:entries], flagged: counts[:flagged] + archived[:flagged], refused: counts[:refused] + archived[:refused] },
+      unchecked_seconds: unchecked[:seconds] + archived_unchecked,
+      impossible_days: impossible,
+      log: page.map { |r| explain(r) },
+      more: log.length > LOG_PAGE ? (page.last[:id] || page.last["id"]) : nil
+    }
+  end
+
+  # summary returns what a reviewer may see of one person: who they are and each project's total.
+  def summary(params)
+    who = lookup(params, false)
+    their_computers = Reports.computers(who[:id])
+    totals = Reports.person_totals(who[:id])
+    flagged = DB.first("SELECT (SELECT COUNT(*) FROM account_log WHERE user_id = ?1 AND flagged = 1) + (SELECT COALESCE(SUM(flagged), 0) FROM log_archives WHERE user_id = ?1) AS n", who[:id])
+    ban = Staff.bans(who[:slack_id]).find { |b| b[:active] }
+    {
+      limited: true,
+      person: who.slice(:name, :slack_id, :created_at, :deleted_at),
+      engaged_seconds: totals[:engaged_seconds],
+      synced_at: their_computers.first&.dig(:synced_at),
+      flagged_reports: flagged[:n],
+      ban: ban && { reason: ban[:reason], at: ban[:at] },
+      projects: totals[:projects].map { |p| p.slice(:name, :engaged_seconds) },
+      activity: with_commits(who[:id], false).map { |p| p.slice(:name, :engaged_seconds, :blocks, :commits, :commit_checks) }
+    }
+  end
+
+  def day?(s) = s.match?(/\A\d{4}-\d{2}-\d{2}\z/) && !Helios.parse_time(s).nil?
+
+  def project_name(key) = key.split(%r{[\\/]}).reject(&:empty?).last || key
+
+  # stats is what programs read through the protected API: one person's
+  # witnessed and unwitnessed time from start to end, per project and per day.
+  def stats(level, params)
+    who = lookup(params, level < 2)
+    start = params["start"].presence || "0000-01-01"
+    finish = params["end"].presence || "9999-12-31"
+    { "start" => start, "end" => finish }.each { |name, v| raise Refusal.new(400, "Give #{name} as a date, such as 2026-01-31.") unless day?(v) }
+    raise Refusal.new(400, "start is after end.") if start > finish
+    wanted = params["project"].to_s.split(",").map(&:strip).reject(&:empty?)
+    picked = ->(key) { wanted.empty? || wanted.include?(project_name(key)) || (level < 2 && wanted.include?(key)) }
+    # The person's hub writes what it holds first, so the answer is up to the moment.
+    Hub.for(who[:id]).flush
+    rows = DB.all("SELECT day, witnessed_seconds, unwitnessed_seconds, prompts, projects, uncapped_seconds FROM prompt_days WHERE user_id = ? AND computer_id = '' AND day BETWEEN ? AND ? ORDER BY day", who[:id], start, finish)
+    their_bans = who[:slack_id] != "" ? Staff.bans(who[:slack_id]) : []
+    projects = {}
+    days = []
+    rows.each do |row|
+      theirs = JSON.parse(row[:projects]).select { |key, _| picked.call(key) }
+      theirs.each do |key, (w, u, pr)|
+        p = (projects[key] ||= { key: key, name: project_name(key), witnessed_seconds: 0, unwitnessed_seconds: 0, prompts: 0, first_day: row[:day], last_day: row[:day] })
+        p[:witnessed_seconds] += w
+        p[:unwitnessed_seconds] += u
+        p[:prompts] += pr
+        p[:last_day] = row[:day]
+      end
+      sum = ->(i) { theirs.sum { |_, v| v[i] } }
+      day = wanted.any? ? { date: row[:day], witnessed_seconds: sum.call(0), unwitnessed_seconds: sum.call(1), prompts: sum.call(2) } :
+        { date: row[:day], witnessed_seconds: row[:witnessed_seconds], unwitnessed_seconds: row[:unwitnessed_seconds], prompts: row[:prompts] }
+      next unless day[:witnessed_seconds] != 0 || day[:unwitnessed_seconds] != 0 || day[:prompts] != 0
+      days << (row[:uncapped_seconds] ? day.merge(uncapped_seconds: row[:uncapped_seconds]) : day)
+    end
+    ban = their_bans.find { |b| b[:active] }
+    total = ->(k) { days.sum { |d| d[k] } }
+    out = {
+      person: who.slice(:slack_id, :name, :created_at, :deleted_at),
+      ban: ban && { reason: ban[:reason], at: ban[:at] },
+      start: params["start"].presence,
+      end: params["end"].presence,
+      witnessed_seconds: total.call(:witnessed_seconds),
+      unwitnessed_seconds: total.call(:unwitnessed_seconds),
+      prompts: total.call(:prompts),
+      projects: Timeline.stable_sort(projects.values) { |p| -p[:witnessed_seconds] }.map { |p| level == 2 ? p.except(:key) : p },
+      days: days
+    }
+    out[:flags] = record_flags(who[:id], days, picked) if params["flags"] == "true"
+    out
+  end
+
+  # record_flags reads the records of the days given, of the projects picked, and flags them.
+  def record_flags(user_id, days, picked)
+    raise Refusal.new(400, "Flags cover at most #{FLAG_DAYS} days, but this asks for #{days.length}. Narrow start and end.") if days.length > FLAG_DAYS
+    recs = []
+    days.each do |d|
+      text = Store.get_text(Hub.day_key(user_id, d[:date])) or next
+      text.split("\n").reject(&:empty?).each { |line| r = JSON.parse(line); recs << r if picked.call(r["project"]) }
+    end
+    Timeline.flags(recs, days.map { |d| { day: d[:date], witnessed_seconds: d[:witnessed_seconds], uncapped_seconds: d[:uncapped_seconds] } })
+  end
+end

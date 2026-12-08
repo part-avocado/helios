@@ -1,0 +1,458 @@
+# Signed reports from `helios sync` and `helios export`: checking them,
+# storing the latest one of each computer, and reading them back. Every report
+# is also kept as it arrived, in object storage, for reviewers.
+module Reports
+  # The largest report accepted, the same as the Go server.
+  MAX_REPORT_BYTES = 16 << 20
+  CLOCK_SKEW = 5 * 60_000
+  KEY_LIFETIME = 7 * 86_400_000
+  REPORT_BYTES_PER_DAY = 16 * MAX_REPORT_BYTES
+  KEPT_FORGED = 20
+  # The name records from cloud sessions are kept under, and the ID of the computer they are shown as.
+  CLOUD = "cloud"
+  # The `since` of a computer that sends records, not reports.
+  RECORDS = "records"
+  BLOCKS_PER_PROJECT = 4000
+  BLOCKS_PER_COMPUTER = 12_000
+  FORGET_DAYS = 30
+
+  # A refusal that reviewers should see, because the helios CLI never causes it.
+  class FlaggedRefusal < Refusal; end
+  # A report whose key does not match its contents.
+  class ForgedRefusal < FlaggedRefusal; end
+
+  module_function
+
+  def refuse(why) = Refusal.new(400, "Report refused: #{why}")
+
+  # store checks a signed report the way `helios` itself does and keeps it as
+  # the latest report of the computer that signed it. It returns the
+  # computer's ID. Stored or refused, the report goes in the person's log.
+  def store(user, body, event)
+    entry = { "at" => Helios.now_ms, "event" => event, "computer_id" => "", "refusal" => "", "flagged" => 0, "generated_at" => nil, "teardrop_version" => "", "since" => "",
+              "engaged_seconds" => 0, "prev_generated_at" => nil, "prev_since" => nil, "prev_engaged_seconds" => nil, "prev_teardrop_version" => nil,
+              "past_added_seconds" => nil, "detail" => nil, "report_key" => nil }
+    begin
+      store!(user, body, entry)
+    rescue Refusal => e
+      refused = entry.merge("refusal" => e.message, "flagged" => e.is_a?(FlaggedRefusal) ? 1 : 0, "prev_generated_at" => nil, "prev_since" => nil,
+                            "prev_engaged_seconds" => nil, "prev_teardrop_version" => nil, "past_added_seconds" => nil)
+      DB.batch([AccountLog.entry(user.id, refused)])
+      if e.is_a?(ForgedRefusal)
+        begin
+          drop_old_forged(user.id, e.message)
+        rescue => err
+          Rails.logger.error("could not drop old forged reports: #{err.message}")
+        end
+      end
+      archive_log(user.id)
+      raise
+    end
+  end
+
+  def archive_log(user_id)
+    AccountLog.archive(user_id)
+  rescue => e
+    Rails.logger.error("could not archive the log: #{e.message}")
+  end
+
+  # drop_old_forged deletes the kept copies of all but a person's newest KEPT_FORGED reports whose key didn't match.
+  def drop_old_forged(user_id, refusal)
+    rows = DB.all("SELECT id, report_key FROM account_log WHERE user_id = ? AND refusal = ? AND report_key IS NOT NULL ORDER BY id DESC LIMIT 200 OFFSET #{KEPT_FORGED}", user_id, refusal)
+    return if rows.empty?
+    Store.delete(rows.map { |r| r[:report_key] })
+    DB.run("UPDATE account_log SET report_key = NULL WHERE user_id = ?1 AND id IN (SELECT value FROM json_each(?2))", user_id, JSON.generate(rows.map { |r| r[:id] }))
+  end
+
+  def store!(user, body, entry)
+    signed = JSON.parse(body) rescue nil
+    payload_text = signed.is_a?(Hash) && signed["v"] == 1 && signed["payload"].is_a?(String) && signed["key"].is_a?(String) ? signed["payload"] : nil
+    p = payload_text && (JSON.parse(payload_text) rescue nil)
+    raise refuse("it is not a signed helios report. Make one with: helios export -o stats.json") unless p.is_a?(Hash)
+    raise refuse("it’s a project submission from an old helios. This site no longer accepts submissions.") if p["kind"].is_a?(String) ? p["kind"] != "" : !!p["kind"]
+    public_key = Helios.from_b64url(p["account"].is_a?(String) ? p["account"] : "")
+    signature = Helios.from_b64url(signed["key"])
+    bytes = payload_text.b
+    valid = false
+    if public_key&.bytesize == 32 && signature&.bytesize == 64
+      valid = begin
+        OpenSSL::PKey.new_raw_public_key("ED25519", public_key).verify(nil, signature, bytes)
+      rescue OpenSSL::PKey::PKeyError
+        false
+      end
+    end
+    id = public_key&.bytesize == 32 ? Helios.computer_id(public_key) : ""
+    now = entry["at"]
+    generated = Helios.parse_time(p["generated_at"].is_a?(String) ? p["generated_at"] : "")
+    report = p["report"].is_a?(Hash) ? p["report"] : nil
+    engaged_n = Helios.js_number(report&.dig("engaged_seconds"))
+    engaged = engaged_n.is_a?(Numeric) && engaged_n.finite? ? Timeline.js_round(engaged_n) : 0
+    version = AccountLog.js_string(p["teardrop_version"].nil? ? "" : p["teardrop_version"])[0, 64]
+    since = AccountLog.js_string(p["since"].nil? ? "" : p["since"])[0, 32]
+    held = AccountLog.summarize(report, bytes.bytesize)
+    cap = Helios.setting("REPORT_BYTES_PER_DAY", REPORT_BYTES_PER_DAY)
+    today = DB.first("SELECT COALESCE(SUM(json_extract(detail, '$.bytes')), 0) AS n FROM account_log WHERE user_id = ? AND at > ? AND event IN ('sync', 'upload')", user.id, now - 86_400_000)
+    raise Refusal.new(429, "Report refused: this account hit today’s report limit. Try again tomorrow.", { "Retry-After" => "3600" }) if (today&.dig(:n) || 0) + bytes.bytesize > cap
+    entry.merge!("computer_id" => id, "generated_at" => generated, "teardrop_version" => version, "since" => since, "engaged_seconds" => engaged, "detail" => Helios.json(held))
+    # Refused or not, it is kept as it arrived.
+    entry["report_key"] = keep(user.id, id, now, body)
+    raise ForgedRefusal.new(400, "Report refused: its key does not match its contents, so it was changed after it was made.") unless valid && public_key
+
+    expires = Helios.parse_time(p["expires_at"].is_a?(String) ? p["expires_at"] : "")
+    raise refuse("it says it was made in the future. Check the clock on your computer.") unless generated && generated <= now + CLOCK_SKEW
+    raise refuse("its key has expired. Run helios sync, or export a fresh file.") unless expires && now < expires
+    raise FlaggedRefusal.new(400, "Report refused: its key is valid for longer than helios allows.") if expires - generated > KEY_LIFETIME
+    blocks = report && report["blocks"].is_a?(Array) ? report["blocks"] : []
+    if blocks.any? { |b| (e = Helios.parse_time(b.is_a?(Hash) && b["end"].is_a?(String) ? b["end"] : "")).nil? || e > generated + CLOCK_SKEW }
+      raise refuse("it has activity dated after it was made.")
+    end
+
+    taken = FlaggedRefusal.new(409, "This computer already syncs to another account. Remove it from that account under Settings, then Sources, then sync again.")
+    stale = Refusal.new(409, "The server already has a newer report from this computer.")
+    existing = DB.first("SELECT user_id, public_key, generated_at, engaged_seconds, teardrop_version, since, days, projects, report_key FROM computers WHERE id = ?", id)
+    existing_key = existing && existing[:user_id] == user.id ? existing[:report_key] : nil
+    sends = DB.first("SELECT 1 AS yes FROM prompt_days WHERE user_id = ?1 AND computer_id IN (?2, ?3) LIMIT 1", user.id, id, computer_alias(user.id, id))
+    if sends || (existing && existing[:user_id] == user.id && existing[:since] == RECORDS)
+      raise Refusal.new(409, "Report refused: this computer already sends its time live, so its reports aren’t needed. Its time is already on your dashboard.")
+    end
+    named = existing && existing[:user_id] != user.id && existing[:public_key] == "" && existing[:since] == RECORDS ? existing : nil
+    raise taken if existing && !named && (existing[:user_id] != user.id || existing[:public_key] != p["account"])
+    raise stale if existing && !named && existing[:generated_at] >= generated
+    if named
+      DB.run("DELETE FROM computers WHERE id = ? AND user_id = ? AND public_key = ''", id, named[:user_id])
+      existing = nil
+    end
+
+    days = AccountLog.day_totals(report)
+    projects = AccountLog.project_totals(report)
+    before = existing || AccountLog.removed_report(user.id, id)
+    if before
+      entry["prev_generated_at"] = before[:generated_at]
+      entry["prev_since"] = before[:since]
+      entry["prev_engaged_seconds"] = before[:engaged_seconds]
+      entry["prev_teardrop_version"] = before[:teardrop_version]
+      entry["past_added_seconds"] = AccountLog.past_added(AccountLog.parse_days(existing[:days]), days, existing[:generated_at]) if existing && existing[:days] != "" && existing[:since] == since
+    end
+    comparable = existing && existing[:days] != "" && existing[:since] == since ? existing : nil
+    detail = held.merge("full" => !comparable, "days" => AccountLog.day_changes(comparable && AccountLog.parse_days(comparable[:days]), days))
+    detail["cloud"] = true if id == Events.cloud_computer(user.id)[:id]
+    detail.merge!(AccountLog.project_changes(comparable && Helios.parse_stored(comparable[:projects]), projects)) if !comparable || comparable[:projects] != ""
+    entry["detail"] = Helios.json(detail)
+    entry["flagged"] = AccountLog.findings(entry).any? ? 1 : 0
+
+    # The latest report lives in storage alone, under a name of its own.
+    latest_key = "#{user.id}/latest/#{id}-#{signed["key"][0, 16]}.json.gz"
+    Store.put_text(latest_key, payload_text)
+    results = DB.batch([
+      [<<~SQL, id, user.id, p["account"], signed["key"], generated, now, version, engaged, since, Helios.json(days), Helios.json(projects), Helios.json(block_table(report)), latest_key],
+        INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, teardrop_version, engaged_seconds, since, days, projects, blocks, report_key)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+        ON CONFLICT (id) DO UPDATE SET signature = excluded.signature, generated_at = excluded.generated_at,
+        	synced_at = excluded.synced_at, teardrop_version = excluded.teardrop_version, engaged_seconds = excluded.engaged_seconds,
+        	since = excluded.since, days = excluded.days, projects = excluded.projects, blocks = excluded.blocks, report_key = excluded.report_key
+        WHERE computers.user_id = excluded.user_id AND computers.public_key = excluded.public_key
+        	AND computers.generated_at < excluded.generated_at
+      SQL
+      ["DELETE FROM report_chunks WHERE computer_id = ?1 AND EXISTS (SELECT 1 FROM computers WHERE id = ?1 AND signature = ?2)", id, signed["key"]],
+      AccountLog.entry(user.id, entry, "EXISTS (SELECT 1 FROM computers WHERE id = ? AND signature = ?)", id, signed["key"])
+    ])
+    archive_log(user.id)
+    if results[0][:changes] == 0
+      Store.delete(latest_key)
+      raise stale
+    end
+    Store.delete(existing_key) if existing_key && existing_key != latest_key
+    id
+  end
+
+  # keep stores a report exactly as it arrived, compressed, and returns its name.
+  def keep(user_id, computer_id, at, body)
+    key = "#{user_id}/#{computer_id.empty? ? "unknown" : computer_id}/#{Helios.iso(at)}-#{SecureRandom.uuid[0, 8]}.json.gz"
+    Store.put_text(key, body)
+    key
+  end
+
+  def gunzip_text(key) = Store.get_text(key)
+
+  # kept_report_json returns the report behind one log row exactly as it was signed, or nil.
+  def kept_report_json(entry_id)
+    return nil unless entry_id.to_s.match?(/\A\d{1,15}\z/)
+    row = AccountLog.row(entry_id.to_i)
+    text = row && row["report_key"] && Store.get_text(row["report_key"])
+    return nil unless text
+    signed = JSON.parse(text)
+    about = Helios.json("entry" => entry_id.to_i, "id" => row["computer_id"], "user_id" => row["user_id"], "synced_at" => row["at"], "refusal" => row["refusal"], "signature" => signed["key"])
+    "#{about[0..-2]},\"report\":#{signed["payload"]}}"
+  end
+
+  # reports_json returns the latest report of each of a person's computers, as JSON text.
+  def reports_json(user_id, skip = "")
+    items = DB.all("SELECT id, synced_at FROM computers WHERE user_id = ? AND id != ? ORDER BY id", user_id, skip).filter_map do |c|
+      payload = latest_payload(c[:id])
+      payload && "{\"id\":#{JSON.generate(c[:id])},\"synced_at\":#{c[:synced_at]},\"report\":#{payload}}"
+    end
+    cloud = cloud_records(user_id)
+    items << "{\"id\":\"#{CLOUD}\",\"synced_at\":#{cloud[:synced_at]},\"report\":#{record_payload(user_id, CLOUD, cloud[:synced_at])}}" if cloud
+    "[#{items.join(",")}]"
+  end
+
+  # dashboard_json is what a person's dashboard reads, as the members of a JSON object.
+  def dashboard_json(user_id)
+    dup = duplicate_cloud(user_id)
+    totals = person_totals(user_id, dup)
+    per_day = Hash.new(0)
+    totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
+    days = per_day.keys.sort.map { |d| { "date" => d, "engaged_seconds" => per_day[d] } }
+    "\"days\":#{Helios.json(days)},\"computers\":#{reports_json(user_id, dup)}"
+  end
+
+  def cloud_records(user_id)
+    row = DB.first("SELECT COUNT(*) AS n, COALESCE(SUM(witnessed_seconds + unwitnessed_seconds), 0) AS engaged_seconds, COALESCE(MAX(updated_at), 0) AS synced_at FROM prompt_days WHERE user_id = ? AND computer_id = ?", user_id, CLOUD)
+    row[:n] > 0 ? { synced_at: row[:synced_at], engaged_seconds: row[:engaged_seconds] } : nil
+  end
+
+  def latest_payload(computer_id)
+    row = DB.first("SELECT user_id, report_key, since, synced_at FROM computers WHERE id = ?", computer_id)
+    return record_payload(row[:user_id], computer_id, row[:synced_at]) if row && row[:since] == RECORDS
+    return Store.get_text(row[:report_key]) if row && row[:report_key]
+    rows = DB.all("SELECT data FROM report_chunks WHERE computer_id = ? ORDER BY seq", computer_id)
+    rows.empty? ? nil : rows.map { |r| r[:data] }.join
+  end
+
+  # duplicate_cloud returns the id of a person's old Amp-cloud report computer when the same time is also in their records.
+  def duplicate_cloud(user_id)
+    sends = DB.first("SELECT 1 AS yes FROM prompt_days WHERE user_id = ? AND computer_id = 'cloud' LIMIT 1", user_id)
+    sends ? Events.cloud_computer(user_id)[:id] : ""
+  end
+
+  def record_days(user_id, computer_id, blocks = false)
+    DB.all("SELECT day, witnessed_seconds + unwitnessed_seconds AS s, projects, #{blocks ? "blocks, " : ""}updated_at FROM prompt_days WHERE user_id = ? AND computer_id = ? ORDER BY day DESC LIMIT 400", user_id, computer_id)
+  end
+
+  def name_of(key) = (key.split(%r{[\\/]}).reject(&:empty?).last || "")[0, 80].then { |n| n.empty? ? "unnamed" : n }
+
+  # record_payload makes, from a computer's day totals and work blocks, the same shape of payload a synced report has.
+  def record_payload(user_id, computer_id, synced_at)
+    rows = record_days(user_id, computer_id, true)
+    projects = Hash.new(0)
+    blocks = []
+    rows.each do |d|
+      JSON.parse(d[:projects]).each { |key, (w, u)| projects[key] += w + u }
+      JSON.parse(d[:blocks]).each do |start, finish, engaged, prompts, tin, tout, added, removed, key, tools, cached|
+        blocks << { "project" => { "key" => key, "name" => name_of(key) }, "start" => Helios.iso(start), "end" => Helios.iso(finish), "engaged_seconds" => engaged, "prompts" => prompts,
+                    "tokens_in" => tin, "tokens_out" => tout, "tokens_cached" => cached || 0, "lines_added" => added, "lines_removed" => removed, "lines_kept" => 0,
+                    "tools" => tools.to_s.empty? ? [] : tools.split(",") }
+      end
+    end
+    report = {
+      "engaged_seconds" => rows.sum { |d| d[:s] },
+      "days" => rows.select { |d| d[:s] > 0 }.map { |d| { "date" => d[:day], "engaged_seconds" => d[:s] } }.reverse,
+      "projects" => projects.map { |key, s| { "project" => { "key" => key, "name" => name_of(key) }, "engaged_seconds" => s } },
+      "blocks" => blocks.reverse
+    }
+    Helios.json("account" => "", "generated_at" => Helios.iso(synced_at), "since" => RECORDS, "teardrop_version" => RECORDS, "report" => report)
+  end
+
+  def limit_blocks(stored)
+    newest = Timeline.stable_sort(stored.values.flat_map { |p| p[4] }) { |b| b[0] }.last(BLOCKS_PER_COMPUTER).first&.first || 0
+    stored.each_value { |p| p[4] = Timeline.stable_sort(p[4].select { |b| b[0] >= newest }) { |b| b[0] }.last(BLOCKS_PER_PROJECT) }
+    stored
+  end
+
+  # stored_blocks gathers the work blocks in a computer's day totals by project.
+  def stored_blocks(days)
+    stored = {}
+    days.each do |d|
+      (Helios.parse_stored(d[:blocks]) || []).each do |start, finish, engaged, prompts, tin, tout, added, removed, key|
+        p = (stored[key] ||= [name_of(key), start, finish, 0, []])
+        p[1] = [p[1], start].min
+        p[2] = [p[2], finish].max
+        p[3] += engaged
+        p[4] << [start, finish, engaged, prompts, tin, tout, added, removed, 0]
+      end
+    end
+    limit_blocks(stored)
+  end
+
+  # refresh_record_computer updates the computers row of a computer that sends records from its day totals.
+  def refresh_record_computer(user_id, computer_id)
+    return unless computer_id.match?(/\Atd-[0-9a-f]{12}\z/)
+    rows = record_days(user_id, computer_id, true)
+    old = DB.first("SELECT user_id, report_key FROM computers WHERE id = ?", computer_id)
+    return if rows.empty? || (old && old[:user_id] != user_id)
+    days = {}
+    projects = {}
+    rows.each do |d|
+      days[d[:day]] = d[:s] if d[:s] > 0
+      JSON.parse(d[:projects]).each { |key, (w, u)| projects[key] = [name_of(key), (projects[key]&.last || 0) + w + u] if w + u > 0 }
+    end
+    synced = rows.map { |d| d[:updated_at] }.max
+    DB.run(<<~SQL, computer_id, user_id, synced, RECORDS, rows.sum { |d| d[:s] }, Helios.json(days), Helios.json(projects), Helios.json(stored_blocks(rows)))
+      INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, teardrop_version, engaged_seconds, since, days, projects, blocks, report_key)
+      VALUES (?1, ?2, '', '', ?3, ?3, ?4, ?5, ?4, ?6, ?7, ?8, NULL)
+      ON CONFLICT (id) DO UPDATE SET generated_at = excluded.generated_at, synced_at = excluded.synced_at, teardrop_version = excluded.teardrop_version,
+      	engaged_seconds = excluded.engaged_seconds, since = excluded.since, days = excluded.days, projects = excluded.projects, blocks = excluded.blocks, report_key = NULL
+      WHERE computers.user_id = excluded.user_id
+    SQL
+    Store.delete(old[:report_key]) if old&.dig(:report_key)
+  end
+
+  # computer_report_json returns the latest report of one computer exactly as it was signed, or nil.
+  def computer_report_json(computer_id)
+    first = DB.first("SELECT user_id, synced_at, signature FROM computers WHERE id = ?", computer_id)
+    payload = first && latest_payload(computer_id)
+    return nil unless payload
+    about = Helios.json("id" => computer_id, "user_id" => first[:user_id], "synced_at" => first[:synced_at], "signature" => first[:signature])
+    "#{about[0..-2]},\"report\":#{payload}}"
+  end
+
+  # person_totals adds up a person's time: their synced reports and the account's rollup of its records.
+  def person_totals(user_id, dup = nil)
+    rows = DB.all(<<~SQL, user_id, RECORDS, dup || duplicate_cloud(user_id))
+      SELECT engaged_seconds, days, projects FROM computers WHERE user_id = ?1 AND since != ?2 AND id != ?3
+      AND NOT EXISTS (SELECT 1 FROM prompt_days p WHERE p.user_id = ?1 AND p.computer_id = computers.id)
+    SQL
+    rolled = record_days(user_id, "")
+    all = {}
+    add = ->(key, name, seconds) { (all[key] ||= { key: key, name: name, engaged_seconds: 0 })[:engaged_seconds] += seconds }
+    rows.each { |c| (Helios.parse_stored(c[:projects]) || {}).each { |key, (name, seconds)| add.call(key, name, seconds) } }
+    days = {}
+    rolled.each do |d|
+      days[d[:day]] = d[:s] if d[:s] > 0
+      JSON.parse(d[:projects]).each { |key, (w, u)| add.call(key, name_of(key), w + u) if w + u > 0 }
+    end
+    {
+      engaged_seconds: rows.sum { |c| c[:engaged_seconds] } + rolled.sum { |d| d[:s] },
+      days: [*rows.map { |c| AccountLog.parse_days(c[:days]) }, days],
+      projects: Timeline.stable_sort(all.values) { |p| -p[:engaged_seconds] }
+    }
+  end
+
+  def person_days(user_id) = person_totals(user_id)[:days]
+  def person_projects(user_id) = person_totals(user_id)[:projects]
+  def person_engaged(user_id) = person_totals(user_id)[:engaged_seconds]
+
+  # capped_days lists the days a person's records added up to more than the 16 hours a day is credited.
+  def capped_days(user_id)
+    DB.all("SELECT day, uncapped_seconds FROM prompt_days WHERE user_id = ? AND computer_id = '' AND uncapped_seconds IS NOT NULL ORDER BY day DESC LIMIT 400", user_id)
+  end
+
+  # block_table reads a report's work blocks into what the computers table keeps.
+  def block_table(report)
+    n = ->(v) { x = Helios.js_number(v); x.is_a?(Numeric) && x.finite? && x > 0 ? Timeline.js_round(x) : 0 }
+    out = {}
+    rows = []
+    (report.is_a?(Hash) && report["blocks"].is_a?(Array) ? report["blocks"] : []).each do |b|
+      b = AccountLog.obj(b)
+      p = AccountLog.obj(b["project"])
+      key = AccountLog.js_string(p["key"].nil? ? (p["name"].nil? ? "" : p["name"]) : p["key"])[0, 200]
+      start = Helios.parse_time(AccountLog.js_string(b["start"].nil? ? "" : b["start"]))
+      finish = Helios.parse_time(AccountLog.js_string(b["end"].nil? ? "" : b["end"]))
+      next if key.empty? || start.nil? || finish.nil? || finish < start
+      name = (p["name"].nil? ? "" : AccountLog.js_string(p["name"]))[0, 80]
+      name = (key.split(%r{[\\/]}).reject(&:empty?).last || "")[0, 80] if name.empty?
+      name = "unnamed" if name.empty?
+      project = (out[key] ||= [name, start, finish, 0, []])
+      engaged = n.call(b["engaged_seconds"])
+      project[1] = [project[1], start].min
+      project[2] = [project[2], finish].max
+      project[3] += engaged
+      rows << [key, [start, finish, engaged, *%w[prompts tokens_in tokens_out lines_added lines_removed lines_kept].map { |k| n.call(b[k]) }]]
+    end
+    Timeline.stable_sort(rows) { |r| r[1][0] }.last(BLOCKS_PER_COMPUTER).each { |key, row| out[key][4] << row }
+    out.each_value { |p| p[4] = p[4].last(BLOCKS_PER_PROJECT) }
+    out
+  end
+
+  # project_blocks gathers the work blocks of each of a person's computers by project, the most engaged first.
+  def project_blocks(user_id)
+    rows = DB.all("SELECT id, blocks FROM computers WHERE user_id = ? ORDER BY synced_at DESC, id", user_id)
+    cloud = record_days(user_id, CLOUD, true)
+    dup = cloud.any? ? Events.cloud_computer(user_id)[:id] : ""
+    all = {}
+    add = lambda do |computer, stored|
+      (stored || {}).each do |key, (name, first, last, engaged, blocks)|
+        project = (all[key] ||= { key: key, name: name, engaged_seconds: 0, first_active: first, last_active: last, blocks: [] })
+        project[:engaged_seconds] += engaged
+        project[:first_active] = [project[:first_active], first].min
+        project[:last_active] = [project[:last_active], last].max
+        blocks.each { |b| project[:blocks] << [*b, computer] }
+      end
+    end
+    rows.each_with_index do |row, computer|
+      next if row[:id] == dup
+      add.call(computer, row[:blocks] != "" ? Helios.parse_stored(row[:blocks]) : fill_blocks(row[:id]))
+    end
+    add.call(rows.length, stored_blocks(cloud)) if cloud.any?
+    all.each_value { |p| p[:blocks] = Timeline.stable_sort(p[:blocks]) { |b| b[0] }.last(BLOCKS_PER_PROJECT) }
+    Timeline.stable_sort(all.values) { |p| -p[:engaged_seconds] }
+  end
+
+  def fill_blocks(computer_id)
+    table = block_table(Helios.parse_stored(latest_payload(computer_id) || "")&.dig("report"))
+    DB.run("UPDATE computers SET blocks = ? WHERE id = ? AND blocks = ''", Helios.json(table), computer_id)
+    table
+  end
+
+  # computers lists a person's computers, the latest to sync first.
+  def computers(user_id)
+    rows = DB.all("SELECT id, synced_at, generated_at, teardrop_version, engaged_seconds FROM computers WHERE user_id = ? ORDER BY synced_at DESC", user_id)
+    cloud = cloud_records(user_id) or return rows
+    dup = Events.cloud_computer(user_id)[:id]
+    shown = rows.reject { |c| c[:id] == dup }
+    shown << { id: CLOUD, synced_at: cloud[:synced_at], generated_at: cloud[:synced_at], teardrop_version: RECORDS, engaged_seconds: cloud[:engaged_seconds] }
+    Timeline.stable_sort(shown) { |c| -c[:synced_at] }
+  end
+
+  # remove_computer forgets one of a person's computers and its latest report, and notes that in their log.
+  def remove_computer(user_id, id)
+    return false unless id.match?(/\Atd-[0-9a-f]{12}\z|\Acloud\z/)
+    days = DB.all("SELECT day FROM prompt_days WHERE user_id = ? AND computer_id = ? ORDER BY day", user_id, id).map { |d| d[:day] }
+    hub = Hub.for(user_id)
+    records = 0
+    (0...[days.length, 1].max).step(FORGET_DAYS) { |at| records += hub.forget_computer(id, days[at, FORGET_DAYS] || []) }
+    DB.run("DELETE FROM prompt_days WHERE user_id = ? AND computer_id = ?", user_id, id) if days.any?
+    row = id == CLOUD ? Events.cloud_computer(user_id)[:id] : id
+    latest = DB.first("SELECT report_key FROM computers WHERE id = ? AND user_id = ?", row, user_id)
+    Store.delete(latest[:report_key]) if latest&.dig(:report_key)
+    results = DB.batch([
+      *AccountLog.removal(user_id, row),
+      ["DELETE FROM computers WHERE id = ? AND user_id = ?", row, user_id],
+      *(id == CLOUD ? [["DELETE FROM relayed_events WHERE user_id = ?", user_id]] : [])
+    ])
+    archive_log(user_id)
+    results[1][:changes] > 0 || days.any? || records > 0
+  end
+
+  # computer_alias is the name one account's records are kept under when they name a computer ID another account holds.
+  def computer_alias(user_id, computer_id) = "td-" + Helios.sha256("computer #{user_id} #{computer_id}")[0, 6].unpack1("H*")
+
+  # delete_user empties a person's account. Its row and its log stay.
+  def delete_user(user_id)
+    DB.batch([
+      *AccountLog.removal(user_id),
+      ["UPDATE account_log SET report_key = NULL, detail = json_remove(detail, '$.projects', '$.more_projects') WHERE user_id = ?", user_id],
+      ["DELETE FROM computers WHERE user_id = ?", user_id],
+      ["DELETE FROM user_keys WHERE user_id = ?", user_id],
+      ["DELETE FROM relayed_events WHERE user_id = ?", user_id],
+      ["DELETE FROM project_settings WHERE user_id = ?", user_id],
+      ["UPDATE users SET name = '', handle = NULL, profile_public = 1, avatar_url = NULL, avatar_public = 1, api_key = ?, deleted_at = ? WHERE id = ?", Auth.no_key, Helios.now_ms, user_id],
+      ["DELETE FROM sync_keys WHERE user_id = ?", user_id],
+      ["DELETE FROM project_git WHERE user_id = ?", user_id],
+      ["DELETE FROM sign_in_codes WHERE user_id = ?", user_id],
+      ["DELETE FROM cli_logins WHERE user_id = ?", user_id]
+    ])
+    DB.all("SELECT key FROM log_archives WHERE user_id = ?", user_id).each do |a|
+      rows = AccountLog.read_archive(a[:key]).map do |r|
+        detail = Helios.parse_stored(r["detail"])
+        detail&.delete("projects")
+        detail&.delete("more_projects")
+        r.merge("report_key" => nil, "detail" => detail ? Helios.json(detail) : r["detail"])
+      end
+      AccountLog.write_archive(a[:key], rows)
+    end
+    Hub.for(user_id).forget
+    DB.run("DELETE FROM prompt_days WHERE user_id = ?", user_id)
+    Store.delete(Store.list("#{user_id}/"))
+  end
+end

@@ -1,4 +1,4 @@
-# Runs the Go and Worker tests on every push and pull request, and checks
+# Runs the Go and site tests on every push and pull request, and checks
 # that the installers install a release build on Linux, macOS, and Windows.
 name: CI
 
@@ -28,13 +28,20 @@ jobs:
       # Builds helios and drives setup, hooks, relay, and sync against a fake site.
       - run: go test -tags e2e -run E2E -v ./cmd/helios
 
-  worker:
+  # The site: the Rails app in server/, and the Worker that runs it on Cloudflare.
+  site:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: worker
     steps:
       - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: server
+          bundler-cache: true
+      - run: bin/rails test
+        working-directory: server
       - uses: actions/setup-node@v7
         with:
           node-version-file: worker/.node-version
@@ -43,6 +50,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: docker build -t helios ..
 
   release-build:
     runs-on: ubuntu-latest

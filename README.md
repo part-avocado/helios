@@ -152,13 +152,13 @@ Details: [Privacy](docs/privacy.md).
 
 ## The website
 
-`site/` is the website: a landing page, docs, the dashboard, and settings. `worker/` serves it on Cloudflare Workers, with D1, R2, and a Durable Object per account. There's no other backend. People sign in with Hack Club Auth; synced stats are kept in D1, and every report in R2 for reviewers.
+`site/` is the website: a landing page, docs, the dashboard, and settings. `server/` is the Rails app that serves it, with sign-in through Hack Club Auth, synced stats in SQLite, and every report and record in object storage for reviewers. It runs as a Docker image (`Dockerfile`), or on Cloudflare, where `worker/` runs the same image as a container and lends it D1 and R2.
 
 The same files are built into the binary, so `helios dashboard` serves the dashboard with live data from this computer, no account needed.
 
 Hosting guide: [Running a server](docs/run-server.md). It covers:
 
-- [Deploy to Cloudflare](docs/run-server.md#cloudflare), with every setting and limit;
+- [Deploy with Docker](docs/run-server.md#docker) or [to Cloudflare](docs/run-server.md#cloudflare), and [every setting and limit](docs/run-server.md#settings);
 - [The review app](docs/run-server.md#review-app): levels, bans, and API keys;
 - [Stats API](docs/run-server.md#stats-api) and [Public API](docs/run-server.md#public-api);
 - [Sign in with helios](docs/run-server.md#sign-in-with-helios);
@@ -166,14 +166,17 @@ Hosting guide: [Running a server](docs/run-server.md). It covers:
 
 ### Run it locally
 
+You need Ruby 3.4 and Node.js 22 or later.
+
 ```sh
+(cd server && bundle install)
 cd worker
 npm install
 cp .dev.vars.example .dev.vars   # signs you in as DEV_LOGIN, on localhost only
 npm run dev
 ```
 
-It runs at `http://localhost:8787`, with a local database and bucket.
+It runs at `http://localhost:8787`, with its database and files under `server/storage`. `npm run seed` fills it with made-up people and records.
 
 To sync to it without touching your real server and key, use a separate data folder:
 
@@ -181,9 +184,24 @@ To sync to it without touching your real server and key, use a separate data fol
 HELIOS_DATA_DIR=/tmp/td helios sync -server http://localhost:8787 -key tdk_...
 ```
 
-### Deploy
+### Deploy with Docker
 
-From `worker/`: `npx wrangler login`, then `npm run deploy`. Don't use `npx wrangler deploy` alone: `npm run deploy` applies the D1 migrations first.
+```sh
+docker build -t helios .
+docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios
+```
+
+`helios.env` holds the settings in [Running a server](docs/run-server.md#settings): `SESSION_SECRET`, `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, `ADMINS`, and any others. Everything the site keeps is in `/data`: the SQLite database (`DATABASE_PATH`) and every report and record (`STORAGE_PATH`). Keep it on a volume and back it up. To keep reports and records in an S3-compatible bucket instead, such as R2, set `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY_ID`, and `STORAGE_SECRET_ACCESS_KEY`.
+
+Run one container per site: each account's records are kept in order inside that one process. Put it behind a proxy that sets `X-Forwarded-Host` and `X-Forwarded-Proto`, and serve it over HTTPS.
+
+### Deploy to Cloudflare
+
+From `worker/`: `npx wrangler login`, then `npm run deploy`. It needs Docker running, to build the image, and Cloudflare's Workers Paid plan, for containers. Don't use `npx wrangler deploy` alone: `npm run deploy` applies the D1 migrations, in `server/db/migrations`, first.
+
+The Worker serves the pages that need no account straight from `site/` and passes everything else to one container running the image. The container keeps its data in the Worker's D1 database and R2 bucket, through `worker/src/bridge.ts`, so a container that sleeps or restarts loses nothing. Settings are the Worker's variables and secrets, as before; the container gets them all.
+
+Moving a site from the TypeScript Worker: its per-account Durable Objects held each account's records for up to 10 minutes before writing them to R2, and this deploy deletes them. Deploy when no one has synced for 10 minutes, or accept losing records sent in the 10 minutes before.
 
 ### Server notes
 
@@ -210,11 +228,11 @@ The docs are the Markdown pages in [`docs/`](docs/README.md). `site/docs.html` i
 
 ### Tests
 
-`npm test`, in `worker`, runs the Worker's tests.
+`npm test`, in `worker`, runs the site's tests against the Rails app, including one through the Cloudflare bridge. `npm run test:rails` runs the Rails app's own tests, in `server/test`.
 
 ### Load tests
 
-With `npx wrangler dev` running, `node scripts/loadtest.ts` sends records from 200 accounts at a heavy honest pace, plus one year-long first sync. It prints latency percentiles and exits 1 if any upload was refused.
+With `npm run dev` running, `node scripts/loadtest.ts` sends records from 200 accounts at a heavy honest pace, plus one year-long first sync. It prints latency percentiles and exits 1 if any upload was refused.
 
 It makes its own accounts in the local database and only talks to localhost unless given `--remote` and `--keys`. Never point it at production.
 

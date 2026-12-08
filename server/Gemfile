@@ -1,0 +1,15 @@
+source "https://rubygems.org"
+
+gem "rails", "~> 8.1.4"
+gem "sqlite3", ">= 2.1"
+gem "puma", ">= 6.0"
+# Raw WebSockets for live views, in the protocol the site's pages speak.
+gem "websocket-driver", ">= 0.7"
+# Records and reports in an S3-compatible bucket, such as Cloudflare R2, when STORAGE_BUCKET is set.
+gem "aws-sdk-s3", "~> 1.170", require: false
+
+gem "tzinfo-data", platforms: %i[ windows jruby ]
+
+group :development, :test do
+  gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
+end

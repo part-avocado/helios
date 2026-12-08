@@ -4,16 +4,20 @@
 	"type": "module",
 	"scripts": {
 		"predev": "node -e \"fs.existsSync('.dev.vars') || (fs.copyFileSync('.dev.vars.example', '.dev.vars'), console.log('Made .dev.vars from .dev.vars.example.'))\"",
-		"dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+		"dev": "cd ../server && set -a && . ../worker/.dev.vars && set +a && bin/rails server -p 8787",
 		"seed": "node scripts/seed.ts",
 		"deploy": "node scripts/deploy.ts",
 		"docs": "node scripts/docs.ts",
 		"check": "wrangler types --strict-vars false --env-file .dev.vars.example && tsc --noEmit && tsc --noEmit -p test",
+		"test:rails": "cd ../server && bin/rails test",
 		"test": "node --test \"test/*.test.ts\""
 	},
 	"devDependencies": {
 		"@types/node": "^26.6.6",
 		"typescript": "^7.0.2",
 		"wrangler": "^4.166.0"
+	},
+	"dependencies": {
+		"@cloudflare/containers": "^0.3.7"
 	}
 }

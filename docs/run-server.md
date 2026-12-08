@@ -1,20 +1,24 @@
 # Running a server
 
-The site is one Cloudflare Worker, with:
+The site is a Ruby on Rails app, in the `server` folder of the [repository](https://github.com/part-avocado/helios), which serves the pages in `site`. It keeps:
 
-- a D1 database for summaries;
-- an R2 bucket for every report and record;
-- a Durable Object per account, which takes records as they arrive and pushes them to open dashboards.
+- a database of summaries;
+- every report and record, in a folder or a bucket;
+- each account's newest records, which it takes as they arrive and pushes to open dashboards.
 
-<a id="cloudflare"></a>
-## Deploy to Cloudflare
+Run it in two ways:
 
-The Worker is in the `worker` folder of the [repository](https://github.com/part-avocado/helios) and serves the pages in `site`. You need a Cloudflare account and Node.js 22 or later.
+- [With Docker](#docker), anywhere: one container, with a SQLite database and its files on a volume.
+- [On Cloudflare](#cloudflare): a Worker runs the same image as a container, and keeps its data in D1 and R2.
 
-### Run locally
+## Run locally
+
+You need Ruby 3.4 and Node.js 22 or later.
 
 ```
-cd worker
+cd server
+bundle install
+cd ../worker
 npm install
 npm run dev
 ```
@@ -23,14 +27,44 @@ The first `npm run dev` copies `.dev.vars.example` to `.dev.vars`, which signs e
 
 To see the dashboard and the review app with data, run `npm run seed` in another terminal while the site runs. It adds made-up people and three weeks of their records, some of them scripted so that the review checks fire. Run it again to add more, or `npm run seed -- --people 20 --days 30`.
 
+<a id="docker"></a>
+## Deploy with Docker
+
+The `Dockerfile` at the top of the repository builds the site into one image:
+
+```
+docker build -t helios .
+docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios
+```
+
+`helios.env` holds the [settings](#settings), one `NAME=value` per line. At least `SESSION_SECRET`, `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, and `ADMINS`; until they're set, the site says it isn't set up yet.
+
+Everything the site keeps is under `/data`: the SQLite database and every report and record. Keep it on a volume and back it up.
+
+- Run one container per site. Each account's records are kept in order inside that one process.
+- Put it behind a proxy that serves HTTPS and sets `X-Forwarded-Host` and `X-Forwarded-Proto`.
+- New versions apply their database migrations when they start.
+
+| Docker setting | Meaning |
+| --- | --- |
+| `PORT` | The port it listens on. Defaults to 8080. |
+| `DATABASE_PATH` | The SQLite database. Defaults to `/data/helios.sqlite3`. |
+| `STORAGE_PATH` | The folder for reports and records. Defaults to `/data/objects`. |
+| `STORAGE_BUCKET` | Optional. Keep reports and records in an S3-compatible bucket, such as R2, instead. Also set `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`, and, if it needs one, `STORAGE_REGION`. |
+
+<a id="cloudflare"></a>
+## Deploy to Cloudflare
+
+The Worker in the `worker` folder serves the pages that need no account straight from `site`, and passes everything else to one [container](https://developers.cloudflare.com/containers/) running the same image. The container keeps its data in the Worker's D1 database and R2 bucket, so one that sleeps or restarts loses nothing. You need a Cloudflare account on the Workers Paid plan, which containers need.
+
 ### Put it online
 
 Connect the repository to Cloudflare. You don't need to install anything.
 
 1. In the Cloudflare dashboard, open Workers & Pages, Create, Import a repository. Choose your fork of the [repository](https://github.com/part-avocado/helios).
-2. Name the Worker `helios`. Set root directory `worker`, build command `npm ci`, deploy command `npm run deploy`. Save and deploy. The first deploy creates the D1 database, its tables, and the R2 bucket. Until you add the secrets, the site says it isn't set up yet.
+2. Name the Worker `helios`. Set root directory `worker`, build command `npm ci`, deploy command `npm run deploy`. Save and deploy. The first deploy builds the image and creates the D1 database, its tables, and the R2 bucket. Until you add the secrets, the site says it isn't set up yet.
 3. Create a Hack Club Auth app as in [Sign-in](#hca-app): scopes `openid`, `profile`, and `slack_id`; redirect URI `https://<worker>.<your-subdomain>.workers.dev/auth/callback`. Cloudflare shows the address under the Worker's Settings, Domains & Routes.
-4. Under the Worker's Settings, Variables and Secrets, add secrets: `SESSION_SECRET` (any long random text), `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, and `ADMINS`. Later deploys keep them.
+4. Under the Worker's Settings, Variables and Secrets, add secrets: `SESSION_SECRET` (any long random text), `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, and `ADMINS`. Later deploys keep them. The container gets every variable and secret of the Worker.
 
 If the deploy fails:
 
@@ -39,14 +73,21 @@ If the deploy fails:
 
 ### Deploy from your computer
 
-In `worker`, run `npx wrangler login`, then `npm run deploy`. Add secrets in the dashboard or with `npx wrangler secret put <NAME>`.
+In `worker`, run `npx wrangler login`, then `npm run deploy`. Docker must be running, to build the image. Add secrets in the dashboard or with `npx wrangler secret put <NAME>`.
 
 > [!IMPORTANT]
 > Deploy with `npm run deploy`, not `npx wrangler deploy` alone. It applies the D1 migrations before the new code goes live. Deploying by hand? Run `npx wrangler d1 migrations apply DB --remote` first.
 
-New code expects the columns its migrations add. Without them, saving records fails and they wait until the migrations run. For example, without `0026_capped_days.sql`, every save of a day's records fails.
+The migrations are in `server/db/migrations`. New code expects the columns its migrations add. Without them, saving records fails and they wait until the migrations run. For example, without `0026_capped_days.sql`, every save of a day's records fails.
 
-### Settings
+### Moving from the Worker-only site
+
+Before the Rails app, each account's newest records waited in a Durable Object for up to 10 minutes before they were written to R2. Deploying the Rails app deletes those Durable Objects. Deploy when no one has synced for 10 minutes, or records sent in the 10 minutes before are lost.
+
+<a id="settings"></a>
+## Settings
+
+These apply to both ways of running it. On Cloudflare they're the Worker's variables and secrets; with Docker, the container's environment.
 
 | Setting | Meaning |
 | --- | --- |
@@ -70,8 +111,7 @@ About the three upload limits:
 
 Also:
 
-- Change secrets later in the Cloudflare dashboard.
-- To use your own domain, add a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) to the Worker and use it in the redirect URI.
+- On Cloudflare, change secrets later in the dashboard. To use your own domain, add a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) to the Worker and use it in the redirect URI.
 - Cloudflare accepts uploads up to 100 MB.
 
 <a id="review-app"></a>
@@ -254,7 +294,7 @@ Rules:
 
 1. Open Developer Apps on [auth.hackclub.com](https://auth.hackclub.com) and create an app with the `openid`, `profile`, and `slack_id` scopes.
 2. Add `https://your-site/auth/callback` as its redirect URI.
-3. Copy the app's client ID and client secret into the Worker's secrets.
+3. Copy the app's client ID and client secret into the site's settings.
 4. Collect each superadmin's Slack user ID for `ADMINS`: in Slack, open their profile, choose ⋮, then Copy member ID.
 
 <a id="hosting-cost"></a>
@@ -274,4 +314,4 @@ Storage:
 - **R2:** every record, every report, and the account log's older rows, for good.
 - **D1:** each person's newest few hundred log rows and the day totals. Day totals reach D1's 10 GB limit in about year 6, unless old days are merged into months.
 
-These are estimates, not yet measured on a real deploy.
+These are estimates, not yet measured on a real deploy. They predate the container: add its running time at Cloudflare's container prices. It sleeps after 15 minutes with no requests and no records to write.

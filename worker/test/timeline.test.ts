@@ -1,9 +1,9 @@
-// The Worker's crediting rules run the same cases as internal/timeline in Go.
+// The site's crediting rules (server/app/models/timeline.rb) run the same cases as internal/timeline in Go.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { honest, SCRIPTS } from '../scripts/simulate.ts'
-import { credit, flags, nextClock, nextOffset, type OffsetPin, splitProjects, capDay, DAY_CAP, type Rec, RULES, union } from '../src/timeline.ts'
+import { credit, flags, nextClock, nextOffset, type OffsetPin, splitProjects, capDay, DAY_CAP, type Rec, RULES, union } from '../scripts/timeline.ts'
 
 const cases = JSON.parse(readFileSync(new URL('../../internal/timeline/testdata/credit.json', import.meta.url), 'utf8')) as { name: string; events: [number, string][]; engaged: number }[]
 

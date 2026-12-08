@@ -1,5 +1,7 @@
-// The helios website on Cloudflare Workers: the pages in ../site, sign-in,
-// each person's synced stats in D1, and every report they sent in R2.
+// The helios website on Cloudflare: the Rails app in ../server, built from
+// ../Dockerfile and run as a container (src/index.ts), with each person's
+// synced stats in D1 and every report and record they sent in R2. The same
+// image runs anywhere Docker does; see docs/run-server.md.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// The Worker and its D1 database keep the name they were deployed under,
@@ -51,7 +53,8 @@
 			// The first deploy creates this database.
 			"binding": "DB",
 			"database_name": "teardrop",
-			"migrations_dir": "migrations"
+			// The app's migrations; npm run deploy applies them before the new code goes live.
+			"migrations_dir": "../server/db/migrations"
 		}
 	],
 	"r2_buckets": [
@@ -62,14 +65,15 @@
 			"binding": "REPORTS"
 		}
 	],
-	// Hourly, ask GitHub which claimed commits exist (src/git.ts).
-	"triggers": { "crons": ["17 * * * *"] },
+	// Each minute, write out records that are due; hourly, at :17, also ask
+	// GitHub which claimed commits exist (src/index.ts).
+	"triggers": { "crons": ["* * * * *", "17 * * * *"] },
 	"vars": {
 		"HCA_URL": "https://auth.hackclub.com",
 		// Where the commit check asks GitHub; tests point it elsewhere. The
 		// check needs a GITHUB_TOKEN secret, and is off without one.
 		"GITHUB_API": "https://api.github.com",
-		// Where profile pictures are looked up by Slack ID (src/avatar.ts),
+		// Where profile pictures are looked up by Slack ID (server/app/models/avatar.rb),
 		// as Hack Club Auth's docs suggest; tests point it elsewhere. Empty
 		// turns pictures off. A SLACK_TOKEN secret, a bot token with
 		// users:read, is asked first when it is set.
@@ -78,7 +82,7 @@
 		// ones, and ones too old to say their version, are told to run
 		// `helios update`. Empty answers every version.
 		"MIN_VERSION": "",
-		// What one account may send (src/hub.ts): uploads in a burst, which
+		// What one account may send (server/app/models/hub.rb): uploads in a burst, which
 		// come back one a second; records a day dated in the last 48 hours;
 		// and older records a day, which a first sync of a year sends. About
 		// ten times the heaviest honest use: a record held back arrives late,
@@ -87,7 +91,7 @@
 		"RECENT_RECORDS_PER_DAY": "30000",
 		"OLD_RECORDS_PER_DAY": "100000",
 		// How many bytes of signed reports one account may send in a day
-		// (src/reports.ts); each is kept in R2. Empty is 16 of the largest
+		// (server/app/models/reports.rb); each is kept in R2. Empty is 16 of the largest
 		// report, 256 MB.
 		"REPORT_BYTES_PER_DAY": "",
 		// Local testing only: signs every visitor in as this Slack user ID. Set
@@ -98,16 +102,18 @@
 	// listed here, so a first deploy works before they exist. Set them in the
 	// dashboard, under the Worker's Settings, Variables and Secrets. For local
 	// runs they come from .dev.vars.
-	// Logins started per address, and wrong codes typed per person, in a
-	// minute (src/connect.ts), so codes can't be guessed and an address can't
-	// pile logins up in D1. The namespace ID is any number this account
-	// doesn't use for another limit.
-	"ratelimits": [{ "name": "LOGINS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
-	// One UserHub per account takes its prompt records as they happen (src/hub.ts).
+	// The site, in one container. Its image is built from ../Dockerfile on deploy.
+	"containers": [{ "class_name": "Site", "image": "../Dockerfile", "max_instances": 1 }],
 	"durable_objects": {
-		"bindings": [{ "name": "HUB", "class_name": "UserHub" }]
+		"bindings": [{ "name": "SITE", "class_name": "Site" }]
 	},
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserHub"] }],
+	// v1's UserHub kept each account's records before the Rails app's Hub
+	// took over (server/app/models/hub.rb). See docs/run-server.md before
+	// moving a site that ran v1.
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["UserHub"] },
+		{ "tag": "v2", "deleted_classes": ["UserHub"], "new_sqlite_classes": ["Site"] }
+	],
 	"observability": {
 		"enabled": true,
 		// Keep a tenth of request logs, so logging stays cheap as people join.
@@ -116,8 +122,7 @@
 	},
 	// Branch previews (`wrangler preview`, run by Workers Builds on every
 	// branch but main) inherit no bindings, so they are listed again here.
-	// Each preview gets its own UserHub storage, and logins are limited apart
-	// from production's. D1 and R2 are left out so a preview never reads or
+	// Each preview runs a container of its own. D1 and R2 are left out so a preview never reads or
 	// writes production's people and reports; pages that need them fail there.
 	"previews": {
 		"vars": {
@@ -131,9 +136,8 @@
 			"REPORT_BYTES_PER_DAY": "",
 			"DEV_LOGIN": ""
 		},
-		"ratelimits": [{ "name": "LOGINS", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }],
 		"durable_objects": {
-			"bindings": [{ "name": "HUB", "class_name": "UserHub" }]
+			"bindings": [{ "name": "SITE", "class_name": "Site" }]
 		}
 	}
 }

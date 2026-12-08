@@ -3,4 +3,4 @@ node_modules/
 .dev.vars
 worker-configuration.d.ts
 .secrets
-.hubtest.wrangler.json
+.bridgetest.wrangler.json

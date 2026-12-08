@@ -1,0 +1,332 @@
+# Hub: what was the Worker's UserHub Durable Object. One per account takes
+# every prompt and turn record the person's harnesses send, as they happen.
+# It stamps when each one arrived, drops repeats, and keeps a working copy of
+# the days that are not sealed, in the hub_* tables. Within FLUSH of a record
+# arriving it writes each changed day to storage, one compressed file per
+# person per day, and puts that day's totals in prompt_days. A computer's
+# first records are written at once, so a dashboard waiting on its first
+# sync shows them on its next poll. A day is sealed SEAL after it ends, and
+# its working copy is dropped; a record for a day the working copy doesn't
+# hold reads the day back from storage first. Records never hold prompt or
+# reply text.
+#
+# One account's work runs one piece at a time, under its lock, as a Durable
+# Object's did. Live views are WebSockets this process holds (Live).
+class Hub
+  FLUSH = 10 * 60_000
+  SEAL = 48 * 3_600_000
+  DAY = 86_400_000
+  CLOCK_SKEW = 5 * 60_000
+  MAX_LINE = 2000
+  MAX_PUBLIC_SOCKETS = 50
+  PUBLIC_MESSAGES = 30
+  LIVE_FOR = 5000
+  MAX_TOKENS = 200_000_000
+  MAX_LINES = 1_000_000
+
+  @hubs = {}
+  @lock = Mutex.new
+
+  class << self
+    # for returns the account's hub.
+    def for(user_id) = @lock.synchronize { @hubs[user_id.to_i] ||= new(user_id.to_i) }
+
+    def reset! = @lock.synchronize { @hubs.clear }
+
+    # flush_due writes the days of every account whose oldest unwritten record is FLUSH old.
+    def flush_due(now = Helios.now_ms)
+      DB.all("SELECT user_id FROM hub_dirty GROUP BY user_id HAVING MIN(since) <= ?", now - FLUSH).each do |r|
+        self.for(r[:user_id]).flush
+      rescue => e
+        Rails.logger.error(JSON.generate(message: "could not flush a hub", user: r[:user_id], error: e.message))
+      end
+    end
+
+    # flush_all writes every account's days now (local runs only, from scripts/seed).
+    def flush_all = DB.all("SELECT DISTINCT user_id FROM hub_dirty").each { |r| self.for(r[:user_id]).flush }
+  end
+
+  attr_reader :user_id
+
+  def initialize(user_id)
+    @user_id = user_id
+    @lock = Monitor.new
+    @names = {}
+    @sent = nil
+    @shown = nil
+  end
+
+  def synchronize(&) = @lock.synchronize(&)
+
+  def meta(k) = DB.first("SELECT v FROM hub_meta WHERE user_id = ? AND k = ?", user_id, k)&.dig(:v)
+  def set_meta(k, v) = DB.run("INSERT OR REPLACE INTO hub_meta (user_id, k, v) VALUES (?, ?, ?)", user_id, k, v)
+
+  def self.dig_number(v) = v.is_a?(Numeric) && v.finite? && v > 0 ? [v.round, 1e12.to_i].min : 0
+  def self.text(v, max) = v.is_a?(String) ? v[0, max] : ""
+
+  # day_key is the storage name of one person's records of one day.
+  def self.day_key(user_id, day) = "#{user_id}/prompts/#{day[0, 4]}/#{day[5..]}.ndjson.gz"
+
+  # add keeps the records in lines, sent from computer, whose clock is
+  # offset_sent minutes ahead of UTC. It returns how many were new, how many it
+  # refused for a time ahead of this clock, and, past the account's limits,
+  # limited: what to say and in how many seconds to try again.
+  def add(computer, offset_sent, lines, reading = nil)
+    result = synchronize { add_locked(computer, offset_sent, lines, reading) }
+    # A computer's first records are written at once, so its stats show without waiting for the flush.
+    flush if result.delete(:first)
+    result
+  end
+
+  def add_locked(computer, offset_sent, lines, reading)
+    now = Helios.now_ms
+    kept = []
+    future = 0
+    # Uploads left in the account's burst, topped up one a second.
+    burst = Helios.setting("UPLOAD_BURST", 1000)
+    had = meta("uploads")
+    bucket = had ? JSON.parse(had) : { "n" => burst, "at" => now }
+    uploads = [burst, bucket["n"] + [0, now - bucket["at"]].max / 1000.0].min
+    set_meta("uploads", JSON.generate(n: uploads < 1 ? uploads : uploads - 1, at: now))
+    if uploads < 1
+      return { stored: 0, future: 0, records: [], limited: { message: "This account is sending too many uploads at once. helios will send the rest shortly.", retry_after: (1 - uploads).ceil } }
+    end
+    computer = named(computer)
+    first = computer != Reports::CLOUD && !DB.first("SELECT 1 AS y FROM prompt_days WHERE user_id = ? AND computer_id = ? LIMIT 1", user_id, computer) &&
+      !DB.first("SELECT 1 AS y FROM hub_recs WHERE user_id = ? AND computer = ? LIMIT 1", user_id, computer)
+    first ||= computer == Reports::CLOUD && !DB.first("SELECT 1 AS y FROM prompt_days WHERE user_id = ? LIMIT 1", user_id)
+    pinned = meta("offset")
+    was = pinned && JSON.parse(pinned)
+    pin = offset_sent.nil? || computer == Reports::CLOUD ? (was || { "pin" => 0 }) : Timeline.next_offset(was, offset_sent, now)
+    pin = pin.merge("seen" => was["seen"]) if was && pin["seen"] && was["seen"] && pin["seen"] - was["seen"] < 3_600_000
+    unpinned = !was && (offset_sent.nil? || computer == Reports::CLOUD)
+    set_meta("offset", JSON.generate(pin)) if !unpinned && JSON.generate(pin) != pinned
+    offset = pin["pin"]
+    today = Helios.day_of(now)
+    caps = { "recent" => Helios.setting("RECENT_RECORDS_PER_DAY", 30_000), "old" => Helios.setting("OLD_RECORDS_PER_DAY", 100_000) }
+    if @sent.nil? || @sent[:day] != today
+      @sent = { day: today, "recent" => meta("recent:#{today}").to_i, "old" => meta("old:#{today}").to_i }
+      DB.run("DELETE FROM hub_meta WHERE user_id = ? AND (k LIKE 'recent:%' OR k LIKE 'old:%') AND k NOT IN (?, ?)", user_id, "recent:#{today}", "old:#{today}")
+    end
+    limited = nil
+    skew = 0
+    if computer != Reports::CLOUD
+      key = "clock:#{computer}"
+      was_clock = meta(key)
+      clock = Timeline.next_clock(was_clock && JSON.parse(was_clock), reading, now)
+      if clock
+        set_meta(key, JSON.generate(clock))
+        skew = clock["pin"]
+      end
+    end
+
+    lines.each do |line|
+      next if line.strip.empty? || line.length > MAX_LINE
+      ev = JSON.parse(line) rescue next
+      next unless ev.is_a?(Hash)
+      t = ev["t"].is_a?(String) ? Helios.parse_time(ev["t"]) : nil
+      tool, session, event = Hub.text(ev["tool"], 32), Hub.text(ev["session"], 200), Hub.text(ev["event"], 64)
+      next if !tool.match?(/\A[a-z0-9][a-z0-9-]{0,31}\z/) || session.empty? || event.empty? || t.nil? || t <= 0
+      if t + Timeline.corrected(skew) > now + CLOCK_SKEW
+        future += 1
+        next
+      end
+      # The fingerprint is a 64-bit number: read from the text, so it is never rounded.
+      sim = line[/"sim":\s*"?(\d{1,20})/, 1]
+      tin, tout, cached, added, removed = %w[in out cached added removed].map { |k| Hub.dig_number(ev[k]) }
+      clamped = tin > MAX_TOKENS || tout > MAX_TOKENS || cached > MAX_TOKENS || added > MAX_LINES || removed > MAX_LINES
+      project = [Hub.text(ev["project"], 500), Hub.text(ev["git"], 500), Hub.text(ev["cwd"], 500)].find { |s| !s.empty? } || ""
+      rec = { "t" => t, "arrived" => now, "tool" => tool, "session" => session, "event" => event, "human" => ev["human"] == true && event != "usage", "project" => project }
+      if ev["human"] == true
+        rec.merge!("judged" => Hub.dig_number(ev["judged"]), "real" => Hub.dig_number(ev["real"]), "low" => ev["low"] == true)
+        rec["sim"] = sim if sim && sim != "0"
+      end
+      rec.merge!("in" => [tin, MAX_TOKENS].min, "out" => [tout, MAX_TOKENS].min) if tin > 0 || tout > 0
+      rec["cached"] = [cached, MAX_TOKENS].min if cached > 0
+      rec.merge!("added" => [added, MAX_LINES].min, "removed" => [removed, MAX_LINES].min) if added > 0 || removed > 0
+      rec["clamped"] = true if clamped
+      rec["skew"] = skew if skew.abs >= 1000
+      rec["sha"] = ev["sha"] if event == "commit" && ev["sha"].is_a?(String) && ev["sha"].match?(/\A[0-9a-f]{40}\z/)
+      next if event == "commit" && !rec["sha"]
+      kind = now - t <= SEAL ? "recent" : "old"
+      day = Helios.day_of(t, offset)
+      # The record's day is read back from storage first, once, so a day this
+      # hub has not held yet (one the Worker's hub wrote, or one written before
+      # the database was replaced) keeps what it had. So are the sealed days either side of it.
+      load_day(day)
+      [-2 * DAY, -DAY, DAY, 2 * DAY].map { |near| Helios.day_of(Helios.parse_time(day) + near) }
+        .select { |d| now - (Helios.parse_time(d) + DAY - offset * 60_000) > SEAL }.each { |d| load_day(d) }
+      if @sent[kind] >= caps[kind]
+        midnight = Helios.parse_time(today) + DAY
+        limited = {
+          message: "This account hit today’s limit of #{caps[kind].to_i.to_s.reverse.scan(/\d{1,3}/).join(",").reverse} #{kind == "recent" ? "records from the last two days" : "older records"}. The rest stay on your computer and send after midnight UTC.",
+          retry_after: ((midnight - now) / 1000.0).ceil
+        }
+        break
+      end
+      # A turn's usage is sent again as the turn grows, and the latest counts, in the day and offset it was first filed under.
+      was_rec = event == "usage" ? DB.first("SELECT day, rec ->> 'offset' AS offset FROM hub_recs WHERE user_id = ? AND computer = ? AND tool = ? AND session = ? AND event = ? AND t = ?", user_id, computer, tool, session, event, t) : nil
+      at = was_rec ? was_rec[:day] : day
+      stored = rec.merge("computer" => computer, "event" => event, "offset" => was_rec ? (was_rec[:offset] || offset).to_i : offset)
+      done = DB.run("INSERT OR #{event == "usage" ? "REPLACE" : "IGNORE"} INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        user_id, computer, tool, session, event, t, now, at, Helios.json(stored))
+      next if done == 0
+      DB.run("INSERT OR IGNORE INTO hub_dirty (user_id, day, since) VALUES (?, ?, ?)", user_id, at, now)
+      kept << rec
+      @sent[kind] += 1
+    end
+    %w[recent old].each { |k| set_meta("#{k}:#{today}", @sent[k].to_s) } if kept.any?
+    if kept.any?
+      @shown = nil
+      broadcast
+    end
+    { stored: kept.length, future: future, records: kept, first: first && kept.any? }.tap { |r| r[:limited] = limited if limited }
+  end
+
+  # named returns the name a computer's records are kept under: its own ID,
+  # or, when another account's computer already holds that ID, a stand-in.
+  def named(computer)
+    return computer if computer == Reports::CLOUD
+    return @names[computer] if @names[computer]
+    kept = meta("name:#{computer}")
+    return @names[computer] = kept if kept
+    row = DB.first("SELECT user_id FROM computers WHERE id = ?", computer) or return computer
+    name = row[:user_id] == user_id ? computer : Reports.computer_alias(user_id, computer)
+    set_meta("name:#{computer}", name) if name != computer
+    @names[computer] = name
+  end
+
+  # load_day reads a day's records back from storage into the working copy, once.
+  def load_day(day)
+    return if DB.first("SELECT 1 AS y FROM hub_loaded WHERE user_id = ? AND day = ?", user_id, day)
+    statements = (read_day(day) || "").split("\n").reject(&:empty?).map do |line|
+      r = JSON.parse(line)
+      ["INSERT OR IGNORE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        user_id, r["computer"], r["tool"], r["session"], r["event"], r["t"], r["arrived"], day, line]
+    end
+    DB.batch([*statements, ["INSERT OR IGNORE INTO hub_loaded (user_id, day) VALUES (?, ?)", user_id, day]])
+  end
+
+  def read_day(day) = Store.get_text(Hub.day_key(user_id, day))
+
+  # flush writes every changed day to storage and its totals to the database,
+  # then forgets the working copy of sealed days. It returns the days it wrote.
+  def flush = synchronize { write_days }
+
+  def write_days
+    days = DB.all("SELECT day FROM hub_dirty WHERE user_id = ? ORDER BY day", user_id).map { |r| r[:day] }
+    days.each do |day|
+      lines = DB.all("SELECT rec FROM hub_recs WHERE user_id = ? AND day = ? ORDER BY t, computer, tool, session, event", user_id, day).map { |r| r[:rec] }
+      write_day(day, lines)
+      DB.run("DELETE FROM hub_dirty WHERE user_id = ? AND day = ?", user_id, day)
+    end
+    touched = days.flat_map { |day| DB.all("SELECT DISTINCT computer FROM hub_recs WHERE user_id = ? AND day = ?", user_id, day).map { |r| r[:computer] } }.uniq
+    touched.each do |c|
+      Reports.refresh_record_computer(user_id, c)
+    rescue => e
+      Rails.logger.error(JSON.generate(message: "could not refresh a computer from its records", user: user_id, computer: c, error: e.message))
+    end
+    # Sealed days live in storage alone from here on.
+    sealed = Helios.day_of(Helios.now_ms - SEAL - DAY)
+    DB.run("DELETE FROM hub_recs WHERE user_id = ? AND day < ? AND day NOT IN (SELECT day FROM hub_dirty WHERE user_id = ?)", user_id, sealed, user_id)
+    DB.run("DELETE FROM hub_loaded WHERE user_id = ? AND day NOT IN (SELECT DISTINCT day FROM hub_recs WHERE user_id = ?)", user_id, user_id)
+    days
+  end
+
+  # write_day writes one day's records to storage, and its totals and commits to the database.
+  def write_day(day, lines)
+    body = lines.join("\n") + "\n"
+    Store.put_text(Hub.day_key(user_id, day), body)
+    hash = Helios.sha256_hex(body)
+    recs = lines.map { |l| JSON.parse(l) }
+    # Records are filed in a day by the offset the account had then; the day's window is the one most were filed under.
+    seen = Hash.new(0)
+    recs.each { |r| seen[r["offset"] || 0] += 1 }
+    offset = Timeline.stable_sort(seen.to_a) { |(_, n)| -n }.first&.first || 0
+    from = Helios.parse_time(day) - offset * 60_000
+    rows = [["", recs]] + recs.map { |r| r["computer"] }.uniq.map { |c| [c, recs.select { |r| r["computer"] == c }] }
+    now = Helios.now_ms
+    DB.batch(rows.map do |computer, list|
+      s = Timeline.totals(list, from, from + DAY)
+      projects = s[:projects].transform_values { |p| [Timeline.js_round(p[:witnessed] / 1000.0), Timeline.js_round(p[:unwitnessed] / 1000.0), p[:prompts]] }
+      day_blocks = computer == "" ? [] : Timeline.blocks(list, from, from + DAY).map do |b|
+        [b[:start], b[:end], Timeline.js_round(b[:engaged] / 1000.0), b[:prompts], b[:in], b[:out], b[:added], b[:removed], b[:project], b[:tools].join(","), b[:cached]]
+      end
+      [<<~SQL, user_id, computer, day, Timeline.js_round(s[:witnessed] / 1000.0), Timeline.js_round(s[:unwitnessed] / 1000.0), s[:prompts], s[:tokens_in], s[:tokens_out], s[:lines_added], s[:lines_removed],
+        INSERT INTO prompt_days (user_id, computer_id, day, witnessed_seconds, unwitnessed_seconds, prompts, tokens_in, tokens_out, lines_added, lines_removed, projects, sha256, rules, updated_at, blocks, uncapped_seconds, tokens_cached)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+        ON CONFLICT (user_id, computer_id, day) DO UPDATE SET witnessed_seconds = ?4, unwitnessed_seconds = ?5, prompts = ?6, tokens_in = ?7,
+        	tokens_out = ?8, lines_added = ?9, lines_removed = ?10, projects = ?11, sha256 = ?12, rules = ?13, updated_at = ?14, blocks = ?15, uncapped_seconds = ?16, tokens_cached = ?17
+      SQL
+        Helios.json(projects), computer == "" ? hash : "", Timeline::RULES, now, Helios.json(day_blocks), s[:uncapped] ? Timeline.js_round(s[:uncapped] / 1000.0) : nil, s[:tokens_cached]]
+    end)
+    commits = {}
+    recs.each { |r| (commits[r["project"]] ||= []) << { "sha" => r["sha"], "t" => r["t"], "added" => r["added"] || 0, "removed" => r["removed"] || 0, "seen" => r["arrived"] } if r["sha"] }
+    commits.each { |project, list| Git.remember(user_id, project, list) }
+  end
+
+  # live works out what a dashboard shows from the working copy.
+  def live(now = Helios.now_ms)
+    recs = DB.all("SELECT rec FROM hub_recs WHERE user_id = ? AND t >= ? ORDER BY t", user_id, now - 2 * DAY).map { |r| JSON.parse(r[:rec]) }.select { |r| Timeline.timed?(r) }
+    last = recs.last
+    offset = last&.dig("offset") || 0
+    day = Helios.day_of(now, offset)
+    from = Helios.parse_time(day) - offset * 60_000
+    s = Timeline.totals(recs.select { |r| r["t"] >= from - Timeline::WATCH }, from, from + DAY)
+    {
+      "working" => last && now - last["t"] < Timeline::WATCH ? { "tool" => last["tool"], "project" => last["project"], "since" => last["t"], "kind" => last["human"] ? "prompt" : "agent" } : nil,
+      "today" => { "day" => day, "witnessed_seconds" => Timeline.js_round(s[:witnessed] / 1000.0), "unwitnessed_seconds" => Timeline.js_round(s[:unwitnessed] / 1000.0), "prompts" => s[:prompts] }
+    }
+  end
+
+  # view is what one kind of socket is sent: a profile's visitors never learn the project.
+  def view(tag)
+    now = Helios.now_ms
+    @shown = { at: now, live: live(now) } if @shown.nil? || now - @shown[:at] > LIVE_FOR
+    l = @shown[:live]
+    return l if tag == "owner" || l["working"].nil?
+    l.merge("working" => l["working"].slice("tool", "since", "kind"))
+  end
+
+  def broadcast
+    %w[owner public].each do |tag|
+      sockets = Live.sockets(user_id, tag)
+      next if sockets.empty?
+      msg = JSON.generate(view(tag))
+      sockets.each { |ws| ws.send(msg) }
+    end
+  end
+
+  # close_public closes every visitor's socket, when the profile stops being one anyone may see.
+  def close_public = Live.sockets(user_id, "public").each { |ws| ws.close(1000, "This profile is no longer public.") }
+
+  # forget_computer removes one computer's records on the days given, and any
+  # day the working copy holds some, and works those days out again without it.
+  def forget_computer(computer, days)
+    removed = synchronize do
+      days.each { |d| load_day(d) }
+      n = 0
+      DB.all("SELECT DISTINCT day FROM hub_recs WHERE user_id = ? AND computer = ?", user_id, computer).each do |r|
+        n += DB.run("DELETE FROM hub_recs WHERE user_id = ? AND computer = ? AND day = ?", user_id, computer, r[:day])
+        DB.run("INSERT OR IGNORE INTO hub_dirty (user_id, day, since) VALUES (?, ?, ?)", user_id, r[:day], Helios.now_ms)
+      end
+      DB.run("DELETE FROM hub_meta WHERE user_id = ? AND k = ?", user_id, "clock:#{computer}")
+      @names.delete(computer)
+      @shown = nil
+      n
+    end
+    flush
+    removed
+  end
+
+  # forget empties the hub, when its person deletes their account.
+  def forget
+    synchronize do
+      Live.sockets(user_id).each { |ws| ws.close(1000, "This account was deleted.") }
+      DB.batch(%w[hub_recs hub_dirty hub_loaded hub_meta].map { |t| ["DELETE FROM #{t} WHERE user_id = ?", user_id] })
+      @sent = nil
+      @shown = nil
+      @names.clear
+    end
+  end
+end

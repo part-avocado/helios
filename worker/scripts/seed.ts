@@ -10,13 +10,13 @@
 // tools. The others are honest too, but for a few whose records are the
 // scripts the review flags look for (scripts/simulate.ts). The records are
 // sent as helios sends them, with sync keys written straight into the local
-// D1, and then saved at once, as the hourly flush would.
+// database (scripts/localdb.ts), and then saved at once, as the hourly flush would.
 //
 // Records arrive now, long after their own times, so the site counts them as
 // unwitnessed, as it would any record held back.
-import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { parseArgs } from 'node:util'
+import { localSQL } from './localdb.ts'
 import { honest, rng, SCRIPTS, type Record } from './simulate.ts'
 
 const { values: opt } = parseArgs({
@@ -40,9 +40,7 @@ const SCRIPT_KINDS = Object.keys(SCRIPTS) as (keyof typeof SCRIPTS)[]
 const now = Date.now()
 const today = Date.parse(new Date(now).toISOString().slice(0, 10))
 
-function d1(sql: string) {
-	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--command', sql], { cwd: new URL('..', import.meta.url), stdio: ['ignore', 'ignore', 'inherit'] })
-}
+const d1 = localSQL
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`
 
 async function site(path: string, init: RequestInit = {}) {

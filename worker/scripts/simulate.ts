@@ -1,7 +1,7 @@
 // The record simulator: made-up record streams, as the site keeps them, of
 // honest work and of the scripts the review flags look for. The tests in
 // test/timeline.test.ts use it; run alone, it measures how often each flag in
-// src/timeline.ts fires on honest streams and checks that each script trips
+// the site's rules (server/app/models/timeline.rb) fires on honest streams and checks that each script trips
 // the flag meant for it.
 //
 //   node scripts/simulate.ts               # 200 honest streams of 5 days each
@@ -11,7 +11,7 @@
 // not real records, so a flag that stays quiet here can still fire on real
 // people. Before relying on a flag, run it over real records too.
 import { parseArgs } from 'node:util'
-import { flags, type Rec } from '../src/timeline.ts'
+import { flags, type Rec } from './timeline.ts'
 
 export type Record = Rec & { event: string }
 

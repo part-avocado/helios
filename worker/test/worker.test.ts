@@ -1,5 +1,5 @@
-// Runs the Worker in the real Workers runtime with a local D1 database, and
-// stands in for Hack Club Auth and the review server with a local HTTP server.
+// Runs the site, the Rails app in ../../server, with a database of its own
+// (rails.ts), and stands in for Hack Club Auth and GitHub with a local HTTP server.
 import assert from 'node:assert/strict'
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject, sign } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import type { AddressInfo } from 'node:net'
 import { after, before, test } from 'node:test'
-import { createTestHarness, unstable_splitSqlQuery } from 'wrangler'
+import { createTestHarness } from './rails.ts'
 
 // The Worker sees requests to this address as coming from the internet. A
 // path alone reaches it as localhost.
@@ -59,10 +59,6 @@ before(async () => {
 	await server.listen()
 	const env = await server.getWorker<{ DB: typeof db }>().getEnv()
 	db = env.DB
-	const migrations = new URL('../migrations/', import.meta.url)
-	for (const file of readdirSync(migrations).sort()) {
-		for (const statement of unstable_splitSqlQuery(readFileSync(new URL(file, migrations), 'utf8'))) await env.DB.prepare(statement).run()
-	}
 })
 
 after(async () => {
@@ -188,10 +184,6 @@ test('MIN_VERSION sends older and unversioned clients to helios update', async (
 	try {
 		await site.listen()
 		const env = await site.getWorker<{ DB: { prepare(sql: string): { run(): Promise<unknown> } } }>().getEnv()
-		const migrations = new URL('../migrations/', import.meta.url)
-		for (const file of readdirSync(migrations).sort()) {
-			for (const statement of unstable_splitSqlQuery(readFileSync(new URL(file, migrations), 'utf8'))) await env.DB.prepare(statement).run()
-		}
 		const key = await devSyncKey(site, env.DB)
 		const whoami = (version?: string) =>
 			site.fetch('/api/v1/whoami', { headers: { Authorization: `Bearer ${key}`, ...(version ? { 'X-Helios-Version': version } : {}) } })
@@ -224,12 +216,8 @@ test('an account past its upload limits is told to wait, and its records are kep
 		const env = await site.getWorker<{
 			DB: { prepare(sql: string): { run(): Promise<unknown>; bind(...v: unknown[]): { first<T>(): Promise<T | null> } } }
 			HUB: { idFromName(name: string): unknown; get(id: unknown): unknown }
-			REPORTS: { get(key: string): Promise<{ body: ReadableStream } | null> }
+			REPORTS: { get(key: string): Promise<{ body: ReadableStream } | null>; list(o: { prefix: string }): Promise<{ objects: { key: string }[] }> }
 		}>().getEnv()
-		const migrations = new URL('../migrations/', import.meta.url)
-		for (const file of readdirSync(migrations).sort()) {
-			for (const statement of unstable_splitSqlQuery(readFileSync(new URL(file, migrations), 'utf8'))) await env.DB.prepare(statement).run()
-		}
 		const key = await devSyncKey(site, env.DB)
 		const now = Date.now()
 		const line = (t: number, i: number, extra: object = {}) => JSON.stringify({ t: new Date(t).toISOString(), tool: 'cursor', event: 'turn_end', session: `s${i}`, project: 'github.com/kid/site', ...extra })
@@ -258,8 +246,10 @@ test('an account past its upload limits is told to wait, and its records are kep
 
 		const id = (await env.DB.prepare('SELECT id FROM users WHERE slack_id = ?').bind('UDEV').first<{ id: number }>())!.id
 		let text = ''
-		for (const d of await (env.HUB.get(env.HUB.idFromName(String(id))) as unknown as { flush(): Promise<string[]> }).flush()) {
-			const obj = await env.REPORTS.get(`${id}/prompts/${d.slice(0, 4)}/${d.slice(5)}.ndjson.gz`)
+		// An account's first records are written at once, so read every day kept, not only the ones this flush wrote.
+		await (env.HUB.get(env.HUB.idFromName(String(id))) as unknown as { flush(): Promise<string[]> }).flush()
+		for (const { key: day } of (await env.REPORTS.list({ prefix: `${id}/prompts/` })).objects) {
+			const obj = await env.REPORTS.get(day)
 			text += await new Response(obj!.body.pipeThrough(new DecompressionStream('gzip'))).text()
 		}
 		assert.equal(text.trim().split('\n').length, 9, 'the records sent before a limit are kept')
@@ -290,10 +280,6 @@ test('batches sent at once share the day\'s record limit', async () => {
 	try {
 		await site.listen()
 		const env = await site.getWorker<{ DB: { prepare(sql: string): { run(): Promise<unknown> } } }>().getEnv()
-		const migrations = new URL('../migrations/', import.meta.url)
-		for (const file of readdirSync(migrations).sort()) {
-			for (const statement of unstable_splitSqlQuery(readFileSync(new URL(file, migrations), 'utf8'))) await env.DB.prepare(statement).run()
-		}
 		const key = await devSyncKey(site, env.DB)
 		const day = 86400_000, now = Date.now()
 		// Six batches of old records, each on sealed days of its own, so each waits on R2 between records.
@@ -1000,7 +986,7 @@ test('reviewers have levels, which decide what they read, whom they add and ban,
 
 test('migration 0012 makes timed bans in force permanent and leaves ones that ran out over', () => {
 	const db = new DatabaseSync(':memory:')
-	const migrations = new URL('../migrations/', import.meta.url)
+	const migrations = new URL('../../server/db/migrations/', import.meta.url)
 	for (const file of readdirSync(migrations).sort().filter((f) => f < '0012')) db.exec(readFileSync(new URL(file, migrations), 'utf8'))
 	const now = Date.now()
 	const add = db.prepare('INSERT INTO bans (slack_id, reason, by_slack_id, by_level, at, until, lifted_at, lifted_by) VALUES (?, ?, ?, 1, ?, ?, ?, ?)')
@@ -1511,7 +1497,7 @@ test('commits travel as records, earn no time, and are checked against GitHub', 
 	const day = await env.DB.prepare(`SELECT witnessed_seconds + unwitnessed_seconds AS s, prompts FROM prompt_days WHERE user_id = ? AND computer_id = ''`).bind(id).first<{ s: number; prompts: number }>()
 	assert.deepEqual(day, { s: 0, prompts: 0 }, 'commits earn no time')
 
-	const { checkGit } = await import('../src/git.ts')
+	const checkGit = async (s: { GITHUB_TOKEN?: string; GITHUB_API?: string }) => server.checkGit({ GITHUB_TOKEN: s.GITHUB_TOKEN ?? '', GITHUB_API: s.GITHUB_API ?? '' })
 	const github = `http://127.0.0.1:${(fake.address() as AddressInfo).port}`
 	assert.equal(await checkGit({ DB: env.DB, GITHUB_API: github } as never), 0, 'without a token the check is off')
 	assert.ok((await checkGit({ DB: env.DB, GITHUB_TOKEN: 't', GITHUB_API: github } as never)) >= 2)
@@ -1571,6 +1557,20 @@ test('a computer that sends only records shows on the dashboard, and usage earns
 	assert.equal(theirs.length, 1)
 	assert.match(theirs[0]!, /^td-[0-9a-f]{12}$/)
 	assert.notEqual(theirs[0], pc)
+})
+
+test('a first sync shows on the dashboard at once, with no reload or flush', async () => {
+	const cookie = await signIn('firstsync')
+	const key = await newSyncKey(cookie)
+	const now = Date.now()
+	const pc = 'td-00f1257c0000'
+	const line = (t: number, event: string, extra: object = {}) => JSON.stringify({ t: new Date(t).toISOString(), tool: 'claude-code', event, session: 'f1', git: 'github.com/kid/first', ...extra })
+	const sent = await server.fetch(SITE + '/api/v1/events', { method: 'POST', body: [line(now - 290_000, 'UserPromptSubmit', { human: true }), line(now - 170_000, 'Stop')].join('\n'), headers: { Authorization: `Bearer ${key}`, 'X-Helios-Computer': pc, 'X-Helios-UTC-Offset': '0' } })
+	assert.equal(sent.status, 200)
+	// What the dashboard asks for next, as its poll does, already has the computer and its time.
+	assert.deepEqual((await me(cookie)).computers.map((x) => x.id), [pc])
+	const [c] = (await reports(cookie)) as unknown as { id: string; report: { report: { engaged_seconds: number } } }[]
+	assert.deepEqual([c?.id, c?.report.report.engaged_seconds], [pc, 120])
 })
 
 test('old log rows move to R2, and reviewers still read every one', async () => {

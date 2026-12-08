@@ -1,0 +1,261 @@
+# The account log: every report a person's computers sent and every computer
+# they removed, with what the server noticed about each. Reviewers read it.
+#
+# The numbers in a report come from the person's own computer, so the server
+# can't prove them. What it can do is compare each report with the one before
+# it, using its own clock, and flag the ones that don't add up. Entries and
+# details are Hashes with string keys, as they are stored.
+module AccountLog
+  DAY = 86_400_000
+  # How many of a person's newest log rows stay in the database. Older ones move to storage, ARCHIVE at a time.
+  LOG_KEPT = 200
+  ARCHIVE = 200
+  # Seconds a report may be off by before it is flagged, for clocks that disagree.
+  SLACK = 300
+  # Seconds of engaged time a report may add from before the report before it.
+  WATCHED = 240
+  MAX_DAYS = 400
+  MAX_PROJECTS = 300
+  MAX_PROJECT_CHANGES = 100
+
+  COLUMNS = %w[user_id at event computer_id refusal flagged generated_at teardrop_version since engaged_seconds prev_generated_at prev_since
+    prev_engaged_seconds prev_teardrop_version past_added_seconds detail report_key].freeze
+
+  module_function
+
+  # count reads a number that should be a whole, positive one.
+  def count(value)
+    n = Helios.js_number(value)
+    n.is_a?(Numeric) && n.finite? && n > 0 ? Timeline.js_round(n) : 0
+  end
+
+  def dur(seconds)
+    m = Timeline.js_round([0, seconds].max / 60.0)
+    m < 60 ? "#{m}m" : "#{m / 60}h #{(m % 60).to_s.rjust(2, "0")}m"
+  end
+
+  def list(v) = v.is_a?(Array) ? v : []
+  def obj(v) = v.is_a?(Hash) ? v : {}
+  def str(v) = v.is_a?(String) ? v : ""
+
+  # day_totals reads a report's engaged seconds per date. A report from before
+  # helios 0.4 has none, so its work blocks are added up, by UTC start date.
+  def day_totals(report)
+    report = obj(report)
+    all = {}
+    add = lambda do |date, engaged|
+      seconds = count(engaged)
+      all[date] = (all[date] || 0) + seconds if date.is_a?(String) && date.match?(/\A\d{4}-\d{2}-\d{2}\z/) && seconds > 0
+    end
+    if report["days"].is_a?(Array)
+      report["days"].each { |d| add.call(obj(d)["date"], obj(d)["engaged_seconds"]) }
+    elsif report["blocks"].is_a?(Array)
+      report["blocks"].each do |b|
+        start = Helios.parse_time(str(obj(b)["start"]))
+        add.call(Helios.day_of(start), obj(b)["engaged_seconds"]) if start
+      end
+    end
+    all.keys.sort.last(MAX_DAYS).to_h { |d| [d, all[d]] }
+  end
+
+  def js_string(v)
+    case v
+    when nil then "null"
+    when Hash then "[object Object]"
+    when Array then v.map { |x| x.nil? ? "" : js_string(x) }.join(",")
+    when Float then v == v.round && v.finite? ? v.to_i.to_s : v.to_s
+    else v.to_s
+    end
+  end
+
+  # project_totals reads each project's engaged seconds from a report: {key => [name, seconds]}, its largest projects.
+  def project_totals(report)
+    report = obj(report)
+    all = {}
+    add = lambda do |project, engaged|
+      p = obj(project)
+      key = js_string(p["key"].nil? ? (p["name"].nil? ? "" : p["name"]) : p["key"])[0, 200]
+      seconds = count(engaged)
+      next if key.empty? || seconds == 0
+      name = p["name"].nil? ? "" : js_string(p["name"])[0, 80]
+      all[key] = [name.empty? ? key[0, 80] : name, (all[key]&.last || 0) + seconds]
+    end
+    list(report["projects"]).each { |p| add.call(obj(p)["project"], obj(p)["engaged_seconds"]) }
+    list(report["blocks"]).each { |b| add.call(obj(b)["project"], obj(b)["engaged_seconds"]) } if all.empty?
+    Timeline.stable_sort(all.to_a) { |(_, v)| -v[1] }.first(MAX_PROJECTS).to_h
+  end
+
+  # summarize counts what a report holds.
+  def summarize(report, bytes)
+    report = obj(report)
+    d = { "bytes" => bytes, "blocks" => 0, "first_block" => nil, "last_block" => nil, "active_days" => 0, "project_count" => 0, "prompts" => 0, "skipped_prompts" => 0,
+          "tokens_in" => 0, "tokens_out" => 0, "lines_added" => 0, "lines_removed" => 0, "lines_kept" => 0, "tools" => [] }
+    tools = []
+    list(report["blocks"]).each do |b|
+      b = obj(b)
+      d["blocks"] += 1
+      start = Helios.parse_time(str(b["start"]))
+      finish = Helios.parse_time(str(b["end"]))
+      d["first_block"] = [d["first_block"] || start, start].min if start
+      d["last_block"] = [d["last_block"] || finish, finish].max if finish
+      %w[prompts tokens_in tokens_out lines_added lines_removed lines_kept].each { |k| d[k] += count(b[k]) }
+      list(b["tools"]).each { |t| tools << js_string(t)[0, 40] if tools.uniq.size < 20 }
+    end
+    list(report["projects"]).each { |p| p = obj(p); d["skipped_prompts"] += count(p["noise_prompts"]) + count(p["repeat_prompts"]) + count(p["autopilot_prompts"]) }
+    d["tools"] = tools.uniq.sort
+    d["active_days"] = day_totals(report).size
+    d["project_count"] = project_totals(report).size
+    d
+  end
+
+  # day_changes lists the days whose totals differ between two reports, newest first.
+  def day_changes(before, now)
+    first = now.keys.min || ""
+    (before.to_h.keys | now.keys).select { |date| date >= first }.map { |date| [date, before.to_h[date] || 0, now[date] || 0] }
+      .reject { |_, was, is| was == is }.sort_by { |c| c[0] }.reverse
+  end
+
+  # project_changes lists the projects whose totals differ between two reports, the largest change first.
+  def project_changes(before, now)
+    was = before.to_h
+    all = (was.keys | now.keys).map { |k| [now[k]&.first || was[k]&.first || k, was[k]&.last || 0, now[k]&.last || 0] }.reject { |_, a, b| a == b }
+    all = Timeline.stable_sort(all) { |c| -(c[2] - c[1]).abs }
+    out = { "projects" => all.first(MAX_PROJECT_CHANGES) }
+    out["more_projects"] = all.length - MAX_PROJECT_CHANGES if all.length > MAX_PROJECT_CHANGES
+    out
+  end
+
+  def parse_days(stored) = Helios.parse_stored(stored) || {}
+
+  # past_added returns how many seconds a report added to days that were already over when the report before it was made.
+  def past_added(before, now, before_generated_at)
+    over = Helios.day_of(before_generated_at - DAY)
+    first = now.keys.min or return 0
+    added = (before.keys | now.keys).sum { |date| date >= first && date < over ? (now[date] || 0) - (before[date] || 0) : 0 }
+    [0, added].max
+  end
+
+  def comparable?(e) = !e["prev_generated_at"].nil? && !e["prev_engaged_seconds"].nil? && e["prev_since"] == e["since"]
+
+  # findings lists what is wrong with a stored report, in words for a reviewer.
+  def findings(e)
+    out = []
+    out << "Added #{dur(e["past_added_seconds"])} to days that had already ended before the previous report." if (e["past_added_seconds"] || 0) > SLACK
+    if comparable?(e) && !Helios.parse_stored(e["detail"]).to_h["cloud"]
+      added = e["engaged_seconds"] - e["prev_engaged_seconds"]
+      passed = (e["at"] - e["prev_generated_at"]) / 1000.0
+      out << "Added #{dur(added)} of engaged time, but only #{dur(passed)} had passed since the previous report." if added > passed + WATCHED + SLACK
+    end
+    out
+  end
+
+  # remarks lists what else a reviewer should know about a log row. None of it is a fault.
+  def remarks(e)
+    return [] if e["refusal"].to_s != ""
+    return ["Removed in Settings. It had #{dur(e["engaged_seconds"])}."] if e["event"] == "remove"
+    return ["The person deleted their account in Settings. Their computers had #{dur(e["engaged_seconds"])} in total."] if e["event"] == "delete"
+    out = []
+    out << "Counted from their Amp cloud threads. Not checked against the clock, because a finished turn can add minutes from before the last report." if Helios.parse_stored(e["detail"]).to_h["cloud"]
+    if e["prev_generated_at"].nil?
+      out << "First sync: #{dur(e["engaged_seconds"])} of earlier history, unchecked." if e["engaged_seconds"] > 0
+    elsif !comparable?(e)
+      out << (e["prev_since"].to_s != "" ? "Covers #{e["since"].to_s.empty? ? "an unknown window" : e["since"]}, but the previous report covered #{e["prev_since"]}, so they can’t be compared." :
+        "The previous report is older than this log, so they can’t be compared.")
+    elsif e["past_added_seconds"].nil?
+      out << "The computer was removed and added again, so its days can’t be compared."
+    end
+    if !e["prev_teardrop_version"].nil? && e["prev_teardrop_version"] != e["teardrop_version"]
+      out << "helios changed from #{e["prev_teardrop_version"].to_s.empty? ? "an unknown version" : e["prev_teardrop_version"]} to #{e["teardrop_version"].to_s.empty? ? "an unknown version" : e["teardrop_version"]} between the two reports. A new version can count past days differently."
+    end
+    out << "Sent by #{e["teardrop_version"].to_s.empty? ? "an unnamed build" : "helios #{e["teardrop_version"]}"}, which is not a released version." unless e["teardrop_version"].to_s.match?(/\Av\d+\.\d+\.\d+\z/)
+    out << "Made #{dur((e["at"] - e["generated_at"]) / 1000.0)} before it arrived." if !e["generated_at"].nil? && e["at"] - e["generated_at"] > 3_600_000
+    out
+  end
+
+  # read_archive returns the rows of one archive of the log, oldest first.
+  def read_archive(key)
+    text = Store.get_text(key) or return []
+    text.split("\n").reject(&:empty?).map { |l| JSON.parse(l) }
+  end
+
+  def write_archive(key, rows) = Store.put_text(key, rows.map { |r| Helios.json(r) }.join("\n") + "\n")
+
+  def stringify(row) = row.transform_keys(&:to_s)
+
+  # archive moves a person's oldest log rows to storage once the database holds more than LOG_KEPT + ARCHIVE.
+  def archive(user_id)
+    n = DB.first("SELECT COUNT(*) AS n FROM account_log WHERE user_id = ?", user_id)[:n]
+    return if n <= LOG_KEPT + ARCHIVE
+    rows = DB.all("SELECT * FROM account_log WHERE user_id = ? ORDER BY id LIMIT #{ARCHIVE}", user_id).map { |r| stringify(r) }
+    first, last = rows.first&.dig("id"), rows.last&.dig("id")
+    return if first.nil? || last.nil?
+    # Outside the person's own prefix, so deleting their account keeps their log.
+    key = "log/#{user_id}/#{first.to_s.rjust(15, "0")}-#{last}.ndjson.gz"
+    write_archive(key, rows)
+    unchecked = Hash.new(0)
+    rows.each { |r| unchecked[r["computer_id"]] += r["engaged_seconds"] if r["refusal"] == "" && r["event"] != "remove" && r["prev_generated_at"].nil? && r["computer_id"] != "" }
+    DB.batch([
+      ["INSERT OR IGNORE INTO log_archives (user_id, key, first_id, last_id, rows, flagged, refused, unchecked, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        user_id, key, first, last, rows.length, rows.count { |r| r["flagged"] != 0 }, rows.count { |r| r["refusal"] != "" }, JSON.generate(unchecked), Helios.now_ms],
+      ["DELETE FROM account_log WHERE user_id = ? AND id >= ? AND id <= ?", user_id, first, last]
+    ])
+  end
+
+  # archived_rows returns up to limit of a person's archived log rows with IDs below before that keep accepts, newest first.
+  def archived_rows(user_id, before, limit, &keep)
+    keep ||= ->(_) { true }
+    out = []
+    DB.all("SELECT key FROM log_archives WHERE user_id = ? AND first_id < ? ORDER BY last_id DESC", user_id, before).each do |a|
+      break if out.length >= limit
+      out.concat(read_archive(a[:key]).select { |r| r["id"] < before && keep.call(r) }.reverse)
+    end
+    out.first(limit)
+  end
+
+  # row returns one log row by ID, from the database or its archive.
+  def row(id)
+    r = DB.first("SELECT * FROM account_log WHERE id = ?", id)
+    return stringify(r) if r
+    a = DB.first("SELECT key FROM log_archives WHERE first_id <= ? AND last_id >= ?", id, id)
+    a && read_archive(a[:key]).find { |x| x["id"] == id }
+  end
+
+  # archive_totals returns how many of a person's archived rows there are, flagged, and refused, and each computer's unchecked seconds in them.
+  def archive_totals(user_id)
+    rows = DB.all("SELECT rows, flagged, refused, unchecked FROM log_archives WHERE user_id = ?", user_id)
+    unchecked = Hash.new(0)
+    rows.each { |r| JSON.parse(r[:unchecked]).each { |c, s| unchecked[c] += s } }
+    { entries: rows.sum { |r| r[:rows] }, flagged: rows.sum { |r| r[:flagged] }, refused: rows.sum { |r| r[:refused] }, unchecked: unchecked }
+  end
+
+  # entry returns the statement that adds e to a person's log. Given when, a
+  # condition with ? for each of its values, the row is only added if it holds.
+  def entry(user_id, e, condition = "1", *values)
+    row = [user_id, *COLUMNS.drop(1).map { |c| e[c] }]
+    ["INSERT INTO account_log (#{COLUMNS.join(", ")}) SELECT #{row.map { "?" }.join(", ")} WHERE #{condition}", *row, *values]
+  end
+
+  # removal returns the statements that note the removal of one of a person's
+  # computers, or without computer_id the deletion of the account. They must
+  # run before the computers are deleted.
+  def removal(user_id, computer_id = nil)
+    now = Helios.now_ms
+    out = [[<<~SQL, now, user_id, computer_id]]
+      INSERT INTO account_log (user_id, at, event, computer_id, generated_at, teardrop_version, since, engaged_seconds)
+      SELECT user_id, ?1, 'remove', id, generated_at, teardrop_version, since, engaged_seconds
+      FROM computers WHERE user_id = ?2 AND (?3 IS NULL OR id = ?3)
+    SQL
+    if computer_id.nil?
+      out << [<<~SQL, user_id, now]
+        INSERT INTO account_log (user_id, at, event, engaged_seconds)
+        SELECT ?1, ?2, 'delete', COALESCE(SUM(engaged_seconds), 0) FROM computers WHERE user_id = ?1
+      SQL
+    end
+    out
+  end
+
+  # removed_report is the last report of a computer the person removed.
+  def removed_report(user_id, computer_id)
+    DB.first("SELECT generated_at, since, engaged_seconds, teardrop_version FROM account_log WHERE user_id = ? AND computer_id = ? AND event = 'remove' ORDER BY id DESC LIMIT 1", user_id, computer_id)
+  end
+end

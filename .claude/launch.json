@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "worker",
+      "name": "server",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd worker && npx wrangler d1 migrations apply DB --local --env-file .dev.vars.example >/dev/null && npx wrangler dev --env-file .dev.vars.example --port 8787"],
+      "runtimeArgs": ["-c", "cd server && bundle install --quiet && set -a && . ../worker/.dev.vars.example && set +a && bin/rails server -p 8787"],
       "port": 8787
     }
   ]

@@ -17,7 +17,7 @@
 	},
 	"include": [
 		"src",
-		// Runs in the Worker: the hub the hub tests drive.
-		"test/hub-entry.ts"
+		// Runs in the Worker: the bridge bridge.test.ts drives.
+		"test/bridge-entry.ts"
 	]
 }
