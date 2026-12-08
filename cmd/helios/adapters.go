@@ -59,6 +59,12 @@ var harnesses = []harness{
 	{Tool: "antigravity", Name: "Antigravity", Names: []string{"antigravity", "agy"}, Kinds: map[string]string{
 		"SessionStart": "session_start", "PreInvocation": "prompt", "Stop": "turn_end",
 	}, Ack: "{}"},
+	// fx's hooks are Claude Code's (fx.go); its session logs are read too.
+	{Tool: "fx", Name: "fx", Names: []string{"fx"}, Kinds: claudeEvents},
+	// Pi Durable is a library: the program hosting it installs helios's
+	// extension (pi-durable/helios.ts), which names the contract's kinds. There
+	// is nothing for `helios setup` to change.
+	{Tool: "pi-durable", Name: "Pi Durable", Kinds: map[string]string{"prompt": "prompt", "turn_end": "turn_end", "edit": "edit"}},
 }
 
 

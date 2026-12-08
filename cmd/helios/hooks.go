@@ -90,6 +90,7 @@ type hookInput struct {
 	Workspaces   []string `json:"workspacePaths"`  // Antigravity
 	LastInput    string   `json:"lastUserInput"`   // Antigravity
 	Invocation   *int     `json:"invocationNum"`   // Antigravity's PreInvocation: which model call of the execution
+	FxSurface    string   `json:"fx_surface"`      // fx: interactive, ask, acp, libfx, or subagent
 	Event        string   `json:"hook_event_name"`
 	Event2       string   `json:"hookEventName"`
 	Type         string   `json:"type"` // Codex notify
@@ -123,6 +124,12 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 	if tool == "antigravity" && kind == "prompt" && in.Invocation != nil && *in.Invocation > 0 {
 		return ev, "", false
 	}
+	// fx runs a person's Claude Code hooks too when its hooks.json says
+	// "claude_settings": true. Its own hooks record its sessions, and a
+	// subagent's prompts come from the agent.
+	if in.FxSurface != "" && (tool != "fx" || in.FxSurface == "subagent") {
+		return ev, "", false
+	}
 	if in.Prompt == "" && kind == "prompt" {
 		in.Prompt = in.LastInput
 	}
@@ -144,7 +151,7 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 	}
 	// Claude Code may hand its prompt hook text it wrote itself, such as a
 	// background task's notice: that is the agent at work, not a prompt.
-	ev = sources.JournalEvent{Time: now.UTC(), Tool: tool, Event: event, Session: session, Cwd: cwd, Human: kind == "prompt" && !sources.Injected(in.Prompt)}
+	ev = sources.JournalEvent{Time: now.UTC(), Tool: tool, Event: event, Session: session, Cwd: cwd, Human: kind == "prompt" && !sources.Injected(in.Prompt) && !(tool == "fx" && sources.FxFramed(in.Prompt))}
 	if ev.Human {
 		s := textscore.Analyze(in.Prompt)
 		ev.Judged, ev.Real, ev.Sim, ev.Low = s.Judged, s.Real, uint64(s.Sim), s.Low

@@ -162,7 +162,7 @@ const (
 
 // helios setup (setup.go, adapters.go, amp.go, opencode.go, antigravity.go, hooks.go).
 const (
-	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor]\n" +
+	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [fx]\n" +
 		"       Sets up every tool found, or only those named.\n" +
 		"       helios setup [claude] [codex] [antigravity] [opencode] -project\n" +
 		"       Records time from this repository's cloud sessions: Claude Code on the web,\n" +
@@ -175,7 +175,7 @@ const (
 	txtFlagProject         = "add hooks to this repository so its cloud sessions record time; commit them after (claude, codex, antigravity, opencode; default all)"
 
 	txtSetupErrPrefix    = "helios setup:"
-	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, or cursor"
+	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, or fx"
 	txtSetupProjectOnly  = "helios setup: -project supports Claude Code, Codex, Antigravity, and OpenCode, not %s\n"
 	txtSetupLooking      = "Looking for AI coding tools...\n\n"
 	txtSetupUnreadable   = "\n  Skipped %s that could not be read (`helios -verbose` lists them).\n"
@@ -183,6 +183,7 @@ const (
 	txtSetupNoGit        = "\n  Note: git not installed; projects are grouped by folder.\n"
 	txtSetupNoOpenCode   = "OpenCode not found. If its config is somewhere else, set OPENCODE_CONFIG_DIR.\n"
 	txtSetupNoAntigrav   = "Antigravity not found (looked for its settings in %s).\n"
+	txtSetupNoFx         = "fx not found. If its folder is somewhere else, set FX_HOME.\n"
 	txtSetupToolNotFound = "%s not found. If its logs are somewhere else, pass -%s-dir.\n"
 	txtSetupNoTools      = "No supported tools found. If your logs are somewhere else, pass\n" +
 		"-claude-dir or -codex-dir.\n"
@@ -230,6 +231,17 @@ const (
 	txtCopilotInstalled  = "\n  Copilot hooks: installed (%s)\n"
 	txtCopilotConfirm    = "\n  Add helios hooks to GitHub Copilot? This writes %s [Y/n] "
 	txtCopilotAdded      = "  Added. New Copilot sessions use them.\n"
+
+	// fx hooks.
+	txtFxSetupFailed = "\n  Could not set up fx hooks in %s: %v\n"
+	txtFxSkipped     = "\n  Skipped the fx hooks: %v.\n"
+	txtFxInstalled   = "\n  fx hooks: installed (%s)\n"
+	txtFxConfirm     = "\n  Add helios hooks to fx? helios already reads fx's sessions; hooks sync each turn as it ends.\n" +
+		"  This edits %s [Y/n] "
+	txtFxAdded       = "  Added. fx runs them once you trust them with `fx hook trust`.\n"
+	txtFxHooksOff    = "installed, but fx's hooks are off; fx's session logs still count"
+	txtFxHooksOffFix = "In an fx that has hooks, run `fx config set experimental.hooks true` and `fx hook trust`."
+	txtFxTurnOn      = "  fx hooks are off. Turn them on with `fx config set experimental.hooks true`, in an fx that has hooks.\n"
 
 	// Antigravity hooks.
 	txtAntigravSkipped     = "\n  Skipped Antigravity hooks: %v.\n"
@@ -439,6 +451,7 @@ const (
 	txtCheckCopilot    = "Copilot hooks"
 	txtCheckAmp        = "Amp plugin"
 	txtCheckOpenCode   = "OpenCode plugin"
+	txtCheckFx         = "fx hooks"
 
 	// What each check found, and what to do about it.
 	txtHeliosNoPath      = "%s (%v)"

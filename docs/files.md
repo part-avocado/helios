@@ -21,6 +21,7 @@ helios keeps its files in one data folder:
 | Copilot hooks | `~/.copilot/hooks/helios.json` |
 | Cursor hooks | `~/.cursor/hooks.json` |
 | Antigravity hooks | The `helios` group in `~/.gemini/config/hooks.json`. |
+| fx hooks | `~/.fx/hooks.json`, or `$FX_HOME/hooks.json`. |
 | Amp plugin | `~/.config/amp/plugins/helios.ts` |
 | OpenCode plugin | `~/.config/opencode/plugins/helios.ts` |
 | Settings backups | `settings.json.helios-backup`, next to the original. |

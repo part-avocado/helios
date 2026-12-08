@@ -44,7 +44,17 @@ func locations(claudeFlag, codexFlag string) []location {
 	for _, d := range codex {
 		out = append(out, location{"Codex", d, []string{filepath.Join(d, "sessions"), filepath.Join(d, "archived_sessions")}, sources.ParseCodex})
 	}
+	out = append(out, location{"fx", fxHome(), []string{filepath.Join(fxHome(), "sessions", "v2")}, sources.ParseFx})
 	return out
+}
+
+// fxHome is where fx (fx.sh) keeps its settings and sessions.
+func fxHome() string {
+	if d := os.Getenv("FX_HOME"); d != "" {
+		return d
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".fx")
 }
 
 // pick returns the flag's directories when set, else the env var's plus the

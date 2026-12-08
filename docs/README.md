@@ -29,6 +29,8 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 - [Copilot and Cursor](copilot-cursor.md)
 - [OpenCode](opencode.md)
 - [Antigravity](antigravity.md)
+- [fx](fx.md)
+- [Pi Durable](pi-durable.md)
 - [Remote sessions](cloud.md)
 - [Connectors](connectors.md)
 - [Add your own harness](own-harness.md)

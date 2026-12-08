@@ -405,6 +405,15 @@ func TestE2E(t *testing.T) {
 	if plugin, _ := os.ReadFile(filepath.Join(openCode, "plugins", "helios.ts")); !bytes.Contains(plugin, []byte("const helios = "+string(lit))) {
 		t.Errorf("setup opencode did not write a plugin running %s", exe)
 	}
+	// fx's hooks file gets helios's hooks next to the person's own.
+	fxDir := filepath.Join(home, ".fx")
+	os.MkdirAll(fxDir, 0o700)
+	theirs := `{"claude_settings":false,"hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done","id":"mine"}]}]}}`
+	os.WriteFile(filepath.Join(fxDir, "hooks.json"), []byte(theirs), 0o600)
+	run("", "setup", "-yes", "fx")
+	if got := claudeShapeExes(filepath.Join(fxDir, "hooks.json"), "fx"); len(got) != len(hookEvents) || got[0] != filepath.ToSlash(exe) {
+		t.Errorf("setup fx wrote hooks running %v, want %d running %s", got, len(hookEvents), exe)
+	}
 	// The PATH line install.sh added. On Windows it runs in Git Bash, which
 	// writes .bashrc, and names the folder its own way, /c/Users/....
 	rc, dir := ".zshrc", filepath.Dir(exe)
@@ -419,6 +428,9 @@ func TestE2E(t *testing.T) {
 	}
 	if settings, _ = os.ReadFile(filepath.Join(claude, "settings.json")); strings.Contains(string(settings), "hook claude-code") {
 		t.Errorf("uninstall left helios's hooks:\n%s", settings)
+	}
+	if b, _ := os.ReadFile(filepath.Join(fxDir, "hooks.json")); strings.Contains(string(b), "hook fx") || !strings.Contains(string(b), "say done") || !strings.Contains(string(b), "claude_settings") {
+		t.Errorf("uninstall should take out only helios's fx hooks:\n%s", b)
 	}
 	if _, err := os.Stat(filepath.Join(openCode, "plugins", "helios.ts")); !os.IsNotExist(err) {
 		t.Error("uninstall left the OpenCode plugin")

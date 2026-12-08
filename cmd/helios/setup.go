@@ -165,6 +165,10 @@ func runSetup(args []string) {
 	if want("OpenCode") {
 		found["OpenCode"] = checkOpenCodePlugin(*yes, *removeHooks) || openCodeInstalled()
 	}
+	if want("fx") {
+		checkFx(*yes, *removeHooks)
+		found["fx"] = found["fx"] || fxInstalled()
+	}
 	if want("Antigravity") {
 		checkAntigravity(*yes, *removeHooks)
 		found["Antigravity"] = antigravityInstalled()
@@ -175,7 +179,7 @@ func runSetup(args []string) {
 
 	fmt.Println()
 	anyFound := false
-	for _, tool := range []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity"} {
+	for _, tool := range []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx"} {
 		anyFound = anyFound || found[tool]
 		switch {
 		case !only[tool] || found[tool]:
@@ -183,6 +187,8 @@ func runSetup(args []string) {
 			fmt.Print(txtSetupNoOpenCode)
 		case tool == "Antigravity":
 			fmt.Printf(txtSetupNoAntigrav, geminiDir())
+		case tool == "fx":
+			fmt.Print(txtSetupNoFx)
 		default:
 			fmt.Printf(txtSetupToolNotFound, tool, strings.ToLower(strings.Fields(tool)[0]))
 		}

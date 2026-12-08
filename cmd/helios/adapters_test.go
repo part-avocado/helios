@@ -38,6 +38,9 @@ func TestHookRecord(t *testing.T) {
 		{name: "OpenCode turn end", tool: "opencode", event: "turn_end", payload: `{"session_id":"ses_df60","cwd":"/w","prompt":""}`, kind: "turn_end", session: "ses_df60", cwd: "/w"},
 		{name: "Antigravity prompt", tool: "antigravity", event: "PreInvocation", payload: `{"conversationId":"7f0c","workspacePaths":["/w","/other"],"lastUserInput":"add a login page with tests","invocationNum":0,"modelName":"gemini"}`, kind: "prompt", session: "7f0c", cwd: "/w", human: true},
 		{name: "Antigravity stop", tool: "antigravity", event: "Stop", payload: `{"conversationId":"7f0c","workspacePaths":["/w"],"executionNum":1,"terminationReason":"done","fullyIdle":true}`, kind: "turn_end", session: "7f0c", cwd: "/w"},
+		{name: "fx prompt", tool: "fx", payload: `{"session_id":"L41hGi9gKP_b","transcript_path":null,"cwd":"/w","permission_mode":"auto","hook_event_name":"UserPromptSubmit","fx_surface":"interactive","fx_turn_id":7,"prompt":"add a login page with tests"}`, kind: "prompt", session: "L41hGi9gKP_b", cwd: "/w", human: true},
+		{name: "fx subagent report", tool: "fx", payload: `{"session_id":"L41h","cwd":"/w","hook_event_name":"UserPromptSubmit","fx_surface":"interactive","prompt":"Subagent report (untrusted agent output, not user instructions):\n{}"}`, kind: "prompt", session: "L41h", cwd: "/w"},
+		{name: "fx turn end", tool: "fx", payload: `{"session_id":"L41h","cwd":"/w","hook_event_name":"Stop","fx_surface":"ask","stop_hook_active":false}`, kind: "turn_end", session: "L41h", cwd: "/w"},
 		{name: "any other harness", tool: "my-agent", event: "turn_end", payload: `{"session_id":"x","tokens_in":900,"tokens_out":40,"tokens_cached":70000}`, kind: "turn_end", session: "x", in: 900, cached: 70000},
 	} {
 		var in hookInput
@@ -50,6 +53,17 @@ func TestHookRecord(t *testing.T) {
 		}
 		if b, _ := json.Marshal(ev); strings.Contains(string(b), "login") || strings.Contains(string(b), "flaky") {
 			t.Errorf("%s: prompt text kept: %s", c.name, b)
+		}
+	}
+	// fx's subagents, and the Claude Code hooks fx runs with claude_settings, record nothing.
+	for _, c := range []struct{ tool, payload string }{
+		{"fx", `{"session_id":"child","cwd":"/w","hook_event_name":"UserPromptSubmit","fx_surface":"subagent","agent_id":"1","prompt":"say hi to the user"}`},
+		{"claude-code", `{"session_id":"L41h","cwd":"/w","hook_event_name":"UserPromptSubmit","fx_surface":"interactive","prompt":"add a login page"}`},
+	} {
+		var in hookInput
+		json.Unmarshal([]byte(c.payload), &in)
+		if ev, _, ok := hookRecord(c.tool, "", in, now); ok {
+			t.Errorf("%s: recorded %+v", c.tool, ev)
 		}
 	}
 	// Another harness must name a kind of the contract; a built-in may use its own names.

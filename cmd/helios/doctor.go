@@ -328,6 +328,13 @@ func hookFindings(claudeDir, codexDir, exe string) []finding {
 		}
 		out = append(out, f)
 	}
+	if fxInstalled() {
+		f := hookFinding(txtCheckFx, claudeShapeExes(fxHooksPath(), "fx"), exe, "fx")
+		if f.Level == levelOK && !fxHooksOn() {
+			f = finding{txtCheckFx, levelNote, txtFxHooksOff, txtFxHooksOffFix}
+		}
+		out = append(out, f)
+	}
 	if b, err := os.ReadFile(openCodePluginPath()); err == nil || openCodeInstalled() {
 		f := hookFinding(txtCheckOpenCode, ampPluginExes(b), exe, "opencode")
 		if f.Level == levelOK && exe != "" && string(b) != string(renderOpenCodePlugin(exe)) {

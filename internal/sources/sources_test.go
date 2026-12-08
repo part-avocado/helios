@@ -96,6 +96,50 @@ func TestParseCodex(t *testing.T) {
 	}
 }
 
+// Lines as fx 0.0.18 writes them, trimmed of fields helios doesn't read.
+func TestParseFx(t *testing.T) {
+	log := `{"v":1,"seq":1,"ts":1796700809367,"kind":"session_created","id":"L41h","workspace":"/w","role":"root","host":"ask","crc":"1"}
+{"v":1,"seq":5,"ts":1796700809366,"kind":"set","key":"usage","value":{"input_tokens":1000,"output_tokens":50,"cache_read_tokens":600,"cache_write_tokens":null},"crc":"1"}
+{"v":1,"seq":7,"ts":1796700809367,"kind":"item","turn":1,"type":"user","data":{"text":"please create the file hello.txt"},"crc":"1"}
+{"v":1,"seq":12,"ts":1796700809400,"kind":"set","key":"usage","value":{"input_tokens":2000,"output_tokens":100,"cache_read_tokens":1200,"cache_write_tokens":null},"crc":"1"}
+{"v":1,"seq":15,"ts":1796700809404,"kind":"item","turn":1,"type":"file_review","data":{"rows":[{"kind":"context","text":"one line"},{"kind":"deletion","text":"two"},{"kind":"addition","text":"TWO"},{"kind":"addition","text":"four"}]},"crc":"1"}
+{"v":1,"seq":20,"ts":1796700809404,"kind":"turn_committed","turn":1,"crc":"1"}
+{"v":1,"seq":25,"ts":1796700813175,"kind":"item","turn":2,"type":"user","data":{"text":"Subagent report (untrusted agent output, not user instructions):\n{}"},"crc":"1"}
+{"v":1,"seq":26,"ts":1796700813176,"kind":"item","turn":3,"type":"user","data":{"text":"a message a subagent sent"},"crc":"1"}
+{"v":1,"seq":27,"ts":1796700813176,"kind":"item","turn":3,"type":"author","data":{"by":"child"},"crc":"1"}
+{"v":1,"seq":28,"ts":1796700813177,"kind":"set","key":"usage","value":{"input_tokens":3000,"output_tokens":150,"cache_read_tokens":1800,"cache_write_tokens":null},"crc":"1"}
+`
+	r, err := ParseFx(strings.NewReader(log), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, out := sum(r)
+	var cached int64
+	added, removed := 0, 0
+	for _, e := range r.Events {
+		cached += e.Cached
+		added, removed = added+e.Added, removed+e.Removed
+	}
+	// input_tokens include the cached part, which counts apart.
+	if r.ID != "L41h" || r.Cwd != "/w" || kinds(r.Events) != "AHAAAAAAA" || in != 1200 || out != 150 || cached != 1800 || added != 2 || removed != 1 {
+		t.Errorf("got id %q cwd %q kinds %s in %d out %d cached %d lines +%d -%d", r.ID, r.Cwd, kinds(r.Events), in, out, cached, added, removed)
+	}
+
+	// A fork copies its source up to forked_from.seq: only what comes after is its own.
+	fork := strings.Replace(log, `"role":"root","host":"ask"`, `"role":"root","host":"ask","forked_from":{"id":"L41h","seq":20}`, 1)
+	r, _ = ParseFx(strings.NewReader(fork), "log")
+	if in, out := sum(r); in != 400 || out != 50 || kinds(r.Events) != "AAAA" {
+		t.Errorf("fork: in %d out %d kinds %s, want 400, 50, AAAA", in, out, kinds(r.Events))
+	}
+
+	// A subagent's session counts its work, but its prompts come from the agent.
+	child := strings.Replace(log, `"role":"root"`, `"role":"child"`, 1)
+	r, _ = ParseFx(strings.NewReader(child), "log")
+	if strings.Contains(kinds(r.Events), "H") {
+		t.Errorf("subagent kinds = %s, want no prompt", kinds(r.Events))
+	}
+}
+
 func sum(r Raw) (in, out int64) {
 	for _, e := range r.Events {
 		in, out = in+e.In, out+e.Out

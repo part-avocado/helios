@@ -77,6 +77,8 @@
 	<a href="#copilot-cursor">Copilot and Cursor</a>
 	<a href="#opencode">OpenCode</a>
 	<a href="#antigravity">Antigravity</a>
+	<a href="#fx">fx</a>
+	<a href="#pi-durable">Pi Durable</a>
 	<a href="#cloud">Remote sessions</a>
 	<a href="#connectors">Connectors</a>
 	<a href="#own-harness">Add your own harness</a>
@@ -185,7 +187,7 @@
 helios setup -auto-sync off</code></pre>
 	<p><code>helios doctor</code> shows both.</p>
 	<h3>One tool</h3>
-	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, or <code>cursor</code>. You can name several.</p>
+	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, or <code>fx</code>. You can name several.</p>
 	<p>The Amp plugin is offered even before Amp is installed.</p>
 	<h3>Cloud sessions</h3>
 	<p>Cloud sessions, such as Claude Code on the web or Codex cloud, need hooks committed to the repository. Run <code>helios setup -project</code> there. See <a href="#cloud">Remote sessions</a>.</p>
@@ -577,6 +579,50 @@ HELIOS_KEY=tdk_...</code></pre>
 	<pre><code>helios setup -remove-hooks antigravity</code></pre>
 	<p>On a remote machine? See <a href="#cloud">Remote sessions</a>.</p>
 
+	<h2 id="fx">fx</h2>
+	<p>helios reads the session logs <a href="https://fx.sh">fx</a> already writes, in <code>~/.fx/sessions/v2</code>, or in <code>$FX_HOME/sessions/v2</code> if set. There is nothing to set up, and past sessions count too.</p>
+	<p>From each session it reads:</p>
+	<ul>
+		<li>Your prompts, including messages you send while fx is working. Their text is read on your computer, then discarded.</li>
+		<li>Tokens in, out, and cached, from the running total fx keeps after each model reply.</li>
+		<li>Lines changed by fx's <code>edit_file</code> and <code>write_file</code>.</li>
+		<li>The project, from the session's workspace.</li>
+	</ul>
+	<p>Some sessions count differently:</p>
+	<ul>
+		<li><strong>Subagents:</strong> fx keeps a subagent's session in its own log. Its time and tokens count, but its messages come from the agent, so they aren't prompts. Reports a subagent sends back aren't prompts either.</li>
+		<li><strong>Forks:</strong> <code>fx session fork</code> copies the session it forks. Only what happens after the fork counts, so nothing is counted twice.</li>
+		<li><strong>Older sessions:</strong> fx's older format, in <code>~/.fx/sessions/&lt;id&gt;/events.jsonl</code>, isn't read.</li>
+	</ul>
+	<h3>Hooks</h3>
+	<p><code>helios setup</code> (or <code>helios setup fx</code>) also adds hooks to <code>~/.fx/hooks.json</code>, keeping your own. They run <code>helios hook fx</code> on <code>SessionStart</code>, <code>UserPromptSubmit</code>, <code>Stop</code>, and <code>SessionEnd</code>, so a connected computer syncs each turn as it ends instead of at the next sync.</p>
+	<p>fx releases up to 0.0.18 have no hooks and don't read the file; the logs count either way. In an fx that has hooks:</p>
+	<ol>
+		<li>Turn them on: <code>fx config set experimental.hooks true</code>.</li>
+		<li>Approve the file: <code>fx hook trust</code>. fx asks again whenever the file's hooks change.</li>
+	</ol>
+	<p>A hook's session is the log's, so nothing counts twice. A subagent's hooks record nothing. If <code>"claude_settings": true</code> in <code>~/.fx/hooks.json</code> makes fx run your Claude Code hooks too, helios's Claude Code hook skips fx's sessions.</p>
+
+	<h2 id="pi-durable">Pi Durable</h2>
+	<p><a href="https://github.com/earendil-works/pi/tree/main/packages/durable">Pi Durable</a> is a library that a program embeds, so <code>helios setup</code> can't add anything to it. The program that hosts it installs helios's extension, <a href="https://github.com/part-avocado/helios/blob/main/pi-durable/helios.ts"><code>pi-durable/helios.ts</code></a>, in its registry:</p>
+	<pre><code>import { Helios } from './helios.ts'
+
+registry.install(Helios)</code></pre>
+	<p>The extension runs <code>helios hook pi-durable</code> with:</p>
+	<table>
+		<tr><th>Event</th><th>Recorded as</th></tr>
+		<tr><td>A run's first model request, after your message</td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td>A reply that calls no tools</td><td>Turn end, with the turn's tokens in, out, and cached.</td></tr>
+		<tr><td>The built-in <code>edit</code> and <code>write</code> tools</td><td>Lines changed.</td></tr>
+	</table>
+	<ul>
+		<li>A session is a conversation, named by its <code>pi.provider</code> session ID, which stays the same across restarts. The project comes from the agent's working directory.</li>
+		<li>helios must be on the host's <code>PATH</code>, or its path in <code>HELIOS_PATH</code>.</li>
+		<li>If helios isn't installed, the extension does nothing and never blocks the agent.</li>
+		<li>The host's storage isn't read, so time counts from when the extension is installed.</li>
+		<li>A hook that Pi Durable runs again after a crash may record a prompt twice.</li>
+	</ul>
+
 	<h2 id="cloud">Remote sessions</h2>
 	<p>Agents that run somewhere other than your own computer need a little more setup. Which kind is yours?</p>
 	<table>
@@ -732,7 +778,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios setup</code></td><td>Find your tools, keep Claude Code history, and install hooks and plugins.</td></tr>
-		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, or <code>cursor</code>.</td></tr>
+		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, or <code>fx</code>.</td></tr>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
 		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
@@ -777,6 +823,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td>Copilot hooks</td><td><code>~/.copilot/hooks/helios.json</code></td></tr>
 		<tr><td>Cursor hooks</td><td><code>~/.cursor/hooks.json</code></td></tr>
 		<tr><td>Antigravity hooks</td><td>The <code>helios</code> group in <code>~/.gemini/config/hooks.json</code>.</td></tr>
+		<tr><td>fx hooks</td><td><code>~/.fx/hooks.json</code>, or <code>$FX_HOME/hooks.json</code>.</td></tr>
 		<tr><td>Amp plugin</td><td><code>~/.config/amp/plugins/helios.ts</code></td></tr>
 		<tr><td>OpenCode plugin</td><td><code>~/.config/opencode/plugins/helios.ts</code></td></tr>
 		<tr><td>Settings backups</td><td><code>settings.json.helios-backup</code>, next to the original.</td></tr>
@@ -837,7 +884,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<pre><code>helios uninstall</code></pre>
 	<p>After one confirmation, it:</p>
 	<ol>
-		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, and Copilot, and its Amp and OpenCode plugins.</li>
+		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, and fx, and its Amp and OpenCode plugins.</li>
 		<li>Removes the installer's line from your shell profile, or its folder from your Path on Windows.</li>
 		<li>Asks whether to keep the data folder, which holds this computer's account key and unsent records.</li>
 		<li>Deletes the binary. On Windows, it tells you to delete <code>helios.exe</code> after the window closes.</li>
