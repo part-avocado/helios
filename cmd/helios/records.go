@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"errors"
 	"fmt"
@@ -48,7 +49,13 @@ func syncRecords(transcripts []sources.Raw, journal []sources.JournalEvent, reso
 		}
 		out = append(out, ev)
 	}
-	for _, r := range transcripts {
+	// The saved words of the last project, as transcripts of one project
+	// mostly come together. Keeping one bounds the memory they take.
+	vocabRoot, vocab := "", ""
+	bar := newBar(txtBarPreparing, int64(len(transcripts)), txtBarSessions)
+	defer bar.done()
+	for i, r := range transcripts {
+		bar.set(int64(i))
 		p, root := resolve(r)
 		hooks := hooked[key{r.Tool, r.ID}]
 		// hookSaw reports whether a hook recorded a prompt near t, and a turn end after it before the next prompt.
@@ -96,7 +103,10 @@ func syncRecords(transcripts []sources.Raw, journal []sources.JournalEvent, reso
 					rec := base
 					rec.Time, rec.Event, rec.Human = at, "prompt", true
 					if s, ok := r.Scores[idx[start]]; ok {
-						rec.Judged, rec.Real, rec.Sim, rec.Low = s.Judged, s.Real+vocabHits(root, s.Unknown), uint64(s.Sim), s.Low
+						if len(s.Unknown) > 0 && root != vocabRoot {
+							vocabRoot, vocab = root, savedVocab(root)
+						}
+						rec.Judged, rec.Real, rec.Sim, rec.Low = s.Judged, s.Real+vocabHits(vocab, s.Unknown), uint64(s.Sim), s.Low
 					} else {
 						rec.Judged, rec.Real = 1, 1 // a prompt the transcript holds no words of, such as an image
 					}
@@ -138,11 +148,16 @@ type eventsReply struct {
 // this computer. It returns how many the site took as new, and how many it
 // refused as dated in the future.
 func sendRecords(client *http.Client, server, key string, lines []byte, header http.Header) (stored, future int, err error) {
+	bar := newBar(txtBarSending, int64(bytes.Count(lines, []byte("\n"))), txtBarRecords)
+	defer bar.done()
+	done := int64(0)
 	err = sendLines(lines, func(batch []byte) (int, error) {
 		var r eventsReply
 		status, err := relayRequestWith(client, "POST", server+"/api/v1/events", key, batch, &r, header)
 		stored += r.Records
 		future += r.Future
+		done += int64(bytes.Count(batch, []byte("\n")))
+		bar.set(done)
 		return status, err
 	})
 	return stored, future, err

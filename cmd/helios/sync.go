@@ -105,6 +105,8 @@ func runSync(args []string) {
 	dryRun := fs.Bool("dry-run", false, txtFlagDryRun)
 	auto := fs.String("auto", "", txtFlagSyncAuto)
 	fs.Parse(args)
+	// Hooks' syncs, which pass -quiet, write errors only.
+	plainProgress = !*quiet
 	if *auto != "" {
 		check(setAutoSync(*auto))
 		if autoSyncOn() {
@@ -141,6 +143,9 @@ func runSync(args []string) {
 		}
 		total = n
 		sent, future, err = sendRecords(&http.Client{Timeout: 2 * time.Minute}, srv, k, body, header)
+		if e := (*serverError)(nil); errors.As(err, &e) && e.Status == http.StatusNotFound {
+			return fmt.Errorf(txtSyncNotFound, srv, err) // such as an old address of a site that moved
+		}
 		if err != nil {
 			return err
 		}

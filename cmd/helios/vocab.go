@@ -37,16 +37,21 @@ func vocabPath(root string) string {
 // saveVocabs saves the words of each root that is not saved within
 // vocabFresh, up to vocabMax of them, most recent first.
 func saveVocabs(roots []string) {
-	saved := 0
+	var due []string
 	for _, root := range roots {
-		if root == "" || saved == vocabMax {
+		if root == "" || len(due) == vocabMax {
 			continue
 		}
+		if info, err := os.Stat(vocabPath(root)); err == nil && time.Since(info.ModTime()) < vocabFresh {
+			continue
+		}
+		due = append(due, root)
+	}
+	bar := newBar(txtBarProjectWords, int64(len(due)), txtBarProjects)
+	defer bar.done()
+	for i, root := range due {
+		bar.set(int64(i))
 		path := vocabPath(root)
-		if info, err := os.Stat(path); err == nil && time.Since(info.ModTime()) < vocabFresh {
-			continue
-		}
-		saved++
 		words := make([]string, 0, 1024)
 		for w := range textscore.RepoVocab(root) {
 			words = append(words, w)
@@ -58,18 +63,21 @@ func saveVocabs(roots []string) {
 	}
 }
 
-// vocabHits counts the words that root's saved words hold; 0 when none are saved.
-func vocabHits(root string, words []string) int {
-	if root == "" || len(words) == 0 {
-		return 0
+// savedVocab returns root's saved words, or "" when none are saved. A
+// project's words can run to megabytes, so read them once, not per prompt.
+func savedVocab(root string) string {
+	if root == "" {
+		return ""
 	}
-	b, err := os.ReadFile(vocabPath(root))
-	if err != nil {
-		return 0
-	}
+	b, _ := os.ReadFile(vocabPath(root))
+	return string(b)
+}
+
+// vocabHits counts the words that saved, a project's saved words, holds.
+func vocabHits(saved string, words []string) int {
 	n := 0
 	for _, w := range words {
-		if strings.Contains(string(b), "\n"+w+"\n") {
+		if strings.Contains(saved, "\n"+w+"\n") {
 			n++
 		}
 	}

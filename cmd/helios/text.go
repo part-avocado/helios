@@ -139,8 +139,13 @@ Flags:
 	txtEmptyNoLogs    = "Run `helios setup` to check that helios finds your tools.\n"
 	txtEmptyTryLonger = "Or look further back: `helios -since 30d`.\n"
 
-	txtBarAnalyzing = "Analyzing"
-	txtBarSessions  = "sessions"
+	txtBarAnalyzing    = "Analyzing"
+	txtBarSessions     = "sessions"
+	txtBarProjectWords = "Reading project words"
+	txtBarProjects     = "projects"
+	txtBarPreparing    = "Preparing records"
+	txtBarSending      = "Sending"
+	txtBarRecords      = "records"
 
 	txtBlocksHeader     = "TIME\tPROJECT\tACTIVE\tSPAN\tPROMPTS\tTOKENS IN/OUT\tTOOLS"
 	txtProjectsHeader   = "PROJECT\tACTIVE\tSESSION TIME\tPROMPTS\tTOKENS IN/OUT\tLINES +/-\tKEPT\tCOMMITTED"
@@ -390,6 +395,7 @@ const (
 	txtBadServer     = "-server %q: use a URL such as https://helios.example.org"
 	txtNoServer      = "no site set; run `helios login -server https://your-site`"
 	txtSyncBusy      = "another sync is running"
+	txtSyncNotFound  = "no helios site answered at %s (%w). If your site moved, run `helios login -server` with its new address"
 	txtDryRunSummary = "Would send %s. Dry run: nothing sent.\n"
 	txtSyncSent      = "Sent %s from this computer (%s); %d new.\n"
 	txtSyncFuture    = "The site rejected %s dated more than 5 minutes ahead of its clock.\n"
