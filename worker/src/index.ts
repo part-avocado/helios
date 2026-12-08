@@ -3,8 +3,9 @@
 // (Site). This Worker is what is left around it: Cloudflare serves the files
 // in ../site that need no account; every other request goes to the
 // container; the container keeps its data in this Worker's D1 database and R2
-// bucket, through the bridge (bridge.ts); and the cron asks the app for its
-// minute's and hour's work, since the container may be asleep.
+// bucket, through the bridge (bridge.ts), and is the only one that reads it;
+// and the cron asks the app for its minute's and hour's work, since the app
+// has no clock of its own when it is asleep.
 import { Container, getContainer } from '@cloudflare/containers'
 import { bridge, BRIDGE_HOST, bridgeSecret } from './bridge.ts'
 
@@ -36,6 +37,27 @@ export class Site extends Container<Env> {
 			if (!(await restarting(res)) || Date.now() > until || new URL(request.url).pathname === '/up') return res
 			await scheduler.wait(1000)
 		}
+	}
+
+	/**
+	 * tick asks the app for its scheduled work, which it decides itself. It
+	 * doesn't count as activity, so the minute's tick never keeps the
+	 * container awake, and it doesn't wake a container that is asleep, except
+	 * for the hour's: a container sleeps sleepAfter after its last request,
+	 * longer than the app holds a record (Hub::FLUSH), so one that is asleep
+	 * has nothing due unless a flush failed or a deploy cut it short, which
+	 * the hour's tick catches up on.
+	 */
+	async tick(git: boolean): Promise<void> {
+		const url = `http://site.helios/internal/tick${git ? '?git=1' : ''}`
+		const init = { method: 'POST', headers: { 'X-Helios-Bridge': bridgeSecret(this.env) } }
+		const container = this.ctx.container
+		let res: Response
+		// Straight to the running container's port: containerFetch would put off its sleep.
+		if (container?.running) res = await container.getTcpPort(this.defaultPort).fetch(url, new Request(url, init))
+		else if (git) res = await this.containerFetch(new Request(url, init))
+		else return
+		if (!res.ok) throw new Error(`tick: ${res.status} ${await res.text()}`)
 	}
 }
 
@@ -105,14 +127,6 @@ async function publicPage(request: Request, env: Env): Promise<Response | null> 
 	return new Response(request.method === 'HEAD' ? null : html, { headers: { 'content-type': 'text/html; charset=utf-8', ...PAGE_HEADERS } })
 }
 
-/** tick asks the app for its scheduled work. */
-async function tick(env: Env, git: boolean) {
-	const res = await site(env).fetch(new Request(`http://site.helios/internal/tick${git ? '?git=1' : ''}`, { method: 'POST', headers: { 'X-Helios-Bridge': bridgeSecret(env) } }))
-	if (!res.ok) throw new Error(`tick: ${res.status} ${await res.text()}`)
-}
-
-// How long a record waits before the app writes it out (Hub::FLUSH in server/app/models/hub.rb).
-const FLUSH = 10 * 60_000
 const GIT_CRON = '17 * * * *'
 
 export default {
@@ -134,12 +148,10 @@ export default {
 		}
 		return toSite(request, env)
 	},
-	// Each minute, write out records that are due, waking the container only
-	// when some are. Each hour, ask GitHub about claimed commits as well.
+	// Each minute, let the app write out records that are due. Each hour, it
+	// asks GitHub about claimed commits as well. See Site.tick.
 	async scheduled(event, env, ctx) {
 		if (!bridgeSecret(env)) return
-		const git = event.cron === GIT_CRON
-		const due = await env.DB.prepare('SELECT 1 FROM hub_dirty WHERE since <= ? LIMIT 1').bind(Date.now() - FLUSH).first()
-		if (git || due) ctx.waitUntil(tick(env, git))
+		ctx.waitUntil(site(env).tick(event.cron === GIT_CRON))
 	},
 } satisfies ExportedHandler<Env>
