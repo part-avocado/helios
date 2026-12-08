@@ -37,7 +37,7 @@ type exportPayload struct {
 	GeneratedAt time.Time       `json:"generated_at"`
 	ExpiresAt   time.Time       `json:"expires_at"`
 	Since       string          `json:"since"`
-	Helios    string          `json:"teardrop_version"`
+	Helios    string          `json:"helios_version"`
 	Report      timeline.Report `json:"report"`
 }
 

@@ -29,14 +29,14 @@ module Reports
   # the latest report of the computer that signed it. It returns the
   # computer's ID. Stored or refused, the report goes in the person's log.
   def store(user, body, event)
-    entry = { "at" => Helios.now_ms, "event" => event, "computer_id" => "", "refusal" => "", "flagged" => 0, "generated_at" => nil, "teardrop_version" => "", "since" => "",
-              "engaged_seconds" => 0, "prev_generated_at" => nil, "prev_since" => nil, "prev_engaged_seconds" => nil, "prev_teardrop_version" => nil,
+    entry = { "at" => Helios.now_ms, "event" => event, "computer_id" => "", "refusal" => "", "flagged" => 0, "generated_at" => nil, "helios_version" => "", "since" => "",
+              "engaged_seconds" => 0, "prev_generated_at" => nil, "prev_since" => nil, "prev_engaged_seconds" => nil, "prev_helios_version" => nil,
               "past_added_seconds" => nil, "detail" => nil, "report_key" => nil }
     begin
       store!(user, body, entry)
     rescue Refusal => e
       refused = entry.merge("refusal" => e.message, "flagged" => e.is_a?(FlaggedRefusal) ? 1 : 0, "prev_generated_at" => nil, "prev_since" => nil,
-                            "prev_engaged_seconds" => nil, "prev_teardrop_version" => nil, "past_added_seconds" => nil)
+                            "prev_engaged_seconds" => nil, "prev_helios_version" => nil, "past_added_seconds" => nil)
       DB.batch([AccountLog.entry(user.id, refused)])
       if e.is_a?(ForgedRefusal)
         begin
@@ -87,13 +87,15 @@ module Reports
     report = p["report"].is_a?(Hash) ? p["report"] : nil
     engaged_n = Helios.js_number(report&.dig("engaged_seconds"))
     engaged = engaged_n.is_a?(Numeric) && engaged_n.finite? ? Timeline.js_round(engaged_n) : 0
-    version = AccountLog.js_string(p["teardrop_version"].nil? ? "" : p["teardrop_version"])[0, 64]
+    # helios v1.3.0 and older name the version teardrop_version.
+    version = p.key?("helios_version") ? p["helios_version"] : p["teardrop_version"]
+    version = AccountLog.js_string(version.nil? ? "" : version)[0, 64]
     since = AccountLog.js_string(p["since"].nil? ? "" : p["since"])[0, 32]
     held = AccountLog.summarize(report, bytes.bytesize)
     cap = Helios.setting("REPORT_BYTES_PER_DAY", REPORT_BYTES_PER_DAY)
     today = DB.first("SELECT COALESCE(SUM(json_extract(detail, '$.bytes')), 0) AS n FROM account_log WHERE user_id = ? AND at > ? AND event IN ('sync', 'upload')", user.id, now - 86_400_000)
     raise Refusal.new(429, "Report refused: this account hit today’s report limit. Try again tomorrow.", { "Retry-After" => "3600" }) if (today&.dig(:n) || 0) + bytes.bytesize > cap
-    entry.merge!("computer_id" => id, "generated_at" => generated, "teardrop_version" => version, "since" => since, "engaged_seconds" => engaged, "detail" => Helios.json(held))
+    entry.merge!("computer_id" => id, "generated_at" => generated, "helios_version" => version, "since" => since, "engaged_seconds" => engaged, "detail" => Helios.json(held))
     # Refused or not, it is kept as it arrived.
     entry["report_key"] = keep(user.id, id, now, body)
     raise ForgedRefusal.new(400, "Report refused: its key does not match its contents, so it was changed after it was made.") unless valid && public_key
@@ -109,7 +111,7 @@ module Reports
 
     taken = FlaggedRefusal.new(409, "This computer already syncs to another account. Remove it from that account under Settings, then Sources, then sync again.")
     stale = Refusal.new(409, "The server already has a newer report from this computer.")
-    existing = DB.first("SELECT user_id, public_key, generated_at, engaged_seconds, teardrop_version, since, days, projects, report_key FROM computers WHERE id = ?", id)
+    existing = DB.first("SELECT user_id, public_key, generated_at, engaged_seconds, helios_version, since, days, projects, report_key FROM computers WHERE id = ?", id)
     existing_key = existing && existing[:user_id] == user.id ? existing[:report_key] : nil
     sends = DB.first("SELECT 1 AS yes FROM prompt_days WHERE user_id = ?1 AND computer_id IN (?2, ?3) LIMIT 1", user.id, id, computer_alias(user.id, id))
     if sends || (existing && existing[:user_id] == user.id && existing[:since] == RECORDS)
@@ -130,7 +132,7 @@ module Reports
       entry["prev_generated_at"] = before[:generated_at]
       entry["prev_since"] = before[:since]
       entry["prev_engaged_seconds"] = before[:engaged_seconds]
-      entry["prev_teardrop_version"] = before[:teardrop_version]
+      entry["prev_helios_version"] = before[:helios_version]
       entry["past_added_seconds"] = AccountLog.past_added(AccountLog.parse_days(existing[:days]), days, existing[:generated_at]) if existing && existing[:days] != "" && existing[:since] == since
     end
     comparable = existing && existing[:days] != "" && existing[:since] == since ? existing : nil
@@ -145,10 +147,10 @@ module Reports
     Store.put_text(latest_key, payload_text)
     results = DB.batch([
       [<<~SQL, id, user.id, p["account"], signed["key"], generated, now, version, engaged, since, Helios.json(days), Helios.json(projects), Helios.json(block_table(report)), latest_key],
-        INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, teardrop_version, engaged_seconds, since, days, projects, blocks, report_key)
+        INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, helios_version, engaged_seconds, since, days, projects, blocks, report_key)
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
         ON CONFLICT (id) DO UPDATE SET signature = excluded.signature, generated_at = excluded.generated_at,
-        	synced_at = excluded.synced_at, teardrop_version = excluded.teardrop_version, engaged_seconds = excluded.engaged_seconds,
+        	synced_at = excluded.synced_at, helios_version = excluded.helios_version, engaged_seconds = excluded.engaged_seconds,
         	since = excluded.since, days = excluded.days, projects = excluded.projects, blocks = excluded.blocks, report_key = excluded.report_key
         WHERE computers.user_id = excluded.user_id AND computers.public_key = excluded.public_key
         	AND computers.generated_at < excluded.generated_at
@@ -250,7 +252,7 @@ module Reports
       "projects" => projects.map { |key, s| { "project" => { "key" => key, "name" => name_of(key) }, "engaged_seconds" => s } },
       "blocks" => blocks.reverse
     }
-    Helios.json("account" => "", "generated_at" => Helios.iso(synced_at), "since" => RECORDS, "teardrop_version" => RECORDS, "report" => report)
+    Helios.json("account" => "", "generated_at" => Helios.iso(synced_at), "since" => RECORDS, "helios_version" => RECORDS, "report" => report)
   end
 
   def limit_blocks(stored)
@@ -288,9 +290,9 @@ module Reports
     end
     synced = rows.map { |d| d[:updated_at] }.max
     DB.run(<<~SQL, computer_id, user_id, synced, RECORDS, rows.sum { |d| d[:s] }, Helios.json(days), Helios.json(projects), Helios.json(stored_blocks(rows)))
-      INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, teardrop_version, engaged_seconds, since, days, projects, blocks, report_key)
+      INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, helios_version, engaged_seconds, since, days, projects, blocks, report_key)
       VALUES (?1, ?2, '', '', ?3, ?3, ?4, ?5, ?4, ?6, ?7, ?8, NULL)
-      ON CONFLICT (id) DO UPDATE SET generated_at = excluded.generated_at, synced_at = excluded.synced_at, teardrop_version = excluded.teardrop_version,
+      ON CONFLICT (id) DO UPDATE SET generated_at = excluded.generated_at, synced_at = excluded.synced_at, helios_version = excluded.helios_version,
       	engaged_seconds = excluded.engaged_seconds, since = excluded.since, days = excluded.days, projects = excluded.projects, blocks = excluded.blocks, report_key = NULL
       WHERE computers.user_id = excluded.user_id
     SQL
@@ -396,11 +398,11 @@ module Reports
 
   # computers lists a person's computers, the latest to sync first.
   def computers(user_id)
-    rows = DB.all("SELECT id, synced_at, generated_at, teardrop_version, engaged_seconds FROM computers WHERE user_id = ? ORDER BY synced_at DESC", user_id)
+    rows = DB.all("SELECT id, synced_at, generated_at, helios_version, engaged_seconds FROM computers WHERE user_id = ? ORDER BY synced_at DESC", user_id)
     cloud = cloud_records(user_id) or return rows
     dup = Events.cloud_computer(user_id)[:id]
     shown = rows.reject { |c| c[:id] == dup }
-    shown << { id: CLOUD, synced_at: cloud[:synced_at], generated_at: cloud[:synced_at], teardrop_version: RECORDS, engaged_seconds: cloud[:engaged_seconds] }
+    shown << { id: CLOUD, synced_at: cloud[:synced_at], generated_at: cloud[:synced_at], helios_version: RECORDS, engaged_seconds: cloud[:engaged_seconds] }
     Timeline.stable_sort(shown) { |c| -c[:synced_at] }
   end
 

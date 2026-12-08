@@ -1,7 +1,7 @@
 -- Times are Unix milliseconds.
 
 -- Sync keys beyond the account's own (users.api_key): one for each computer
--- connected with `teardrop login`, named by its computer ID, and any a person
+-- connected with `helios login`, named by its computer ID, and any a person
 -- makes by hand under Settings. Each sends and submits as the person, and
 -- each can be revoked alone. Only a key's hash is kept.
 CREATE TABLE sync_keys (

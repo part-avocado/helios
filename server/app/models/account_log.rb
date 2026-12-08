@@ -18,8 +18,8 @@ module AccountLog
   MAX_PROJECTS = 300
   MAX_PROJECT_CHANGES = 100
 
-  COLUMNS = %w[user_id at event computer_id refusal flagged generated_at teardrop_version since engaged_seconds prev_generated_at prev_since
-    prev_engaged_seconds prev_teardrop_version past_added_seconds detail report_key].freeze
+  COLUMNS = %w[user_id at event computer_id refusal flagged generated_at helios_version since engaged_seconds prev_generated_at prev_since
+    prev_engaged_seconds prev_helios_version past_added_seconds detail report_key].freeze
 
   module_function
 
@@ -164,10 +164,10 @@ module AccountLog
     elsif e["past_added_seconds"].nil?
       out << "The computer was removed and added again, so its days can’t be compared."
     end
-    if !e["prev_teardrop_version"].nil? && e["prev_teardrop_version"] != e["teardrop_version"]
-      out << "helios changed from #{e["prev_teardrop_version"].to_s.empty? ? "an unknown version" : e["prev_teardrop_version"]} to #{e["teardrop_version"].to_s.empty? ? "an unknown version" : e["teardrop_version"]} between the two reports. A new version can count past days differently."
+    if !e["prev_helios_version"].nil? && e["prev_helios_version"] != e["helios_version"]
+      out << "helios changed from #{e["prev_helios_version"].to_s.empty? ? "an unknown version" : e["prev_helios_version"]} to #{e["helios_version"].to_s.empty? ? "an unknown version" : e["helios_version"]} between the two reports. A new version can count past days differently."
     end
-    out << "Sent by #{e["teardrop_version"].to_s.empty? ? "an unnamed build" : "helios #{e["teardrop_version"]}"}, which is not a released version." unless e["teardrop_version"].to_s.match?(/\Av\d+\.\d+\.\d+\z/)
+    out << "Sent by #{e["helios_version"].to_s.empty? ? "an unnamed build" : "helios #{e["helios_version"]}"}, which is not a released version." unless e["helios_version"].to_s.match?(/\Av\d+\.\d+\.\d+\z/)
     out << "Made #{dur((e["at"] - e["generated_at"]) / 1000.0)} before it arrived." if !e["generated_at"].nil? && e["at"] - e["generated_at"] > 3_600_000
     out
   end
@@ -175,7 +175,8 @@ module AccountLog
   # read_archive returns the rows of one archive of the log, oldest first.
   def read_archive(key)
     text = Store.get_text(key) or return []
-    text.split("\n").reject(&:empty?).map { |l| JSON.parse(l) }
+    # Archives written before 0030_helios_names keep the old column names.
+    text.split("\n").reject(&:empty?).map { |l| JSON.parse(l).transform_keys { |k| k.sub("teardrop_version", "helios_version") } }
   end
 
   def write_archive(key, rows) = Store.put_text(key, rows.map { |r| Helios.json(r) }.join("\n") + "\n")
@@ -241,8 +242,8 @@ module AccountLog
   def removal(user_id, computer_id = nil)
     now = Helios.now_ms
     out = [[<<~SQL, now, user_id, computer_id]]
-      INSERT INTO account_log (user_id, at, event, computer_id, generated_at, teardrop_version, since, engaged_seconds)
-      SELECT user_id, ?1, 'remove', id, generated_at, teardrop_version, since, engaged_seconds
+      INSERT INTO account_log (user_id, at, event, computer_id, generated_at, helios_version, since, engaged_seconds)
+      SELECT user_id, ?1, 'remove', id, generated_at, helios_version, since, engaged_seconds
       FROM computers WHERE user_id = ?2 AND (?3 IS NULL OR id = ?3)
     SQL
     if computer_id.nil?
@@ -256,6 +257,6 @@ module AccountLog
 
   # removed_report is the last report of a computer the person removed.
   def removed_report(user_id, computer_id)
-    DB.first("SELECT generated_at, since, engaged_seconds, teardrop_version FROM account_log WHERE user_id = ? AND computer_id = ? AND event = 'remove' ORDER BY id DESC LIMIT 1", user_id, computer_id)
+    DB.first("SELECT generated_at, since, engaged_seconds, helios_version FROM account_log WHERE user_id = ? AND computer_id = ? AND event = 'remove' ORDER BY id DESC LIMIT 1", user_id, computer_id)
   end
 end

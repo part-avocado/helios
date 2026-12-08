@@ -6,11 +6,11 @@ CREATE TABLE users (
 	hca_id TEXT NOT NULL UNIQUE, -- Hack Club Auth's ID for this person
 	slack_id TEXT NOT NULL DEFAULT '', -- admins are listed by Slack user ID
 	name TEXT NOT NULL DEFAULT '',
-	api_key TEXT NOT NULL UNIQUE, -- sent by `teardrop sync`; can only upload
+	api_key TEXT NOT NULL UNIQUE, -- sent by `helios sync`; can only upload
 	created_at INTEGER NOT NULL
 );
 
--- A computer is one teardrop install, named by its signing key. It belongs to
+-- A computer is one helios install, named by its signing key. It belongs to
 -- the first person who syncs from it, so its hours can't count for two people.
 CREATE TABLE computers (
 	id TEXT PRIMARY KEY, -- td-…, derived from public_key

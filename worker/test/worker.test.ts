@@ -123,13 +123,13 @@ async function reports(cookie: string, query = '') {
 /** computer is a helios install: a signing key, and reports signed the way the CLI signs them. */
 function computer({ publicKey, privateKey }: { publicKey: KeyObject; privateKey: KeyObject } = generateKeyPairSync('ed25519')) {
 	const account = publicKey.export({ format: 'jwk' }).x!
-	return (report: object, generatedAt = Date.now(), version = 'v0.0.1') => {
+	return (report: object, generatedAt = Date.now(), version = 'v0.0.1', field = 'helios_version') => {
 		const payload = JSON.stringify({
 			account,
 			generated_at: new Date(generatedAt).toISOString(),
 			expires_at: new Date(generatedAt + 7 * DAY).toISOString(),
 			since: '365d',
-			teardrop_version: version,
+			[field]: version,
 			report,
 		})
 		return JSON.stringify({ v: 1, payload, key: sign(null, Buffer.from(payload), privateKey).toString('base64url') })
@@ -546,7 +546,8 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	// one, and a new version of helios is pointed out.
 	const third = computer()
 	const old = { engaged_seconds: 4200, blocks: [], days: days({ 20: 3600, 9: 600 }) }
-	assert.equal((await call('/api/v1/reports', { method: 'POST', body: third(old, now - 4 * DAY), key })).status, 200)
+	// helios v1.3.0 and older name their version teardrop_version.
+	assert.equal((await call('/api/v1/reports', { method: 'POST', body: third(old, now - 4 * DAY, 'v0.0.1', 'teardrop_version'), key })).status, 200)
 	const slid = { engaged_seconds: 4200, blocks: [], days: days({ 9: 4200 }) }
 	assert.equal((await call('/api/v1/reports', { method: 'POST', body: third(slid, now, 'v0-next'), key })).status, 200)
 	row = (await review()).log[0]!

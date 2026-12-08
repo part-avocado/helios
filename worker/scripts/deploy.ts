@@ -1,6 +1,7 @@
 // npm run deploy: applies the D1 migrations before the new code goes live,
-// so it never runs against tables it doesn't have yet. Every migration only
-// adds, so the code still live works on the new tables. A site's first
+// so it never runs against tables it doesn't have yet. Migrations only add,
+// so the code still live works on the new tables, except 0030_helios_names,
+// whose renamed columns fail the old code until the new code is live. A site's first
 // deploy creates the database, so then the migrations come after it.
 import { execFileSync, spawnSync } from 'node:child_process'
 

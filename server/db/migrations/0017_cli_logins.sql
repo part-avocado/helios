@@ -1,6 +1,6 @@
 -- Times are Unix milliseconds.
 
--- `teardrop login`: the CLI asks for a login and shows its person a short
+-- `helios login`: the CLI asks for a login and shows its person a short
 -- code; signed in on the site, they type the code at /connect and allow it;
 -- the CLI, which polls with a secret code of its own, then gets their sync
 -- key once. Only the codes' hashes are kept. An allowed login stays, as a

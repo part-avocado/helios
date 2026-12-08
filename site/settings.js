@@ -59,7 +59,7 @@ const change = (path, method, body) => api(path, { method, body })
 function listComputers(computers) {
 	$('computer-list').innerHTML = computers.map((c) => `<div class="item">
 			<div class="grow">${c.cloud ? `${t('settings.computers.amp')} ` : ''}<code>${esc(c.id)}</code>
-				<div class="sub">${t('settings.computers.synced', { ago: esc(ago(c.synced_at)), time: dur(c.engaged_seconds) })}${c.teardrop_version ? t('settings.computers.version', { version: esc(c.teardrop_version) }) : ''}</div></div>
+				<div class="sub">${t('settings.computers.synced', { ago: esc(ago(c.synced_at)), time: dur(c.engaged_seconds) })}${c.helios_version ? t('settings.computers.version', { version: esc(c.helios_version) }) : ''}</div></div>
 			<button class="btn small danger" type="button" data-remove="${esc(c.id)}">${t('common.remove')}</button>
 		</div>`).join('') ||
 		`<div class="item"><div class="grow muted">${t('settings.computers.none')}</div></div>`

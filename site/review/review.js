@@ -838,7 +838,7 @@ function entry(e) {
 		['previous report', e.prev_engaged_seconds == null ? 'none' : `${num(e.prev_engaged_seconds)}s (${dur(e.prev_engaged_seconds)}) over ${e.prev_since || 'unknown'}, made ${iso(e.prev_generated_at)}`],
 		...(compared ? [['change', `${signed(change)} in the ${dur((e.at - e.prev_generated_at) / 1000)} since the previous report`]] : []),
 		['added to past days', e.past_added_seconds == null ? 'not compared' : `${num(e.past_added_seconds)}s (${dur(e.past_added_seconds)})`],
-		['helios', (e.teardrop_version || 'unknown') + (e.prev_teardrop_version != null && e.prev_teardrop_version !== e.teardrop_version ? `, was ${e.prev_teardrop_version || 'unknown'}` : '')],
+		['helios', (e.helios_version || 'unknown') + (e.prev_helios_version != null && e.prev_helios_version !== e.helios_version ? `, was ${e.prev_helios_version || 'unknown'}` : '')],
 		...(d ? [
 			['size', size(d.bytes)],
 			['work blocks', d.blocks ? `${num(d.blocks)}, from ${iso(d.first_block)} to ${iso(d.last_block)}` : '0'],
@@ -925,7 +925,7 @@ function fullView(b) {
 				<div class="table-scroll"><table class="data stack">
 					<tr><th>Computer</th><th>Engaged</th><th>Version</th><th>Last sync</th><th></th></tr>
 					${computers.map((c) => `<tr${c.id === open.computer ? ' class="sel"' : ''}><td><code>${esc(c.id)}</code></td><td>${dur(c.engaged_seconds)}</td>
-						<td>${esc(c.teardrop_version || 'unknown')}</td><td title="${esc(exact(c.synced_at))}">${esc(ago(c.synced_at))}</td>
+						<td>${esc(c.helios_version || 'unknown')}</td><td title="${esc(exact(c.synced_at))}">${esc(ago(c.synced_at))}</td>
 						<td class="acts"><button type="button" class="link" data-computer="${esc(c.id)}">History</button><a href="/api/review/report?computer=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" title="Its latest report in full, with every work block">Full report</a></td></tr>`).join('') ||
 					`<tr><td colspan="5" class="muted">${p.deleted_at ? 'None. They deleted their account.' : 'None. They signed in but haven\'t synced.'}</td></tr>`}
 				</table></div>

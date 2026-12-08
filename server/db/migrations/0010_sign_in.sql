@@ -1,6 +1,6 @@
 -- Times are Unix milliseconds.
 
--- "Sign in with teardrop": another site sends a person to /authorize, they
+-- "Sign in with helios": another site sends a person to /authorize, they
 -- choose Allow, and the site gets back a code that it trades once, within a
 -- few minutes, for a read key of theirs. Only the code's hash is kept.
 CREATE TABLE sign_in_codes (
