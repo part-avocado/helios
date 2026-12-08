@@ -128,7 +128,7 @@ function render() {
 	const toolTotal = [...tools.values()].reduce((a, b) => a + b, 0)
 	const maxTool = Math.max(1, ...tools.values())
 	$('tools').innerHTML = [...tools].sort((a, b) => b[1] - a[1]).map(([tool, v]) => {
-		const name = tool === 'unknown' ? t('dash.unknownTool') : tool
+		const name = toolName(tool)
 		return `<div class="row"${tipAttrs(name, t('dash.toolTip', { time: dur(v), pct: pct(v, toolTotal) }))}><div class="top"><span>${esc(name)}</span><span class="muted">${dur(v)}</span></div><div class="track"><div class="fill" style="width:${(v / maxTool) * 100}%"></div></div></div>`
 	}).join('') ||
 		`<p class="muted">${t('common.noActivityRange')}</p>`
@@ -142,7 +142,7 @@ function render() {
 	$('blocks-title').textContent = pick ? t('dash.panel.blocksFor', { label: pick.label }) : t('dash.panel.recentBlocks')
 	$('blocks').innerHTML = `<tr><th>${t('dash.col.when')}</th><th>${t('common.project')}</th><th>${t('common.engaged')}</th><th>${t('dash.col.span')}</th><th>${t('dash.col.prompts')}</th><th>${t('dash.col.tokens')}</th><th>${t('dash.col.cached')}</th><th>${t('dash.col.tools')}</th></tr>` +
 		(listed.slice(0, pick ? 100 : 25).map((b) =>
-			`<tr><td>${fmtDay.format(b.s)}, ${hm.format(b.s)}–${hm.format(b.e)}</td><td>${esc(b.project.name)}</td><td>${dur(b.engaged_seconds)}</td><td>${dur((b.e - b.s) / 1000)}</td><td>${b.prompts}</td><td>${count(b.tokens_in)}/${count(b.tokens_out)}</td><td>${count(b.tokens_cached || 0)}</td><td>${b.tools.map((tool) => `<span class="tag">${esc(tool)}</span>`).join('')}</td></tr>`).join('') ||
+			`<tr><td>${fmtDay.format(b.s)}, ${hm.format(b.s)}–${hm.format(b.e)}</td><td>${esc(b.project.name)}</td><td>${dur(b.engaged_seconds)}</td><td>${dur((b.e - b.s) / 1000)}</td><td>${b.prompts}</td><td>${count(b.tokens_in)}/${count(b.tokens_out)}</td><td>${count(b.tokens_cached || 0)}</td><td>${b.tools.map((tool) => `<span class="tag">${esc(toolName(tool))}</span>`).join('')}</td></tr>`).join('') ||
 			`<tr><td colspan="8" class="muted">${pick ? t('dash.noBlocks') : t('common.noActivityRange')}</td></tr>`)
 	labelCells()
 	// A year with nothing in it says so, and what to do, instead of leaving a page of zeros to explain itself.
