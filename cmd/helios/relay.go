@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -157,8 +158,10 @@ func hasFile(outbox string) bool {
 // upload stay for the next run; the site drops any it is sent twice.
 func sendOutbox(dir, outbox string, send func(lines []byte) (int, error)) error {
 	// Take what is waiting, so events that arrive meanwhile start a new file.
+	// The name is random as well as timed: Windows' clock can give two runs
+	// the same time, and a rename there replaces a file not yet sent.
 	sending := strings.TrimSuffix(outbox, "-outbox.jsonl") + "-sending-"
-	os.Rename(filepath.Join(dir, outbox), filepath.Join(dir, fmt.Sprintf("%s%d.jsonl", sending, time.Now().UnixNano())))
+	os.Rename(filepath.Join(dir, outbox), filepath.Join(dir, fmt.Sprintf("%s%d-%s.jsonl", sending, time.Now().UnixNano(), rand.Text())))
 	files, _ := filepath.Glob(filepath.Join(dir, sending+"*.jsonl"))
 	for _, path := range files {
 		b, err := os.ReadFile(path)
