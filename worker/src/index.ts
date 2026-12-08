@@ -23,6 +23,28 @@ export class Site extends Container<Env> {
 		const settings = Object.fromEntries(Object.entries(env).filter(([, v]) => typeof v === 'string')) as Record<string, string>
 		this.envVars = { ...settings, D1_BRIDGE_URL: `http://${BRIDGE_HOST}`, BRIDGE_SECRET: bridgeSecret(env) }
 	}
+
+	// A deploy stops the container before it starts the new one. A request
+	// that finds no container meanwhile waits for the new one, up to
+	// RESTART_WAIT, instead of failing; the app drops repeats of an upload.
+	// /up says what is true now, so it doesn't wait.
+	override async fetch(request: Request): Promise<Response> {
+		const body = request.body ? await request.arrayBuffer() : null
+		const until = Date.now() + RESTART_WAIT
+		for (;;) {
+			const res = await super.fetch(new Request(request, { body }))
+			if (!(await restarting(res)) || Date.now() > until || new URL(request.url).pathname === '/up') return res
+			await scheduler.wait(1000)
+		}
+	}
+}
+
+const RESTART_WAIT = 40_000
+
+/** restarting says whether a response is the container library's, for a container that isn't running, rather than the app's. */
+async function restarting(res: Response): Promise<boolean> {
+	if (res.status !== 500 && res.status !== 503) return false
+	return /^(Error proxying request to container|Container suddenly disconnected|Failed to start container|There is no Container instance)/.test(await res.clone().text())
 }
 
 // The container's calls to the bridge go to bridge.ts, not the internet. This
