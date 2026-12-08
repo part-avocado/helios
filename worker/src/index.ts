@@ -16,7 +16,6 @@ export class Site extends Container<Env> {
 	sleepAfter = '15m'
 	// Sign-in, the commit check, and profile pictures ask other sites.
 	enableInternet = true
-	static outboundByHost = { [BRIDGE_HOST]: (req: Request, env: Env) => bridge(req, env) }
 
 	constructor(ctx: DurableObjectState<{}>, env: Env) {
 		super(ctx, env)
@@ -25,6 +24,12 @@ export class Site extends Container<Env> {
 		this.envVars = { ...settings, D1_BRIDGE_URL: `http://${BRIDGE_HOST}`, BRIDGE_SECRET: bridgeSecret(env) }
 	}
 }
+
+// The container's calls to the bridge go to bridge.ts, not the internet. This
+// must be an assignment: Container keeps these handlers through a static
+// setter, and a `static outboundByHost = ...` field would skip it, so every
+// call would go to the internet and fail.
+Site.outboundByHost = { [BRIDGE_HOST]: (req: Request, env: Env) => bridge(req, env) }
 
 const site = (env: Env) => getContainer(env.SITE, 'site')
 
