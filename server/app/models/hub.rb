@@ -120,6 +120,9 @@ class Hub
       end
     end
 
+    # On Cloudflare each database call is a trip through the Worker, so the
+    # records are checked here and written together at the end.
+    pending = []
     lines.each do |line|
       next if line.strip.empty? || line.length > MAX_LINE
       ev = JSON.parse(line) rescue next
@@ -164,16 +167,32 @@ class Hub
         }
         break
       end
-      # A turn's usage is sent again as the turn grows, and the latest counts, in the day and offset it was first filed under.
-      was_rec = event == "usage" ? DB.first("SELECT day, rec ->> 'offset' AS offset FROM hub_recs WHERE user_id = ? AND computer = ? AND tool = ? AND session = ? AND event = ? AND t = ?", user_id, computer, tool, session, event, t) : nil
-      at = was_rec ? was_rec[:day] : day
-      stored = rec.merge("computer" => computer, "event" => event, "offset" => was_rec ? (was_rec[:offset] || offset).to_i : offset)
-      done = DB.run("INSERT OR #{event == "usage" ? "REPLACE" : "IGNORE"} INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        user_id, computer, tool, session, event, t, now, at, Helios.json(stored))
-      next if done == 0
-      DB.run("INSERT OR IGNORE INTO hub_dirty (user_id, day, since) VALUES (?, ?, ?)", user_id, at, now)
-      kept << rec
+      # Counted now, so the limit holds within this batch; repeats are taken back below.
       @sent[kind] += 1
+      pending << [rec, kind, day]
+    end
+
+    # A turn's usage is sent again as the turn grows, and the latest counts, in the day and offset it was first filed under.
+    found = DB.batch(pending.filter_map do |rec, _, _|
+      next unless rec["event"] == "usage"
+      ["SELECT day, rec ->> 'offset' AS offset FROM hub_recs WHERE user_id = ? AND computer = ? AND tool = ? AND session = ? AND event = ? AND t = ?", user_id, computer, rec["tool"], rec["session"], rec["event"], rec["t"]]
+    end).map { |r| r[:rows].first }
+    # Each record, and then its day marked as changed if the record was new, all in one transaction.
+    writes = pending.flat_map do |rec, _, day|
+      was_rec = rec["event"] == "usage" ? found.shift : nil
+      at = was_rec ? was_rec[:day] : day
+      stored = rec.merge("computer" => computer, "offset" => was_rec ? (was_rec[:offset] || offset).to_i : offset)
+      [["INSERT OR #{rec["event"] == "usage" ? "REPLACE" : "IGNORE"} INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        user_id, computer, rec["tool"], rec["session"], rec["event"], rec["t"], now, at, Helios.json(stored)],
+        ["INSERT OR IGNORE INTO hub_dirty (user_id, day, since) SELECT ?, ?, ? WHERE changes() > 0", user_id, at, now]]
+    end
+    done = DB.batch(writes)
+    pending.each_with_index do |(rec, kind, _), i|
+      if done[2 * i][:changes] == 0
+        @sent[kind] -= 1
+      else
+        kept << rec
+      end
     end
     %w[recent old].each { |k| set_meta("#{k}:#{today}", @sent[k].to_s) } if kept.any?
     if kept.any?
@@ -196,15 +215,20 @@ class Hub
     @names[computer] = name
   end
 
-  # load_day reads a day's records back from storage into the working copy, once.
+  # load_day reads a day's records back from storage into the working copy,
+  # once. The days known to be loaded are kept here too, so a batch of
+  # records asks the database about each day once, not once per record.
   def load_day(day)
-    return if DB.first("SELECT 1 AS y FROM hub_loaded WHERE user_id = ? AND day = ?", user_id, day)
-    statements = (read_day(day) || "").split("\n").reject(&:empty?).map do |line|
-      r = JSON.parse(line)
-      ["INSERT OR IGNORE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        user_id, r["computer"], r["tool"], r["session"], r["event"], r["t"], r["arrived"], day, line]
+    return if (@loaded ||= Set.new).include?(day)
+    unless DB.first("SELECT 1 AS y FROM hub_loaded WHERE user_id = ? AND day = ?", user_id, day)
+      statements = (read_day(day) || "").split("\n").reject(&:empty?).map do |line|
+        r = JSON.parse(line)
+        ["INSERT OR IGNORE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          user_id, r["computer"], r["tool"], r["session"], r["event"], r["t"], r["arrived"], day, line]
+      end
+      DB.batch([*statements, ["INSERT OR IGNORE INTO hub_loaded (user_id, day) VALUES (?, ?)", user_id, day]])
     end
-    DB.batch([*statements, ["INSERT OR IGNORE INTO hub_loaded (user_id, day) VALUES (?, ?)", user_id, day]])
+    @loaded << day
   end
 
   def read_day(day) = Store.get_text(Hub.day_key(user_id, day))
@@ -230,6 +254,7 @@ class Hub
     sealed = Helios.day_of(Helios.now_ms - SEAL - DAY)
     DB.run("DELETE FROM hub_recs WHERE user_id = ? AND day < ? AND day NOT IN (SELECT day FROM hub_dirty WHERE user_id = ?)", user_id, sealed, user_id)
     DB.run("DELETE FROM hub_loaded WHERE user_id = ? AND day NOT IN (SELECT DISTINCT day FROM hub_recs WHERE user_id = ?)", user_id, user_id)
+    @loaded = nil
     days
   end
 
@@ -326,6 +351,7 @@ class Hub
       DB.batch(%w[hub_recs hub_dirty hub_loaded hub_meta].map { |t| ["DELETE FROM #{t} WHERE user_id = ?", user_id] })
       @sent = nil
       @shown = nil
+      @loaded = nil
       @names.clear
     end
   end
