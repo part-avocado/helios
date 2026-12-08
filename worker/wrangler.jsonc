@@ -4,9 +4,10 @@
 // image runs anywhere Docker does; see docs/run-server.md.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	// The Worker and its D1 database keep the name they were deployed under,
-	// from before the rename to helios.
-	"name": "teardrop",
+	// The Worker's name must match the deployed Worker, or a deploy creates a
+	// second one. Its D1 database keeps the name it was created under, from
+	// before the rename to helios.
+	"name": "helios",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-11-21",
 	// Keep variables added in the Cloudflare dashboard, such as ADMINS added as
