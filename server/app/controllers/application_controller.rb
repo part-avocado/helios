@@ -38,15 +38,17 @@ class ApplicationController < ActionController::API
     method = request.request_method
     call = "#{method} #{path}"
     page = path.delete_prefix("/").delete_suffix(".html")
+    # A page answers HEAD as it answers GET; Rack::Head drops the body. The API stays GET only.
+    view = %w[GET HEAD].include?(method)
 
-    return reply(200, { "content-type" => "application/speculationrules+json", "cache-control" => "public, max-age=3600" }, SPECULATION_RULES) if call == "GET /speculation-rules.json"
+    return reply(200, { "content-type" => "application/speculationrules+json", "cache-control" => "public, max-age=3600" }, SPECULATION_RULES) if view && path == "/speculation-rules.json"
     # The bridge's own calls: the hourly and per-minute work, sent by the Worker's cron.
     return tick if call == "POST /internal/tick"
     return flush_hub if call == "POST /internal/flush"
     # The home page and docs work without an account, or even before the secrets are set.
-    return serve_page(path, visitor) if method == "GET" && PUBLIC.include?(page)
+    return serve_page(path, visitor) if view && PUBLIC.include?(page)
     # Public profiles. One no one may see is "not found", the same as one that doesn't exist.
-    if method == "GET" && path.start_with?("/@")
+    if view && path.start_with?("/@")
       owner = Profile.visible_owner(path[2..])
       status, headers, body = Pages.serve("/profile", visitor)
       return reply(owner ? status : 404, headers, body.join)
@@ -121,7 +123,7 @@ class ApplicationController < ActionController::API
     return outcome(SignIn.authorize(request)) if path == "/authorize" && %w[GET POST].include?(method)
     return outcome(Connect.page(request)) if path == "/connect" && %w[GET POST].include?(method)
 
-    if method == "GET" && REVIEW_ALIASES.include?(page)
+    if view && REVIEW_ALIASES.include?(page)
       q = request.query_parameters
       who = page != "person" ? "" : (q["slack"] || (q.key?("id") ? "id:#{q["id"]}" : ""))
       return redirect("/review/" + (who.empty? ? "" : "#/person/#{ERB::Util.url_encode(who)}"))
@@ -135,14 +137,14 @@ class ApplicationController < ActionController::API
     return public_api if path.start_with?("/api/public/v1/")
 
     user = Auth.session_user(request)
-    if method == "GET" && page == "login"
+    if view && page == "login"
       return user ? redirect("/dashboard") : reply(*SiteFiles.fetch(path))
     end
-    if method == "GET" && PAGES.include?(page)
+    if view && PAGES.include?(page)
       return redirect("/login?next=#{ERB::Util.url_encode(request.original_fullpath)}") unless user
       return serve_page(path, user)
     end
-    if method == "GET" && path.start_with?("/review/")
+    if view && path.start_with?("/review/")
       return redirect("/login?next=#{ERB::Util.url_encode("/review/")}") unless user
       return redirect("/dashboard") if user.level.nil?
       return serve_page(path, user)

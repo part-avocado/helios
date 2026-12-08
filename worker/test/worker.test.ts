@@ -1416,6 +1416,17 @@ test('home and docs work for anyone, and show the account menu once signed in', 
 	}
 })
 
+test('pages answer HEAD as they answer GET, without a body', async () => {
+	for (const page of ['/', '/docs', '/base.css']) {
+		const res = await call(page, { method: 'HEAD' })
+		assert.equal(res.status, 200, page)
+		assert.equal(await res.text(), '', page)
+	}
+	const cookie = await signIn('head')
+	assert.equal((await call('/dashboard', { method: 'HEAD', cookie })).status, 200)
+	assert.equal((await call('/dashboard', { method: 'HEAD' })).headers.get('location'), '/login?next=%2Fdashboard')
+})
+
 test('exporting and deleting your own data', async () => {
 	const cookie = await signIn('leaver')
 	const key = await newSyncKey(cookie)
