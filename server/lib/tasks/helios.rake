@@ -10,8 +10,13 @@ namespace :helios do
     Hub.flush_all
   end
 
-  desc "Move old Amp turns' input to cached tokens (AmpCachedBackfill). DRY_RUN=1 only counts them"
+  desc "Move old Amp turns' input to cached tokens (AmpCachedBackfill). USER_ID=id BEFORE=iso-time moves that person's turns that counted cache writes as in. DRY_RUN=1 only counts them"
   task amp_cached_backfill: :environment do
-    AmpCachedBackfill.run(dry_run: ENV["DRY_RUN"] == "1", log: ->(s) { puts s })
+    writes = nil
+    if ENV["USER_ID"] || ENV["BEFORE"]
+      before = Helios.parse_time(ENV["BEFORE"].to_s) or abort "BEFORE must be an ISO time, such as 2026-12-09T20:36:08Z"
+      writes = [Integer(ENV["USER_ID"].to_s), before]
+    end
+    AmpCachedBackfill.run(dry_run: ENV["DRY_RUN"] == "1", log: ->(s) { puts s }, writes: writes)
   end
 end
