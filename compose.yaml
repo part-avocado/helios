@@ -1,0 +1,44 @@
+# The whole helios website in one file. Copy it into an empty folder, put
+# the settings in a file named .env beside it (one NAME=value per line; see
+# docs/run-server.md#settings), and run:
+#
+#   docker compose up -d
+#
+# Compose builds the site straight from the repository on GitHub, so this
+# file is all you need. The site keeps everything, its SQLite database and
+# every report and record, on the helios volume: back that up. Run one copy
+# per site, behind a proxy that serves HTTPS and sets X-Forwarded-Host and
+# X-Forwarded-Proto. To update, run `docker compose build --pull` and then
+# `docker compose up -d`; new versions apply their migrations when they start.
+name: helios
+
+services:
+  site:
+    # The repository's Dockerfile, at main. Name a tag instead, such as #v1.4.1, to stay on a release.
+    build: https://github.com/part-avocado/helios.git#main
+    image: helios
+    restart: unless-stopped
+    ports:
+      - "${HELIOS_PORT:-8080}:8080"
+    volumes:
+      - helios:/data
+    # Until the first four are set, the site says it isn't set up yet.
+    environment:
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      HCA_CLIENT_ID: ${HCA_CLIENT_ID:-}
+      HCA_CLIENT_SECRET: ${HCA_CLIENT_SECRET:-}
+      ADMINS: ${ADMINS:-}
+      AVATAR_LOOKUP: ${AVATAR_LOOKUP:-https://cachet.dunkirk.sh}
+      SLACK_TOKEN: ${SLACK_TOKEN:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      MIN_VERSION: ${MIN_VERSION:-}
+      REPORT_BYTES_PER_DAY: ${REPORT_BYTES_PER_DAY:-}
+      # Optional: keep reports and records in an S3-compatible bucket instead of the volume.
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:-}
+      STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:-}
+      STORAGE_REGION: ${STORAGE_REGION:-auto}
+
+volumes:
+  helios:

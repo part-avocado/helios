@@ -925,6 +925,7 @@ npm run dev</code></pre>
 	<pre><code>docker build -t helios .
 docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></pre>
 	<p><code>helios.env</code> holds the <a href="#settings">settings</a>, one <code>NAME=value</code> per line. At least <code>SESSION_SECRET</code>, <code>HCA_CLIENT_ID</code>, <code>HCA_CLIENT_SECRET</code>, and <code>ADMINS</code>; until they're set, the site says it isn't set up yet.</p>
+	<p>Or run the whole site from one file, without the repository: copy <a href="https://github.com/part-avocado/helios/blob/main/compose.yaml"><code>compose.yaml</code></a> into an empty folder, put the settings in a <code>.env</code> file beside it, and run <code>docker compose up -d</code>. Compose builds the image from the repository on GitHub and keeps the data on a <code>helios</code> volume. <code>HELIOS_PORT</code> changes the port it listens on, 8080 by default.</p>
 	<p>Everything the site keeps is under <code>/data</code>: the SQLite database and every report and record. Keep it on a volume and back it up.</p>
 	<ul>
 		<li>Run one container per site. Each account's records are kept in order inside that one process.</li>
