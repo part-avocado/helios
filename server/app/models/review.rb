@@ -13,7 +13,8 @@ module Review
 
   # people lists everyone with an account, those who synced most recently first.
   def people
-    results = DB.all(<<~SQL)
+    # One trip to the database: on Cloudflare each is a call through the bridge.
+    results, rolled, twice, clouds = DB.batch([[<<~SQL], [<<~SQL2], [<<~SQL3], [<<~SQL4]]).map { |r| r[:rows] }
       SELECT u.id, u.name, u.slack_id, u.created_at, u.deleted_at, COUNT(c.id) AS computers,
       	COALESCE(SUM(CASE WHEN c.since != 'records' THEN c.engaged_seconds ELSE 0 END), 0) AS engaged_seconds, MAX(c.synced_at) AS synced_at,
       	(SELECT COUNT(*) FROM account_log l WHERE l.user_id = u.id AND l.flagged = 1) + (SELECT COALESCE(SUM(a.flagged), 0) FROM log_archives a WHERE a.user_id = u.id) AS flagged,
@@ -21,16 +22,19 @@ module Review
       FROM users u LEFT JOIN computers c ON c.user_id = u.id
       GROUP BY u.id ORDER BY synced_at DESC NULLS LAST, u.created_at DESC LIMIT #{PEOPLE_LIMIT}
     SQL
-    by_id = results.to_h { |p| [p[:id], p] }
-    DB.all("SELECT user_id, SUM(witnessed_seconds + unwitnessed_seconds) AS n FROM prompt_days WHERE computer_id = '' GROUP BY user_id").each do |r|
-      by_id[r[:user_id]][:engaged_seconds] += r[:n] if by_id[r[:user_id]]
-    end
-    twice = DB.all(<<~SQL)
+      SELECT user_id, SUM(witnessed_seconds + unwitnessed_seconds) AS n FROM prompt_days WHERE computer_id = '' GROUP BY user_id
+    SQL2
       SELECT c.id, c.user_id, c.engaged_seconds, EXISTS (SELECT 1 FROM prompt_days p WHERE p.user_id = c.user_id AND p.computer_id = c.id) AS own
       FROM computers c WHERE c.since != 'records' AND c.user_id IN (SELECT DISTINCT user_id FROM prompt_days WHERE computer_id = '')
-    SQL
+    SQL3
+      SELECT DISTINCT user_id FROM prompt_days WHERE computer_id = 'cloud'
+    SQL4
+    by_id = results.to_h { |p| [p[:id], p] }
+    rolled.each do |r|
+      by_id[r[:user_id]][:engaged_seconds] += r[:n] if by_id[r[:user_id]]
+    end
     cloudy = {}
-    DB.all("SELECT DISTINCT user_id FROM prompt_days WHERE computer_id = 'cloud'").each do |r|
+    clouds.each do |r|
       cloudy[r[:user_id]] = Events.cloud_computer(r[:user_id])[:id] if by_id[r[:user_id]] && twice.any? { |c| c[:user_id] == r[:user_id] }
     end
     twice.each do |c|
