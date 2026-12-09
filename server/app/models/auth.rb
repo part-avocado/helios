@@ -32,8 +32,10 @@ module Auth
   def superadmins = Helios.env("ADMINS").split(/[\s,]+/).reject(&:empty?)
 
   # load returns the first person that where picks out: SQL about users u, with ?2 standing for value.
-  def load(where, value)
-    row = DB.first("#{USER_QUERY} #{where} ORDER BY u.id LIMIT 1", nil, value)
+  def load(where, value) = user_of(DB.first("#{USER_QUERY} #{where} ORDER BY u.id LIMIT 1", nil, value))
+
+  # user_of turns a row USER_QUERY gave into a User, or nil for none.
+  def user_of(row)
     return nil unless row
     admin = row[:slack_id] != "" && superadmins.include?(row[:slack_id])
     # A superadmin can't be banned, so a ban from before they were one doesn't hold.
@@ -103,14 +105,15 @@ module Auth
   def key_user(request)
     key = bearer(request, "tdk") or return nil
     # An account's own key from before there were sync keys joins its other sync keys the first time it is used.
-    own = load("u.api_key = ?2", key)
-    if own
-      adopt_old_key(own)
-      return own
-    end
-    row = DB.first("SELECT id, user_id FROM sync_keys WHERE hash = ?", key_hash(key)) or return nil
-    DB.run("UPDATE sync_keys SET last_used_at = ?1 WHERE id = ?2 AND (last_used_at IS NULL OR last_used_at < ?1 - 60000)", Helios.now_ms, row[:id])
-    load("u.id = ?2", row[:user_id])
+    # One trip: whose own key it is, whose sync key it is, and marking that sync key used.
+    hash = key_hash(key)
+    own, synced = DB.batch([
+      ["#{USER_QUERY} u.api_key = ?2 ORDER BY u.id LIMIT 1", nil, key],
+      ["#{USER_QUERY} u.id = (SELECT user_id FROM sync_keys WHERE hash = ?2) ORDER BY u.id LIMIT 1", nil, hash],
+      ["UPDATE sync_keys SET last_used_at = ?1 WHERE hash = ?2 AND (last_used_at IS NULL OR last_used_at < ?1 - 60000)", Helios.now_ms, hash]
+    ]).map { |r| user_of(r[:rows].first) }
+    adopt_old_key(own) if own
+    own || synced
   end
 
   # touch_key marks the sync key the request carries as used now, and returns its name.

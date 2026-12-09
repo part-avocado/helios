@@ -82,46 +82,56 @@ class Hub
     now = Helios.now_ms
     kept = []
     future = 0
+    computer = named(computer)
+    today = Helios.day_of(now)
+    # On Cloudflare each database call is a trip through the Worker, so what
+    # the batch needs to know is read in one trip here, and what it changes
+    # is written with the records at the end.
+    first_sql = computer == Reports::CLOUD ? ["SELECT NOT EXISTS (SELECT 1 FROM prompt_days WHERE user_id = ?1) AS y", user_id] :
+      ["SELECT NOT EXISTS (SELECT 1 FROM prompt_days WHERE user_id = ?1 AND computer_id = ?2) AND NOT EXISTS (SELECT 1 FROM hub_recs WHERE user_id = ?1 AND computer = ?2) AS y", user_id, computer]
+    known, firsts = DB.batch([
+      ["SELECT k, v FROM hub_meta WHERE user_id = ? AND k IN (?, ?, ?, ?, ?)", user_id, "uploads", "offset", "recent:#{today}", "old:#{today}", "clock:#{computer}"],
+      first_sql
+    ]).map { |r| r[:rows] }
+    known = known.to_h { |r| [r[:k], r[:v]] }
+    later = []
+    set = ->(k, v) { later << ["INSERT OR REPLACE INTO hub_meta (user_id, k, v) VALUES (?, ?, ?)", user_id, k, v] }
     # Uploads left in the account's burst, topped up one a second.
     burst = Helios.setting("UPLOAD_BURST", 1000)
-    had = meta("uploads")
+    had = known["uploads"]
     bucket = had ? JSON.parse(had) : { "n" => burst, "at" => now }
     uploads = [burst, bucket["n"] + [0, now - bucket["at"]].max / 1000.0].min
-    set_meta("uploads", JSON.generate(n: uploads < 1 ? uploads : uploads - 1, at: now))
+    set.("uploads", JSON.generate(n: uploads < 1 ? uploads : uploads - 1, at: now))
     if uploads < 1
+      DB.batch(later)
       return { stored: 0, future: 0, records: [], limited: { message: "This account is sending too many uploads at once. helios will send the rest shortly.", retry_after: (1 - uploads).ceil } }
     end
-    computer = named(computer)
-    first = computer != Reports::CLOUD && !DB.first("SELECT 1 AS y FROM prompt_days WHERE user_id = ? AND computer_id = ? LIMIT 1", user_id, computer) &&
-      !DB.first("SELECT 1 AS y FROM hub_recs WHERE user_id = ? AND computer = ? LIMIT 1", user_id, computer)
-    first ||= computer == Reports::CLOUD && !DB.first("SELECT 1 AS y FROM prompt_days WHERE user_id = ? LIMIT 1", user_id)
-    pinned = meta("offset")
+    first = firsts.first[:y] == 1
+    pinned = known["offset"]
     was = pinned && JSON.parse(pinned)
     pin = offset_sent.nil? || computer == Reports::CLOUD ? (was || { "pin" => 0 }) : Timeline.next_offset(was, offset_sent, now)
     pin = pin.merge("seen" => was["seen"]) if was && pin["seen"] && was["seen"] && pin["seen"] - was["seen"] < 3_600_000
     unpinned = !was && (offset_sent.nil? || computer == Reports::CLOUD)
-    set_meta("offset", JSON.generate(pin)) if !unpinned && JSON.generate(pin) != pinned
+    set.("offset", JSON.generate(pin)) if !unpinned && JSON.generate(pin) != pinned
     offset = pin["pin"]
-    today = Helios.day_of(now)
     caps = { "recent" => Helios.setting("RECENT_RECORDS_PER_DAY", 30_000), "old" => Helios.setting("OLD_RECORDS_PER_DAY", 100_000) }
     if @sent.nil? || @sent[:day] != today
-      @sent = { day: today, "recent" => meta("recent:#{today}").to_i, "old" => meta("old:#{today}").to_i }
-      DB.run("DELETE FROM hub_meta WHERE user_id = ? AND (k LIKE 'recent:%' OR k LIKE 'old:%') AND k NOT IN (?, ?)", user_id, "recent:#{today}", "old:#{today}")
+      @sent = { day: today, "recent" => known["recent:#{today}"].to_i, "old" => known["old:#{today}"].to_i }
+      later << ["DELETE FROM hub_meta WHERE user_id = ? AND (k LIKE 'recent:%' OR k LIKE 'old:%') AND k NOT IN (?, ?)", user_id, "recent:#{today}", "old:#{today}"]
     end
     limited = nil
     skew = 0
     if computer != Reports::CLOUD
       key = "clock:#{computer}"
-      was_clock = meta(key)
+      was_clock = known[key]
       clock = Timeline.next_clock(was_clock && JSON.parse(was_clock), reading, now)
       if clock
-        set_meta(key, JSON.generate(clock))
+        set.(key, JSON.generate(clock))
         skew = clock["pin"]
       end
     end
 
-    # On Cloudflare each database call is a trip through the Worker, so the
-    # records are checked here and written together at the end.
+    # The records are checked here and written together at the end.
     pending = []
     lines.each do |line|
       next if line.strip.empty? || line.length > MAX_LINE
@@ -186,7 +196,10 @@ class Hub
         user_id, computer, rec["tool"], rec["session"], rec["event"], rec["t"], now, at, Helios.json(stored)],
         ["INSERT OR IGNORE INTO hub_dirty (user_id, day, since) SELECT ?, ?, ? WHERE changes() > 0", user_id, at, now]]
     end
-    done = DB.batch(writes)
+    # The day's counts go with them as if every record were new; a batch with repeats corrects them after.
+    counts = -> { %w[recent old].map { |k| ["INSERT OR REPLACE INTO hub_meta (user_id, k, v) VALUES (?, ?, ?)", user_id, "#{k}:#{today}", @sent[k].to_s] } }
+    later.concat(counts.()) if pending.any?
+    done = DB.batch(writes + later)
     pending.each_with_index do |(rec, kind, _), i|
       if done[2 * i][:changes] == 0
         @sent[kind] -= 1
@@ -194,7 +207,7 @@ class Hub
         kept << rec
       end
     end
-    %w[recent old].each { |k| set_meta("#{k}:#{today}", @sent[k].to_s) } if kept.any?
+    DB.batch(counts.()) if kept.length < pending.length
     if kept.any?
       @shown = nil
       broadcast

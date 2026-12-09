@@ -33,16 +33,20 @@ module Events
       rows << { session: ev["session"], t: ev["t"], event: ev["event"], line: line }
     end
     return 0 if rows.empty?
-    today = DB.first("SELECT COUNT(*) AS n FROM relayed_events WHERE user_id = ? AND received_at > ?", user.id, now - 86_400_000)
-    raise Refusal.new(429, "This account hit today’s cloud event limit. The rest will be sent again later.") if (today&.dig(:n) || 0) + rows.length > MAX_A_DAY
-    DB.batch([
+    # One trip: the day's limit is checked in the insert, and the count after tells whether it held.
+    day = "SELECT COUNT(*) FROM relayed_events WHERE user_id = ?1 AND received_at > ?2 - 86400000"
+    _, added, after = DB.batch([
       # Events from before the year a report covers are no longer counted.
       ["DELETE FROM relayed_events WHERE user_id = ? AND received_at < ?", user.id, now - KEPT_FOR],
-      [<<~SQL, user.id, now, JSON.generate(rows)]
+      [<<~SQL, user.id, now, JSON.generate(rows), rows.length, MAX_A_DAY],
         INSERT OR IGNORE INTO relayed_events (user_id, received_at, session, t, event, line)
         SELECT ?1, ?2, value ->> 'session', value ->> 't', value ->> 'event', value ->> 'line' FROM json_each(?3)
+        WHERE (#{day}) + ?4 <= ?5
       SQL
-    ]).last[:changes]
+      ["#{day.sub("COUNT(*)", "COUNT(*) AS n")}", user.id, now]
+    ])
+    raise Refusal.new(429, "This account hit today’s cloud event limit. The rest will be sent again later.") if after[:rows].first[:n] - added[:changes] + rows.length > MAX_A_DAY
+    added[:changes]
   end
 
   # The DER of an Ed25519 private key, up to its 32 bytes.
