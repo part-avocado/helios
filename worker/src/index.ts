@@ -6,7 +6,7 @@
 // bucket, through the bridge (bridge.ts), and is the only one that reads it;
 // and the cron asks the app for its minute's and hour's work, since the app
 // has no clock of its own when it is asleep.
-import { Container, getContainer } from '@cloudflare/containers'
+import { Container } from '@cloudflare/containers'
 import { bridge, BRIDGE_HOST, bridgeSecret } from './bridge.ts'
 
 export { ContainerProxy } from '@cloudflare/containers'
@@ -34,7 +34,7 @@ export class Site extends Container<Env> {
 		const until = Date.now() + RESTART_WAIT
 		for (;;) {
 			const res = await super.fetch(new Request(request, { body }))
-			if (!(await restarting(res)) || Date.now() > until || new URL(request.url).pathname === '/up') return res
+			if (!(await restarting(res)) || Date.now() > until || new URL(request.url).pathname === '/up') return withColo(res)
 			await scheduler.wait(1000)
 		}
 	}
@@ -63,6 +63,24 @@ export class Site extends Container<Env> {
 
 const RESTART_WAIT = 40_000
 
+/** colo is the Cloudflare data center this object runs in, looked up once per instance. */
+let colo: Promise<string> | undefined
+const whereAmI = () =>
+	(colo ??= fetch('https://www.cloudflare.com/cdn-cgi/trace', { signal: AbortSignal.timeout(3000) })
+		.then((r) => r.text())
+		.then((t) => /^colo=(\w+)$/m.exec(t)?.[1] ?? '')
+		.catch(() => ''))
+
+/** withColo marks a reply with where the site ran, for the Worker's timing log. A WebSocket's is passed on as it is. */
+async function withColo(res: Response): Promise<Response> {
+	if (res.status === 101 || !res.headers.get('server-timing')) return res
+	const where = await whereAmI()
+	if (!where) return res
+	const out = new Response(res.body, res)
+	out.headers.set('x-helios-colo', where)
+	return out
+}
+
 /** restarting says whether a response is the container library's, for a container that isn't running, rather than the app's. */
 async function restarting(res: Response): Promise<boolean> {
 	if (res.status !== 500 && res.status !== 503) return false
@@ -75,7 +93,12 @@ async function restarting(res: Response): Promise<boolean> {
 // call would go to the internet and fail.
 Site.outboundByHost = { [BRIDGE_HOST]: (req: Request, env: Env) => bridge(req, env) }
 
-const site = (env: Env) => getContainer(env.SITE, 'site')
+// The site runs next to its D1 database, which is in eastern North America:
+// every page makes D1 calls one after another, and each crossed a region
+// before. A hint only places an object when it is first made, so the site
+// moved to a new name; the old 'site' object and its container go to sleep.
+const SITE_NAME = 'site-enam'
+const site = (env: Env) => env.SITE.get(env.SITE.idFromName(SITE_NAME), { locationHint: 'enam' })
 
 /** toSite passes a request on to the app, with what only Cloudflare knows about it, which the app trusts because of the secret. */
 function toSite(request: Request, env: Env): Promise<Response> {
@@ -151,7 +174,7 @@ export default {
 		const started = Date.now()
 		const res = await toSite(request, env)
 		const timing = res.headers.get('server-timing')
-		if (timing) console.log(JSON.stringify({ message: 'timing', method: request.method, path, status: res.status, ms: Date.now() - started, timing }))
+		if (timing) console.log(JSON.stringify({ message: 'timing', method: request.method, path, status: res.status, ms: Date.now() - started, timing, colo: res.headers.get('x-helios-colo') }))
 		return res
 	},
 	// Each minute, let the app write out records that are due. Each hour, it
