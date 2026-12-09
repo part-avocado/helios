@@ -16,8 +16,19 @@ module Bridge
   # from_worker? says whether a request came through the Worker.
   def from_worker?(request) = !secret.empty? && ActiveSupport::SecurityUtils.secure_compare(request.headers["X-Helios-Bridge"].to_s, secret)
 
+  # tally runs the block and returns its value with the calls it made to the
+  # Worker, by kind ("d1" or "r2"): how many, and their milliseconds.
+  def tally
+    outer = Thread.current[:bridge_tally]
+    Thread.current[:bridge_tally] = calls = Hash.new { |h, k| h[k] = { n: 0, ms: 0 } }
+    [yield, calls]
+  ensure
+    Thread.current[:bridge_tally] = outer
+  end
+
   # call posts JSON to the Worker and returns its JSON answer.
   def call(path, body, raw: false)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
     uri = URI(ENV.fetch("D1_BRIDGE_URL").sub(%r{/+\z}, "") + path)
     req = Net::HTTP::Post.new(uri)
     req["X-Helios-Bridge"] = secret
@@ -32,5 +43,11 @@ module Bridge
     raise "bridge #{path}: #{res.code} #{res.body.to_s[0, 300]}" unless res.code.to_i == 200 || (res.code.to_i == 404 && path.start_with?("/internal/r2/get"))
     return nil if res.code.to_i == 404
     raw ? res.body.to_s.b : JSON.parse(res.body)
+  ensure
+    if (calls = Thread.current[:bridge_tally])
+      c = calls[path.start_with?("/internal/d1") ? "d1" : "r2"]
+      c[:n] += 1
+      c[:ms] += Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started
+    end
   end
 end
