@@ -42,9 +42,14 @@ function render() {
 	if (!s) return
 	$('s-total').textContent = dur(s.engaged_seconds)
 	$('s-total-hint').textContent = t('dash.activeSummary', { days: tn('common.activeDay', s.active_days), avg: dur(s.active_days ? s.engaged_seconds / s.active_days : 0) })
+	// With a past day or week picked, these two are about its last day.
+	const last = pick && s.pick ? addDays(localDay(s.pick.date), s.pick.span - 1) : null
+	const past = last && last < localDay(s.today) ? fmtDay.format(last) : ''
+	$('s-today-label').textContent = past || t('dash.stat.today')
 	$('s-today').textContent = dur(s.today_seconds)
-	$('s-today-hint').textContent = s.today_seconds ? t('dash.keepGoing') : t('dash.nothingToday')
+	$('s-today-hint').textContent = past ? (s.today_seconds ? '' : t('dash.nothingThatDay')) : s.today_seconds ? t('dash.keepGoing') : t('dash.nothingToday')
 	$('s-streak').textContent = tn('common.day', s.streak)
+	$('s-streak-hint').textContent = past ? t('dash.streakTo', { date: past }) : t('common.streakHint')
 	$('s-top').textContent = s.top?.name || '-'
 	$('s-top').title = s.top?.name || '' // in full, where the card cuts a long name short
 	$('s-top-hint').textContent = s.top ? dur(s.top.engaged_seconds) : ''

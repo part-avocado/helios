@@ -42,7 +42,7 @@
 		}
 	},
 	{
-		"name": "a picked day narrows every number but the bars and heatmap, and lists its blocks",
+		"name": "a picked day narrows every number but the bars and heatmap, and lists its blocks; Today and Streak end on it",
 		"tz": "America/New_York",
 		"now": "2026-12-08T15:00:00Z",
 		"options": { "range": 7, "project": "", "pick": "2026-12-07", "span": 1 },
@@ -55,9 +55,9 @@
 		"expect": {
 			"first": "2026-12-02",
 			"engaged_seconds": 1800,
-			"today_seconds": 3600,
+			"today_seconds": 1800,
 			"active_days": 1,
-			"streak": 2,
+			"streak": 1,
 			"prompts": 1,
 			"tokens_in": 1,
 			"tokens_out": 1,
@@ -122,7 +122,7 @@
 		}
 	},
 	{
-		"name": "a picked week adds up its own days' totals, and the bars keep the whole range",
+		"name": "a picked week adds up its own days' totals, Today and Streak end on its last day, and the bars keep the whole range",
 		"tz": "UTC",
 		"now": "2026-12-08T12:00:00Z",
 		"options": { "range": 30, "project": "", "pick": "2026-11-30", "span": 7 },
@@ -134,8 +134,9 @@
 		],
 		"expect": {
 			"engaged_seconds": 7200,
-			"today_seconds": 3600,
+			"today_seconds": 0,
 			"active_days": 1,
+			"streak": 0,
 			"prompts": 1,
 			"top": { "key": "p", "name": "P", "engaged_seconds": 7200 },
 			"tools": [{ "tool": "amp", "engaged_seconds": 7200, "share": 100 }],

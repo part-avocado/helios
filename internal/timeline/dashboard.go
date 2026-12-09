@@ -254,13 +254,28 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		}
 	}
 
+	// The day the Today and Streak cards are about: today, or with a day or
+	// week picked, its last day, so a past pick shows that day's time and
+	// the streak it ended.
+	last := today
+	if winLast.Before(today) {
+		last = winLast
+	}
+	var lastSecs float64
+	if v, ok := totals[iso(last)]; ok {
+		lastSecs = float64(v)
+	}
 	worked := map[string]bool{}
 	for _, b := range scoped {
 		worked[date(b.s)] = true
+		if totals == nil && date(b.s) == iso(last) {
+			lastSecs += b.engaged
+		}
 	}
+	// Streak: days in a row with work, ending on that day, or yesterday when there is none yet today.
 	streak := 0
-	d := today
-	if !worked[iso(d)] {
+	d := last
+	if !worked[iso(d)] && d.Equal(today) {
 		d = addDays(d, -1)
 	}
 	for worked[iso(d)] {
@@ -286,7 +301,7 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 			active++
 		}
 	}
-	sum.Engaged, sum.TodaySeconds, sum.ActiveDays, sum.Streak = rnd(engaged), rnd(perDay[iso(today)]), active, streak
+	sum.Engaged, sum.TodaySeconds, sum.ActiveDays, sum.Streak = rnd(engaged), rnd(lastSecs), active, streak
 	sum.Prompts, sum.In, sum.Out, sum.Cached = rnd(prompts), rnd(in), rnd(out), rnd(cached)
 
 	var hourTotal, toolTotal float64

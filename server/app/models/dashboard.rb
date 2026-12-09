@@ -87,10 +87,15 @@ module Dashboard
     end
     sums[:engaged] = win_day.values.sum if totals
 
-    # Streak: days in a row with work, ending today, or yesterday when there is none yet today.
+    # The day the Today and Streak cards are about: today, or with a day or
+    # week picked, its last day, so a past pick shows that day's time and
+    # the streak it ended.
+    last = [win_last, today].min
+    last_secs = totals ? totals[last.iso8601].to_f : scoped.sum { |b| date.(b[:s]) == last.iso8601 ? b[:engaged] : 0 }
+    # Streak: days in a row with work, ending on that day, or yesterday when there is none yet today.
     worked = scoped.map { |b| date.(b[:s]) }.to_set
     streak = 0
-    d = worked.include?(today.iso8601) ? today : today - 1
+    d = worked.include?(last.iso8601) || last != today ? last : today - 1
     (streak += 1; d -= 1) while worked.include?(d.iso8601)
 
     projects = project_totals(all, in_window)
@@ -117,7 +122,7 @@ module Dashboard
       "has_data" => !all.empty?,
       "project" => only && { "key" => only, "name" => named[:name] },
       "engaged_seconds" => sums[:engaged].round,
-      "today_seconds" => per_day[today.iso8601].round,
+      "today_seconds" => last_secs.round,
       "active_days" => win_day.count { |_, s| s > 0 },
       "streak" => streak,
       "prompts" => sums[:prompts].round,
