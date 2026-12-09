@@ -120,8 +120,8 @@
 	],
 	"observability": {
 		"enabled": true,
-		// Keep a tenth of request logs, so logging stays cheap as people join.
-		"head_sampling_rate": 0.1,
+		// Keep every request's log, so each slow reply's timing can be found.
+		"head_sampling_rate": 1,
 		"traces": { "enabled": true }
 	},
 	// Branch previews (`wrangler preview`, run by Workers Builds on every
