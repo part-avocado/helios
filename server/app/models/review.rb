@@ -54,6 +54,8 @@ module Review
         Thread.current.report_on_exception = false
         Thread.current[:bridge_tally] = tally
         job.call
+      ensure
+        Bridge.close_connections
       end
     end
     ActiveSupport::Dependencies.interlock.permit_concurrent_loads { threads.transform_values(&:value) }

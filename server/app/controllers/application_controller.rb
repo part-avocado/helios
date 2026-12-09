@@ -12,7 +12,10 @@ class ApplicationController < ActionController::API
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
     _, calls = Bridge.tally { action.call }
     parts = [%(app;dur=#{Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started})]
-    calls.each { |kind, c| parts << %(#{kind};desc="#{c[:n]} calls";dur=#{c[:ms]}) }
+    calls.each do |kind, c|
+      parts << %(#{kind};desc="#{c[:n]} calls";dur=#{c[:ms]})
+      parts << %(#{kind}-inside;dur=#{c[:in]}) if kind == "d1"
+    end
     response.headers["server-timing"] = [response.headers["server-timing"], *parts].compact.join(", ")
   end
 

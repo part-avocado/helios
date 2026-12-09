@@ -17,10 +17,11 @@ module Bridge
   def from_worker?(request) = !secret.empty? && ActiveSupport::SecurityUtils.secure_compare(request.headers["X-Helios-Bridge"].to_s, secret)
 
   # tally runs the block and returns its value with the calls it made to the
-  # Worker, by kind ("d1" or "r2"): how many, and their milliseconds.
+  # Worker, by kind ("d1" or "r2"): how many, their milliseconds, and for d1
+  # how many of those D1 itself took (in).
   def tally
     outer = Thread.current[:bridge_tally]
-    Thread.current[:bridge_tally] = calls = Hash.new { |h, k| h[k] = { n: 0, ms: 0 } }
+    Thread.current[:bridge_tally] = calls = Hash.new { |h, k| h[k] = { n: 0, ms: 0, in: 0 } }
     [yield, calls]
   ensure
     Thread.current[:bridge_tally] = outer
@@ -39,7 +40,12 @@ module Bridge
       req["Content-Type"] = "application/json"
       req.body = JSON.generate(body)
     end
-    res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 60) { |h| h.request(req) }
+    res = begin
+      connection(uri).request(req)
+    rescue
+      close_connections
+      raise
+    end
     raise "bridge #{path}: #{res.code} #{res.body.to_s[0, 300]}" unless res.code.to_i == 200 || (res.code.to_i == 404 && path.start_with?("/internal/r2/get"))
     return nil if res.code.to_i == 404
     raw ? res.body.to_s.b : JSON.parse(res.body)
@@ -48,6 +54,30 @@ module Bridge
       c = calls[path.start_with?("/internal/d1") ? "d1" : "r2"]
       c[:n] += 1
       c[:ms] += Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started
+      c[:in] += res["x-helios-d1-ms"].to_i if res
     end
+  end
+
+  # connection is this thread's open connection to the Worker, opened on first
+  # use and kept: on Cloudflare a new one per call cost more than the call.
+  # Net::HTTP opens it again if the Worker closed it while it sat idle.
+  def connection(uri)
+    h = Thread.current[:bridge_http]
+    return h if h&.started? && h.address == uri.host && h.port == uri.port
+    close_connections
+    h = Net::HTTP.new(uri.host, uri.port)
+    h.use_ssl = uri.scheme == "https"
+    h.open_timeout, h.read_timeout, h.keep_alive_timeout = 10, 60, 30
+    Thread.current[:bridge_http] = h.tap(&:start)
+  end
+
+  # close_connections closes this thread's connection to the Worker, as one
+  # that failed or whose thread ends must be.
+  def close_connections
+    h = Thread.current[:bridge_http]
+    Thread.current[:bridge_http] = nil
+    h.finish if h&.started?
+  rescue IOError
+    nil
   end
 end

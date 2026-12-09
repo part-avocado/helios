@@ -22,8 +22,11 @@ export async function bridge(request: Request, env: Env): Promise<Response> {
 		case '/internal/d1': {
 			// A batch runs as one, all of it or none, as DB.batch does in Ruby.
 			const { statements } = (await request.json()) as { statements: Statement[] }
+			// How long D1 itself took, so the app can tell it from the trip here and back.
+			const started = Date.now()
 			const results = await env.DB.batch(statements.map((s) => env.DB.prepare(s.sql).bind(...s.params)))
-			return Response.json(results.map((r) => ({ rows: r.results ?? [], changes: r.meta?.changes ?? 0 })))
+			const headers = { 'x-helios-d1-ms': String(Date.now() - started) }
+			return Response.json(results.map((r) => ({ rows: r.results ?? [], changes: r.meta?.changes ?? 0 })), { headers })
 		}
 		case '/internal/r2/get': {
 			const obj = await env.REPORTS.get(key)

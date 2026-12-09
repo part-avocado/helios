@@ -51,6 +51,8 @@ module Live
         loop { @driver.parse(@io.readpartial(4096)) }
       rescue IOError, SystemCallError, EOFError
         finish
+      ensure
+        Bridge.close_connections
       end
     end
 
