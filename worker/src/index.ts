@@ -146,7 +146,13 @@ export default {
 		if (!bridgeSecret(env)) {
 			return new Response("This server isn’t set up yet. Set SESSION_SECRET under the Worker's Settings, then Variables and Secrets.\n", { status: 503 })
 		}
-		return toSite(request, env)
+		// The app's Server-Timing, beside the whole time here, shows whether a slow
+		// reply was the app's work or waiting for the container.
+		const started = Date.now()
+		const res = await toSite(request, env)
+		const timing = res.headers.get('server-timing')
+		if (timing) console.log(JSON.stringify({ message: 'timing', method: request.method, path, status: res.status, ms: Date.now() - started, timing }))
+		return res
 	},
 	// Each minute, let the app write out records that are due. Each hour, it
 	// asks GitHub about claimed commits as well. See Site.tick.

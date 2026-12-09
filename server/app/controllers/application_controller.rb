@@ -6,6 +6,16 @@
 class ApplicationController < ActionController::API
   include ActionController::Cookies
 
+  # Every reply says in Server-Timing how long the app took and how much of
+  # it went to D1 and R2 through the bridge; the Worker logs it.
+  around_action do |_, action|
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
+    _, calls = Bridge.tally { action.call }
+    parts = [%(app;dur=#{Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started})]
+    calls.each { |kind, c| parts << %(#{kind};desc="#{c[:n]} calls";dur=#{c[:ms]}) }
+    response.headers["server-timing"] = [response.headers["server-timing"], *parts].compact.join(", ")
+  end
+
   # Pages that need an account.
   PAGES = %w[dashboard projects settings].freeze
   # Addresses the review app had before it moved to /review/, and ones a reviewer might try.
@@ -189,31 +199,26 @@ class ApplicationController < ActionController::API
       return json_text("{\"person\":#{Helios.json(person)},#{Reports.dashboard_json(person[:id])}}")
     when "GET /api/dashboard"
       # Every number the dashboard and projects pages show, for what they picked (Dashboard).
-      # Each part's time is logged and sent as Server-Timing, to find where a slow one goes.
+      # Each part's time is sent as Server-Timing, to find where a slow one goes.
       clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) }
       started = clock.()
       q = request.query_parameters
       other = q["user"].to_s
-      (about, computers, blocks, totals), calls = Bridge.tally do
-        about = if other.empty? then { "ban" => own_ban(user) }
-        else
-          Staff.need(user, 1)
-          person = other.match?(/\A\d+\z/) ? DB.first("SELECT id, name, slack_id FROM users WHERE id = ?", other.to_i) : nil
-          raise Refusal.new(404, "No such person.") unless person
-          { "person" => person }
-        end
-        [about, *Reports.dashboard_input(person ? person[:id] : user.id)]
+      about = if other.empty? then { "ban" => own_ban(user) }
+      else
+        Staff.need(user, 1)
+        person = other.match?(/\A\d+\z/) ? DB.first("SELECT id, name, slack_id FROM users WHERE id = ?", other.to_i) : nil
+        raise Refusal.new(404, "No such person.") unless person
+        { "person" => person }
       end
+      computers, blocks, totals = Reports.dashboard_input(person ? person[:id] : user.id)
       read = clock.()
       summary = Dashboard.summary(blocks, totals: totals, range: q["days"].to_i, project: q["project"].presence, pick: q["pick"].presence && [q["pick"], q["span"].to_i],
         zone: Dashboard.zone(q["tz"]), now: Helios.now_ms)
       summed = clock.()
       body = Helios.json(about.merge("computers" => computers).merge(summary))
       done = clock.()
-      d1, r2 = calls.fetch("d1", { n: 0, ms: 0 }), calls.fetch("r2", { n: 0, ms: 0 })
-      Rails.logger.info(JSON.generate(message: "dashboard timing", user: user.id, total_ms: done - started, read_ms: read - started, sum_ms: summed - read, encode_ms: done - summed,
-        d1_calls: d1[:n], d1_ms: d1[:ms], r2_calls: r2[:n], r2_ms: r2[:ms], computers: computers.length, blocks: blocks.length, bytes: body.bytesize))
-      timing = %(read;dur=#{read - started}, sum;dur=#{summed - read}, encode;dur=#{done - summed}, d1;desc="#{d1[:n]} calls";dur=#{d1[:ms]}, r2;desc="#{r2[:n]} calls";dur=#{r2[:ms]})
+      timing = %(read;dur=#{read - started}, sum;dur=#{summed - read}, encode;dur=#{done - summed}, blocks;desc="#{blocks.length}")
       return reply(200, { "content-type" => "application/json", "cache-control" => "no-store", "server-timing" => timing }, body)
     when "POST /api/reports"
       raise Refusal.new(403, Staff.ban_message) if user.ban
