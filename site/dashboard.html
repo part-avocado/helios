@@ -90,7 +90,13 @@
 	</div>
 
 	<div id="content">
-		<div class="chips" id="chips" hidden></div>
+		<!-- What the page is narrowed to. Every number and chart below follows it. -->
+		<div class="filters" id="filters" role="group" aria-label="Filters" data-i18n-attr="aria-label:dash.filters">
+			<label class="filter"><span data-i18n="common.project">Project</span><select id="f-project"><option value="" data-i18n="dash.showAllProjects">All projects</option></select></label>
+			<label class="filter"><span data-i18n="dash.filter.day">Day</span><input type="date" id="f-day"></label>
+			<div class="chips" id="chips"></div>
+			<button class="btn small" type="button" id="f-clear" data-clear="all" hidden data-i18n="dash.filter.clear">Clear filters</button>
+		</div>
 		<!-- One project's own settings, on its page (?project=), for its owner. -->
 		<section class="panel project-settings" id="project-settings" hidden>
 			<div class="ps-head">

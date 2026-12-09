@@ -186,26 +186,61 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		}
 		totals = nil
 	}
-	var inRange []sumBlock
+	// The numbers add up a window: the range, or the day or week picked,
+	// which narrows every number but the bars and heatmap it is picked from.
+	inWindow := func(b sumBlock) bool { return b.e >= from }
+	winFirst, winLast := first, today
+	var picked *time.Time
+	if o.PickSpan == 1 || o.PickSpan == 7 {
+		if p, err := time.Parse("2006-01-02", o.PickDate); err == nil {
+			picked = &p
+			pfrom, pto := start(p), start(addDays(p, o.PickSpan))
+			inWindow = func(b sumBlock) bool { return b.s >= pfrom && b.s < pto }
+			winFirst, winLast = p, addDays(p, o.PickSpan-1)
+		}
+	}
+	var inRange, window []sumBlock
 	for _, b := range scoped {
 		if b.e >= from {
 			inRange = append(inRange, b)
 		}
+		if inWindow(b) {
+			window = append(window, b)
+		}
+	}
+	// byDay is engaged seconds by date, from the first day to the last.
+	byDay := func(blocks []sumBlock, first, last time.Time) map[string]float64 {
+		m := map[string]float64{}
+		if totals != nil {
+			for d := first; !d.After(last); d = addDays(d, 1) {
+				if v := totals[iso(d)]; v > 0 {
+					m[iso(d)] = float64(v)
+				}
+			}
+			return m
+		}
+		for _, b := range blocks {
+			if d := date(b.s); d >= iso(first) {
+				m[d] += b.engaged
+			}
+		}
+		return m
+	}
+	perDay := byDay(inRange, first, today)
+	winDay := perDay
+	if picked != nil {
+		winDay = byDay(window, winFirst, winLast)
 	}
 
-	perDay := map[string]float64{}
 	hours := make([]float64, 24)
 	tools := map[string]float64{}
 	var engaged, prompts, in, out, cached float64
-	for _, b := range inRange {
+	for _, b := range window {
 		engaged += b.engaged
 		prompts += b.prompts
 		in += b.in
 		out += b.out
 		cached += b.cch
-		if d := date(b.s); d >= iso(first) {
-			perDay[d] += b.engaged
-		}
 		spread(b, loc, func(h int, v float64) { hours[h] += v })
 		names := toolsOr(b.tools)
 		for _, t := range names {
@@ -213,13 +248,9 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		}
 	}
 	if totals != nil {
-		perDay = map[string]float64{}
 		engaged = 0
-		for d := first; !d.After(today); d = addDays(d, 1) {
-			if v := totals[iso(d)]; v > 0 {
-				perDay[iso(d)] = float64(v)
-				engaged += float64(v)
-			}
+		for _, v := range winDay {
+			engaged += v
 		}
 	}
 
@@ -237,7 +268,7 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		d = addDays(d, -1)
 	}
 
-	projects := projectTotals(all, from)
+	projects := projectTotals(all, inWindow)
 	sum := Summary{Today: iso(today), First: iso(first), HasData: len(all) > 0, Projects: projects}
 	if named != nil {
 		sum.Project = &Project{Key: named.key, Name: named.name}
@@ -250,7 +281,7 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		sum.Top = &SummaryTop{projects[0].Key, projects[0].Name, projects[0].Engaged}
 	}
 	active := 0
-	for _, v := range perDay {
+	for _, v := range winDay {
 		if v > 0 {
 			active++
 		}
@@ -315,24 +346,14 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 	}
 	sort.Slice(sum.Heatmap, func(i, j int) bool { return sum.Heatmap[i].Date < sum.Heatmap[j].Date })
 
-	var picked *time.Time
-	listed := inRange
-	if o.PickSpan == 1 || o.PickSpan == 7 {
-		if p, err := time.Parse("2006-01-02", o.PickDate); err == nil {
-			picked = &p
-			pfrom, pto := start(p), start(addDays(p, o.PickSpan))
-			listed = nil
-			var v float64
-			for _, b := range scoped {
-				if b.s >= pfrom && b.s < pto {
-					listed = append(listed, b)
-					v += b.engaged
-				}
-			}
-			sum.Pick = &SummaryPick{iso(p), o.PickSpan, rnd(v)}
+	if picked != nil {
+		var v float64
+		for _, b := range window {
+			v += b.engaged
 		}
+		sum.Pick = &SummaryPick{iso(*picked), o.PickSpan, rnd(v)}
 	}
-	listed = append([]sumBlock(nil), listed...)
+	listed := append([]sumBlock(nil), window...)
 	sort.SliceStable(listed, func(i, j int) bool { return listed[i].s > listed[j].s })
 	limit := summaryListed
 	if picked != nil {
@@ -378,8 +399,8 @@ func spread(b sumBlock, loc *time.Location, add func(hour int, v float64)) {
 	}
 }
 
-// projectTotals adds up each project's blocks that end in the range, the most engaged first, with when it was last worked on at all.
-func projectTotals(all []sumBlock, from int64) []SummaryProject {
+// projectTotals adds up each project's blocks in the window, the most engaged first, with when it was last worked on at all.
+func projectTotals(all []sumBlock, inWindow func(sumBlock) bool) []SummaryProject {
 	last := map[string]int64{}
 	for _, b := range all {
 		last[b.key] = max(last[b.key], b.e)
@@ -392,7 +413,7 @@ func projectTotals(all []sumBlock, from int64) []SummaryProject {
 	var order []string
 	out := map[string]*acc{}
 	for _, b := range all {
-		if b.e < from {
+		if !inWindow(b) {
 			continue
 		}
 		a := out[b.key]

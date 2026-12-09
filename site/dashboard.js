@@ -9,8 +9,9 @@ const params = new URLSearchParams(location.search)
 // Set when a neoadmin or superadmin opens someone else's stats from the review app.
 const viewing = hosted ? params.get('user') : null
 let data = null // the server's latest answer
-// The range, and the project picked, come from the address (?days=7&project=…),
-// and are kept in it, so a view can be linked, reloaded, and bookmarked.
+// The range, the project, and the day or week picked come from the address
+// (?days=7&project=…&day=…), and are kept in it, so a view can be linked,
+// reloaded, and bookmarked.
 let days = rangeFrom(params)
 let live = false // whether `helios dashboard` has answered
 
@@ -26,6 +27,13 @@ const fmtDay = new Intl.DateTimeFormat(LANG, { weekday: 'short', month: 'short',
 const fmtShort = new Intl.DateTimeFormat(LANG, { month: 'short', day: 'numeric' })
 const hm = new Intl.DateTimeFormat(LANG, { hour: '2-digit', minute: '2-digit' })
 const hourName = (h) => new Date(2000, 0, 1, h % 24).toLocaleTimeString(LANG, { hour: 'numeric' })
+
+// A day or week picked is kept in the address too, as ?day= or ?week=.
+const pickLabel = (date, span) => (span === 7 ? t('dash.weekOf', { date: fmtShort.format(localDay(date)) }) : fmtDate.format(localDay(date)))
+for (const [name, span] of [['day', 1], ['week', 7]]) {
+	const date = params.get(name)
+	if (/^\d{4}-\d{2}-\d{2}$/.test(date || '')) pick = { date, span, label: pickLabel(date, span) }
+}
 
 const X = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
 
@@ -44,7 +52,7 @@ function render() {
 	$('s-tokens').textContent = count(s.tokens_in + s.tokens_out)
 	$('s-tokens-hint').textContent = t('dash.tokenHint', { read: count(s.tokens_in), written: count(s.tokens_out), cached: count(s.tokens_cached) })
 
-	renderChips()
+	renderFilters()
 	renderDay()
 	renderHeatmap()
 	renderBars()
@@ -79,15 +87,18 @@ function render() {
 	showProjectSettings()
 }
 
-// syncURL puts the project picked and the range in the address, leaving the
-// rest of it (such as a reviewer's ?user=) as it is, and names the project
-// in the tab's title.
+// syncURL puts the range, the project, and the day or week picked in the
+// address, leaving the rest of it (such as a reviewer's ?user=) as it is,
+// and names the project in the tab's title.
 function syncURL(name) {
 	const url = new URL(location.href)
 	if (only) url.searchParams.set('project', only)
 	else url.searchParams.delete('project')
 	if (days !== 30) url.searchParams.set('days', String(days))
 	else url.searchParams.delete('days')
+	url.searchParams.delete('day')
+	url.searchParams.delete('week')
+	if (pick) url.searchParams.set(pick.span === 7 ? 'week' : 'day', pick.date)
 	if (url.href !== location.href) history.replaceState(history.state, '', url)
 	document.title = name ? t('dash.projectTitle', { name }) : t('dash.title')
 }
@@ -100,8 +111,20 @@ function projectsURL() {
 	return 'projects.html' + (q.size ? '?' + q : '')
 }
 
-// renderChips shows what is picked, each with a way to clear it.
-function renderChips() {
+// renderFilters shows what is picked in the filter bar at the top, each with
+// a way to clear it, and marks the page as filtered while anything is.
+function renderFilters() {
+	const opts = (data?.projects || []).map((p) => [p.key, p.name])
+	if (only && !opts.some(([k]) => k === only)) opts.unshift([only, data?.project?.name || only])
+	const html = `<option value="">${t('dash.showAllProjects')}</option>` + opts.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('')
+	// Rebuilt only when the list changes, so a refresh doesn't close it under the pointer.
+	if ($('f-project').innerHTML !== html) $('f-project').innerHTML = html
+	$('f-project').value = only || ''
+	$('f-day').value = pick?.span === 1 ? pick.date : ''
+	if (data) $('f-day').max = data.today
+	$('f-clear').hidden = !(only || pick)
+	document.body.classList.toggle('filtered', !!(only || pick))
+	if (!data) return
 	const chips = []
 	if (only) {
 		chips.push(`<button type="button" class="chip" data-clear="project" title="${t('dash.showAllProjects')}">${esc(data.project?.name || only)}${X}</button>`)
@@ -112,7 +135,6 @@ function renderChips() {
 		chips.push(`<button type="button" class="chip" data-clear="pick" title="${t('dash.backToRange')}">${esc(pick.label)}${secs == null ? '' : ` · ${dur(secs)}`}${X}</button>`)
 		chips.push(`<a class="link" href="#blocks-panel">${t('dash.seeBlocks')}</a>`)
 	}
-	$('chips').hidden = !chips.length
 	$('chips').innerHTML = chips.length ? `<span class="muted">${t('dash.showing')}</span>` + chips.join('') : ''
 }
 
@@ -188,6 +210,7 @@ function renderBars() {
 function reveal(id) {
 	for (const part of ['content', 'setup', 'notice']) $(part).hidden = part !== id
 	$('range').hidden = id !== 'content'
+	if (id !== 'content') document.body.classList.remove('filtered')
 }
 
 // notice says why there are no stats to show. With retry it offers to ask
@@ -282,13 +305,26 @@ for (const b of document.querySelectorAll('#range button')) {
 		load()
 	})
 }
-// Clicking a day or week, or a project, narrows the page to it; clicking it
-// again, or its chip, widens it back. What is clicked shows as picked at
-// once, and the numbers follow when the server answers.
+// refilter shows a change of filters at once, and the numbers follow when
+// the server answers.
+function refilter() {
+	renderFilters()
+	syncURL(only && (data?.project?.name || only))
+	if (data) {
+		renderHeatmap()
+		renderBars()
+		for (const r of document.querySelectorAll('#projects [data-project]')) r.classList.toggle('sel', r.dataset.project === only)
+	}
+	load()
+}
+// Clicking a day or week, or a project, narrows the whole page to it, as
+// the filter bar does; clicking it again, or its chip, widens it back.
+// Filters combine: a project and a day show that project's work that day.
 $('content').addEventListener('click', (e) => {
 	const clear = e.target.closest('[data-clear]')?.dataset.clear
 	if (clear === 'project') only = null
 	else if (clear === 'pick') pick = null
+	else if (clear === 'all') only = null, (pick = null)
 	else {
 		const day = e.target.closest('[data-date], [data-ts]')
 		const row = e.target.closest('[data-project]')
@@ -299,13 +335,16 @@ $('content').addEventListener('click', (e) => {
 			only = only === row.dataset.project ? null : row.dataset.project
 		} else return
 	}
-	if (data) {
-		renderChips()
-		renderHeatmap()
-		renderBars()
-		for (const r of document.querySelectorAll('#projects [data-project]')) r.classList.toggle('sel', r.dataset.project === only)
-	}
-	load()
+	refilter()
+})
+$('f-project').addEventListener('change', (e) => {
+	only = e.target.value || null
+	refilter()
+})
+$('f-day').addEventListener('change', (e) => {
+	const date = e.target.value
+	pick = date ? { date, span: 1, label: pickLabel(date, 1) } : null
+	refilter()
 })
 
 initTips($('content'))

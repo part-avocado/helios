@@ -54,23 +54,38 @@ module Dashboard
     in_range = scoped.select { |b| b[:e] >= from }
     totals = nil if only
 
-    per_day = Hash.new(0)
+    # The numbers add up a window: the range, or the day or week picked,
+    # which narrows every number but the bars and heatmap it is picked from.
+    in_window = ->(b) { b[:e] >= from }
+    win_first, win_last = first, today
+    picked = pick && SPANS.include?(pick[1]) && (Date.iso8601(pick[0]) rescue nil)
+    if picked
+      pfrom, pto = start.(picked), start.(picked + pick[1])
+      in_window = ->(b) { b[:s] >= pfrom && b[:s] < pto }
+      win_first, win_last = picked, picked + (pick[1] - 1)
+    end
+    window = scoped.select(&in_window)
+    # by_day is engaged seconds by date, from the first day to the last.
+    by_day = lambda do |blocks, d0, d1|
+      if totals
+        (d0..d1).each_with_object(Hash.new(0)) { |d, h| h[d.iso8601] = totals[d.iso8601] if totals[d.iso8601].to_i > 0 }
+      else
+        blocks.each_with_object(Hash.new(0)) { |b, h| d = date.(b[:s]); h[d] += b[:engaged] if d >= d0.iso8601 }
+      end
+    end
+    per_day = by_day.(in_range, first, today)
+    win_day = picked ? by_day.(window, win_first, win_last) : per_day
+
     hours = Array.new(24, 0.0)
     tools = Hash.new(0.0)
     sums = { engaged: 0, prompts: 0, tin: 0, tout: 0, tcached: 0 }
-    in_range.each do |b|
+    window.each do |b|
       sums.each_key { |k| sums[k] += b[k] }
-      d = date.(b[:s])
-      per_day[d] += b[:engaged] if d >= first.iso8601
       spread(b, zone) { |h, share| hours[h] += share }
       names = b[:tools].empty? ? ["unknown"] : b[:tools]
       names.each { |t| tools[t] += b[:engaged].to_f / names.length }
     end
-    if totals
-      per_day = Hash.new(0)
-      (first..today).each { |d| per_day[d.iso8601] = totals[d.iso8601] if totals[d.iso8601].to_i > 0 }
-      sums[:engaged] = per_day.values.sum
-    end
+    sums[:engaged] = win_day.values.sum if totals
 
     # Streak: days in a row with work, ending today, or yesterday when there is none yet today.
     worked = scoped.map { |b| date.(b[:s]) }.to_set
@@ -78,7 +93,7 @@ module Dashboard
     d = worked.include?(today.iso8601) ? today : today - 1
     (streak += 1; d -= 1) while worked.include?(d.iso8601)
 
-    projects = project_totals(all, from)
+    projects = project_totals(all, in_window)
     top = only ? projects.find { |p| p["key"] == only } : projects.first
 
     step = range > 90 ? 7 : 1
@@ -92,12 +107,7 @@ module Dashboard
     heat = totals ? totals.select { |_, s| s.to_i > 0 } : scoped.each_with_object(Hash.new(0)) { |b, h| h[date.(b[:s])] += b[:engaged] }
     heat = heat.select { |k, s| k > (today - HEATMAP_DAYS).iso8601 && k <= today.iso8601 && s > 0 }.sort
 
-    picked = pick && SPANS.include?(pick[1]) && (Date.iso8601(pick[0]) rescue nil)
-    if picked
-      pfrom, pto = start.(picked), start.(picked + pick[1])
-      in_pick = scoped.select { |b| b[:s] >= pfrom && b[:s] < pto }
-    end
-    listed = Timeline.stable_sort(picked ? in_pick : in_range) { |b| -b[:s] }.first(picked ? LISTED_PICKED : LISTED)
+    listed = Timeline.stable_sort(window) { |b| -b[:s] }.first(picked ? LISTED_PICKED : LISTED)
 
     hour_total = hours.sum
     tool_total = tools.values.sum
@@ -108,7 +118,7 @@ module Dashboard
       "project" => only && { "key" => only, "name" => named[:name] },
       "engaged_seconds" => sums[:engaged].round,
       "today_seconds" => per_day[today.iso8601].round,
-      "active_days" => per_day.count { |_, s| s > 0 },
+      "active_days" => win_day.count { |_, s| s > 0 },
       "streak" => streak,
       "prompts" => sums[:prompts].round,
       "tokens_in" => sums[:tin].round,
@@ -120,7 +130,7 @@ module Dashboard
       "projects" => projects,
       "bars" => { "step" => step, "bars" => bars },
       "heatmap" => heat.map { |k, s| { "date" => k, "engaged_seconds" => s.round } },
-      "pick" => picked ? { "date" => picked.iso8601, "span" => pick[1], "engaged_seconds" => in_pick.sum { |b| b[:engaged] }.round } : nil,
+      "pick" => picked ? { "date" => picked.iso8601, "span" => pick[1], "engaged_seconds" => window.sum { |b| b[:engaged] }.round } : nil,
       "day" => day(scoped, totals, picked && pick[1] == 1 ? picked : nil, today, start, date),
       "blocks" => listed.map { |b| block(b) }
     }
@@ -140,13 +150,13 @@ module Dashboard
     end
   end
 
-  # project_totals adds up each project's blocks that end in the range, the most engaged first, with when it was last worked on at all.
-  def project_totals(all, from)
+  # project_totals adds up each project's blocks in the window, the most engaged first, with when it was last worked on at all.
+  def project_totals(all, in_window)
     last = Hash.new(0)
     all.each { |b| last[b[:key]] = [last[b[:key]], b[:e]].max }
     out = {}
     all.each do |b|
-      next if b[:e] < from
+      next unless in_window.(b)
       p = (out[b[:key]] ||= { "key" => b[:key], "name" => b[:name], "engaged_seconds" => 0, "prompts" => 0, "tokens_in" => 0, "tokens_out" => 0, "tokens_cached" => 0, tools: Hash.new(0.0) })
       p["engaged_seconds"] += b[:engaged]
       p["prompts"] += b[:prompts]
