@@ -168,6 +168,45 @@ html[data-theme="light"] .theme .moon { display: block; }
 	.btn:hover, .btn:active { transform: none; }
 }
 
+/* Fields: text, search, dates, and lists to pick from, the same on every page.
+   :where() keeps these at no weight, so a page's own rule for a field's size or
+   font wins without a fight. Each color follows the theme's color-scheme, so the
+   browser's own parts, such as a date's calendar and a list's menu, are drawn
+   dark or light with the page rather than with the computer. The list's arrow
+   is two gradients, cheap to draw and in the theme's color. */
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea) {
+	height: 40px; min-width: 0; margin: 0; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-md);
+	background: var(--bg); color: var(--text); font: 15px var(--sans); line-height: normal;
+	transition: border-color var(--dur) var(--ease), outline-color var(--dur) var(--ease);
+}
+:where(textarea) { height: auto; min-height: 88px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
+:where(input, select, textarea):hover { border-color: color-mix(in srgb, var(--line-2) 55%, var(--text)); }
+/* The field being typed in has an accent edge and a soft halo, the same after a click as after Tab. */
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 30%, transparent); outline-offset: 0; }
+:where(input, select, textarea)::placeholder { color: var(--faint); opacity: 1; }
+:where(input, select, textarea):disabled { opacity: 0.5; cursor: not-allowed; }
+:where(select) {
+	appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer; text-overflow: ellipsis;
+	background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+	background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+:where(select):hover { background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%), linear-gradient(135deg, var(--text) 50%, transparent 50%); }
+/* Windows and Linux draw a list's menu with these; macOS draws its own. */
+:where(select) option { background: var(--panel); color: var(--text); }
+:where(input[type="search"]) { -webkit-appearance: none; appearance: none; }
+:where(input[type="date"], input[type="datetime-local"], input[type="month"], input[type="time"]) { padding-right: 8px; font-variant-numeric: tabular-nums; cursor: text; }
+:where(input)::-webkit-calendar-picker-indicator { margin-left: 2px; padding: 3px; border-radius: var(--r-sm); opacity: 0.6; cursor: pointer; }
+:where(input)::-webkit-calendar-picker-indicator:hover { opacity: 1; background-color: var(--panel-2); }
+:where(input)::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+:where(input)::-webkit-datetime-edit-text { color: var(--faint); padding: 0 1px; }
+/* Ticks and choices: the browser's own, in the theme's accent. */
+:where(input[type="checkbox"], input[type="radio"]) { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+/* On a touch screen a field is big enough for a thumb, and 16px type keeps iOS from zooming in on it. */
+@media (pointer: coarse) {
+	:where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select) { min-height: 44px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { :where(input, select, textarea) { transition: none; } }
+
 /* The account menu: the visitor's initial and name, opening Account and Sign out. */
 .nav .account { position: relative; margin-left: 6px; }
 .account summary { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px 0 4px; border-radius: var(--r-md); cursor: pointer; list-style: none; font: 500 14px/1 var(--sans); color: var(--text); user-select: none; }

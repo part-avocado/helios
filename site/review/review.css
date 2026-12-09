@@ -43,7 +43,7 @@ body[data-page="home"] .rv-main::before { content: ""; position: fixed; inset: 0
 .rv-find label { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px 0 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--card-shadow); color: var(--faint); cursor: text; }
 .rv-find label:hover { border-color: var(--line-2); }
 .rv-find:focus-within label { border-color: var(--accent); }
-.rv-find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: 16px var(--sans); color: var(--text); }
+.rv-find input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font: 16px var(--sans); color: var(--text); }
 .rv-find input::placeholder { color: var(--faint); }
 .rv-found { position: absolute; top: 62px; left: 0; right: 0; z-index: 5; display: grid; gap: 2px; padding: 6px; border: 0; border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow); text-align: left; }
 .rv-found a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); font-size: 14px; color: var(--text); }
@@ -96,9 +96,8 @@ body[data-page="home"] .rv-main::before { content: ""; position: fixed; inset: 0
 .rv-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
 .rv-form label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
 .rv-form label.grow { flex: 1; min-width: 200px; }
-.rv-form input, .rv-form select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); font: 15px var(--sans); color: var(--text); }
+.rv-form input, .rv-form select { width: 100%; }
 .rv-form input[name="slack_id"] { width: 170px; font-family: var(--mono); font-size: 14px; }
-.rv-form input:focus, .rv-form select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rv-form + .msg { margin-top: 12px; }
 .rv-actions { display: flex; gap: 8px; }
 .rv-form + .fine { margin-top: 12px; }
@@ -117,14 +116,13 @@ table.people td:first-child { max-width: 320px; overflow: hidden; text-overflow:
 /* Above People's table: who is listed, and in what order */
 .people-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-bottom: 14px; font-size: 14px; color: var(--muted); }
 .people-tools .check { margin: 0; color: var(--muted); }
-.people-tools select { height: 34px; margin-left: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); font: 14px var(--sans); color: var(--text); }
+.people-tools select { height: 36px; margin-left: 8px; font-size: 14px; }
 table.people a.flag { display: inline-block; min-width: 22px; padding: 0 7px; border-radius: var(--r-sm); background: var(--bad-soft); color: var(--bad); font-weight: 600; text-align: center; }
 
 .lookup { position: relative; display: flex; gap: 8px; margin-left: auto; }
 .lookup .rv-found { top: 46px; left: auto; width: min(420px, calc(100vw - 28px)); font-weight: 400; }
-.lookup input { width: 260px; max-width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); font: 14px var(--mono); color: var(--text); }
-.lookup input::placeholder { font-family: var(--sans); color: var(--faint); }
-.lookup input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lookup input { width: 260px; max-width: 100%; background: var(--panel); font: 14px var(--mono); }
+.lookup input::placeholder { font-family: var(--sans); }
 .review > a.back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 .review .status code { font-size: 13px; }
 .review .stat .value.bad { color: var(--bad); }
@@ -283,7 +281,7 @@ svg.spark .s-committed { stroke: var(--important); }
 .review > .pcrop { margin-bottom: 16px; }
 .pcrop { align-items: flex-end; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--card-shadow); }
 .pcrop label { width: 160px; }
-.pcrop input { height: 34px; font-size: 14px; color-scheme: light dark; }
+.pcrop input { height: 36px; font-size: 14px; }
 .pcrop-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .pcrop-btns .btn { height: 34px; }
 .pcrop-note { margin-left: auto; align-self: center; font-size: 13px; color: var(--faint); }
@@ -316,7 +314,7 @@ svg.spark .s-committed { stroke: var(--important); }
 .plabel { position: absolute; left: 0; z-index: 3; display: flex; align-items: center; gap: 6px; height: var(--head); padding: 0 6px 4px; background: var(--panel); font: 600 12px var(--sans); color: var(--muted); pointer-events: none; }
 .plabel i { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
 /* On a phone the one lower pane's name is a list of the series it can show. */
-.plabel select { min-width: 0; height: 24px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--panel-2); font: inherit; color: var(--text); pointer-events: auto; }
+.plabel select { height: 26px; min-height: 0; padding: 0 26px 0 6px; border-radius: var(--r-sm); background-color: var(--panel-2); background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; font: inherit; pointer-events: auto; }
 
 /* ---- Review tools (tools.js) */
 
@@ -336,10 +334,10 @@ button.copyable:hover code { text-decoration: underline; }
 .pfind { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; max-width: 360px; height: 36px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); color: var(--faint); cursor: text; }
 .pfind svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .pfind:focus-within { border-color: var(--accent); }
-.pfind input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: 14px var(--sans); color: var(--text); }
+.pfind input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font: 14px var(--sans); color: var(--text); }
 .pfind input::-webkit-search-cancel-button { display: none; }
 .psort { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.psort select { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); font: 14px var(--sans); color: var(--text); }
+.psort select { height: 36px; font-size: 14px; }
 .pcount { font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .ptools-end { display: flex; gap: 6px; margin-left: auto; }
 .ptools kbd, .tally-btn kbd { background: var(--panel-2); }
@@ -411,8 +409,7 @@ svg.tl-strip.keeping rect.sel { fill: color-mix(in srgb, var(--good) 35%, transp
 .tl-note { margin: 6px 0 0; font-size: 12px; color: var(--faint); }
 .tl-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tl-range label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-.tally input[type="datetime-local"], .tl-add select { width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font: 13px var(--sans); color: var(--text); color-scheme: light dark; }
-.tally input:focus, .tally select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tally input[type="datetime-local"], .tl-add select { width: 100%; height: 34px; padding-left: 8px; font-size: 13px; }
 .tl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tl-chips button { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; font: 500 12px var(--sans); color: var(--muted); cursor: pointer; }
 .tl-chips button:hover { border-color: var(--line-2); color: var(--text); }
@@ -441,7 +438,7 @@ dialog.palette[open] { display: flex; flex-direction: column; }
 dialog.palette::backdrop { background: rgb(10 9 18 / 0.5); backdrop-filter: blur(2px); }
 .pal-input { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 18px; border-bottom: 1px solid var(--line); color: var(--faint); }
 .pal-input svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
-.pal-input input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: 16px var(--sans); color: var(--text); }
+.pal-input input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font: 16px var(--sans); color: var(--text); }
 .pal-list { flex: 1; margin: 0; padding: 6px; overflow: auto; list-style: none; }
 .pal-group { padding: 10px 10px 4px; font: 500 11.5px var(--mono); color: var(--faint); }
 .pal-list [role="option"] { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); font-size: 14px; cursor: pointer; }
