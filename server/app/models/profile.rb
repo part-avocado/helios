@@ -18,10 +18,12 @@ module Profile
 
   # choices returns a person's choices for their projects, by project key.
   def choices(user_id)
-    DB.all("SELECT project_key, shown, repos FROM project_settings WHERE user_id = ?", user_id).to_h do |r|
+    DB.all(*choices_query(user_id)).to_h do |r|
       [r[:project_key], { shown: r[:shown] == 1 }.merge(r[:repos].nil? ? {} : { repos: JSON.parse(r[:repos]) })]
     end
   end
+
+  def choices_query(user_id) = ["SELECT project_key, shown, repos FROM project_settings WHERE user_id = ?", user_id]
 
   def shown?(key, choices) = choices.dig(key, :shown).nil? ? !PublicApi.repo(key).nil? : choices[key][:shown]
 
@@ -37,9 +39,9 @@ module Profile
   # json answers GET /api/public/v1/users/{handle}.
   def json(handle)
     user = visible_owner(handle) or raise Refusal.new(404, "No such profile.")
-    totals = Reports.person_totals(user.id)
-    ch = choices(user.id)
-    git = Git.project_commits(user.id)
+    totals, ch, git = DB.prefetch([*Reports.person_totals_queries(user.id), choices_query(user.id), Git.project_commits_query(user.id)]) do
+      [Reports.person_totals(user.id), choices(user.id), Git.project_commits(user.id)]
+    end
     per_day = Hash.new(0)
     totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
     named, unnamed = totals[:projects].partition { |p| shown?(p[:key], ch) }
@@ -102,8 +104,8 @@ module Profile
 
   # own_projects is each of the owner's projects, with whether their profile shows it and the repositories linked to it.
   def own_projects(user)
-    ch = choices(user.id)
-    Reports.person_projects(user.id).map do |p|
+    ch, projects = DB.prefetch([choices_query(user.id), *Reports.person_totals_queries(user.id)]) { [choices(user.id), Reports.person_projects(user.id)] }
+    projects.map do |p|
       { key: p[:key], name: p[:name], repo: repos_of(p[:key], ch)[0], repos: repos_of(p[:key], ch), engaged_seconds: p[:engaged_seconds], shown: shown?(p[:key], ch) }
     end
   end

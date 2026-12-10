@@ -197,8 +197,10 @@ module Reports
   # Each computer's report is made as latest_payload makes it, but what they
   # are made from is read in one trip: on Cloudflare each trip goes through
   # the Worker, so a trip per computer made the dashboard take seconds.
-  def reports_json(user_id, skip = "")
-    list = DB.all("SELECT id, synced_at, since, report_key FROM computers WHERE user_id = ? AND id != ? ORDER BY id", user_id, skip)
+  # With skip_duplicate, the old Amp-cloud computer is left out when the same
+  # time is in the records.
+  def reports_json(user_id, skip_duplicate = false)
+    list = DB.all(*reports_list_query(user_id, skip_duplicate))
     cloud = cloud_records(user_id)
     # Day totals, or an old report's chunks; a report in storage is read from there.
     read = list.reject { |c| c[:since] != RECORDS && c[:report_key] }.map do |c|
@@ -217,23 +219,38 @@ module Reports
     "[#{items.join(",")}]"
   end
 
+  def reports_list_query(user_id, skip_duplicate)
+    [<<~SQL, user_id, skip_duplicate ? 1 : 0, Events.cloud_computer(user_id)[:id]]
+      SELECT id, synced_at, since, report_key FROM computers WHERE user_id = ?1
+      AND id != CASE WHEN ?2 AND EXISTS (SELECT 1 FROM prompt_days WHERE user_id = ?1 AND computer_id = 'cloud') THEN ?3 ELSE '' END ORDER BY id
+    SQL
+  end
+
+  # dashboard_reads are what dashboard_json and dashboard_input read before
+  # the reports themselves, to prefetch in one trip.
+  def dashboard_reads(user_id) = [reports_list_query(user_id, true), cloud_records_query(user_id), *person_totals_queries(user_id)]
+
   # dashboard_json is a person's latest reports and day totals, as the members of a JSON object (GET /api/report).
   def dashboard_json(user_id)
-    per_day = account_days(user_id)
-    days = per_day.keys.sort.map { |d| { "date" => d, "engaged_seconds" => per_day[d] } }
-    "\"days\":#{Helios.json(days)},\"computers\":#{reports_json(user_id, duplicate_cloud(user_id))}"
+    DB.prefetch(dashboard_reads(user_id)) do
+      per_day = account_days(user_id)
+      days = per_day.keys.sort.map { |d| { "date" => d, "engaged_seconds" => per_day[d] } }
+      "\"days\":#{Helios.json(days)},\"computers\":#{reports_json(user_id, true)}"
+    end
   end
 
   # dashboard_input is what Dashboard adds up for a person: each computer's
   # id and when it last synced, every work block in their latest reports, and
   # the account's day totals, where time on two computers at once counts once.
   def dashboard_input(user_id)
-    computers = JSON.parse(reports_json(user_id, duplicate_cloud(user_id)))
-    blocks = computers.flat_map do |c|
-      report = c["report"].is_a?(Hash) ? c["report"]["report"] : nil
-      Dashboard.blocks(report.is_a?(Hash) ? report["blocks"] : nil)
+    DB.prefetch(dashboard_reads(user_id)) do
+      computers = JSON.parse(reports_json(user_id, true))
+      blocks = computers.flat_map do |c|
+        report = c["report"].is_a?(Hash) ? c["report"]["report"] : nil
+        Dashboard.blocks(report.is_a?(Hash) ? report["blocks"] : nil)
+      end
+      [computers.map { |c| { "id" => c["id"], "synced_at" => c["synced_at"] } }, blocks, account_days(user_id)]
     end
-    [computers.map { |c| { "id" => c["id"], "synced_at" => c["synced_at"] } }, blocks, account_days(user_id)]
   end
 
   # account_days adds up a person's engaged seconds by date, from every computer and their records.
@@ -256,12 +273,6 @@ module Reports
     return Store.get_text(row[:report_key]) if row && row[:report_key]
     rows = DB.all("SELECT data FROM report_chunks WHERE computer_id = ? ORDER BY seq", computer_id)
     rows.empty? ? nil : rows.map { |r| r[:data] }.join
-  end
-
-  # duplicate_cloud returns the id of a person's old Amp-cloud report computer when the same time is also in their records.
-  def duplicate_cloud(user_id)
-    sends = DB.first("SELECT 1 AS yes FROM prompt_days WHERE user_id = ? AND computer_id = 'cloud' LIMIT 1", user_id)
-    sends ? Events.cloud_computer(user_id)[:id] : ""
   end
 
   def record_days(user_id, computer_id, blocks = false) = DB.all(*record_days_query(user_id, computer_id, blocks))
@@ -445,8 +456,8 @@ module Reports
 
   # computers lists a person's computers, the latest to sync first.
   def computers(user_id)
-    rows = DB.all(*computers_query(user_id))
-    cloud = cloud_records(user_id) or return rows
+    rows, cloud = DB.prefetch([computers_query(user_id), cloud_records_query(user_id)]) { [DB.all(*computers_query(user_id)), cloud_records(user_id)] }
+    return rows unless cloud
     dup = Events.cloud_computer(user_id)[:id]
     shown = rows.reject { |c| c[:id] == dup }
     shown << { id: CLOUD, synced_at: cloud[:synced_at], generated_at: cloud[:synced_at], helios_version: RECORDS, engaged_seconds: cloud[:engaged_seconds] }
