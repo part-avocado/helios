@@ -377,7 +377,7 @@ html[data-theme="light"] {
    A slow sweep lights its rays in turn; with reduced motion it stays still. */
 .loader { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--bg); transition: opacity 300ms var(--ease); }
 .loader[data-done] { opacity: 0; pointer-events: none; }
-.loader-logo { width: clamp(96px, 22vmin, 160px); height: clamp(96px, 22vmin, 160px); background: var(--text); -webkit-mask: url("logo.png") center / contain no-repeat; mask: url("logo.png") center / contain no-repeat; }
+.loader-logo { width: 72px; height: 72px; background: var(--text); -webkit-mask: url("logo.png") center / contain no-repeat; mask: url("logo.png") center / contain no-repeat; }
 @property --sweep { syntax: "<angle>"; inherits: false; initial-value: 0turn; }
 @keyframes sweep { to { --sweep: 1turn; } }
 @media (prefers-reduced-motion: no-preference) {
