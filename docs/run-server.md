@@ -316,4 +316,4 @@ Storage:
 - **R2:** every record, every report, and the account log's older rows, for good.
 - **D1:** each person's newest few hundred log rows and the day totals. Day totals reach D1's 10 GB limit in about year 6, unless old days are merged into months.
 
-These are estimates, not yet measured on a real deploy. They predate the container: add its running time at Cloudflare's container prices. It sleeps after 15 minutes with no requests and no records to write.
+These are estimates, not yet measured on a real deploy. They predate the container: add its running time at Cloudflare's container prices, about $7 a month for its basic size running all month. It sleeps after a day with no requests and no records to write.

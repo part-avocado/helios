@@ -14,7 +14,8 @@ export { ContainerProxy } from '@cloudflare/containers'
 /** One container runs the site: each account's records are kept in order under a lock in it. */
 export class Site extends Container<Env> {
 	defaultPort = 8080
-	sleepAfter = '15m'
+	// Starting costs a visitor seconds, and running costs little (wrangler.jsonc), so it sleeps only after a day without requests.
+	sleepAfter = '24h'
 	// Sign-in, the commit check, and profile pictures ask other sites.
 	enableInternet = true
 

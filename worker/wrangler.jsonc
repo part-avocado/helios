@@ -104,10 +104,14 @@
 	// dashboard, under the Worker's Settings, Variables and Secrets. For local
 	// runs they come from .dev.vars.
 	// The site, in one container. Its image is built from ../Dockerfile on deploy.
+	// basic is a quarter of a CPU and 1 GiB: on lite's sixteenth of a CPU,
+	// adding up one dashboard took 0.9 seconds. Memory is paid for while it
+	// runs, about $7 a month for basic running all month; CPU only while it
+	// works.
 	// The container keeps the name it was created under, before the rename
 	// to helios: the Site Durable Objects belong to it, and a deploy can't
 	// give them to a container of another name.
-	"containers": [{ "name": "teardrop-site", "class_name": "Site", "image": "../Dockerfile", "max_instances": 1 }],
+	"containers": [{ "name": "teardrop-site", "class_name": "Site", "image": "../Dockerfile", "instance_type": "basic", "max_instances": 1 }],
 	"durable_objects": {
 		"bindings": [{ "name": "SITE", "class_name": "Site" }]
 	},

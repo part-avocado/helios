@@ -1136,7 +1136,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 		<li><strong>R2:</strong> every record, every report, and the account log's older rows, for good.</li>
 		<li><strong>D1:</strong> each person's newest few hundred log rows and the day totals. Day totals reach D1's 10 GB limit in about year 6, unless old days are merged into months.</li>
 	</ul>
-	<p>These are estimates, not yet measured on a real deploy. They predate the container: add its running time at Cloudflare's container prices. It sleeps after 15 minutes with no requests and no records to write.</p>
+	<p>These are estimates, not yet measured on a real deploy. They predate the container: add its running time at Cloudflare's container prices, about $7 a month for its basic size running all month. It sleeps after a day with no requests and no records to write.</p>
 	<!-- /docs:article -->
 </article>
 <a class="to-top" href="#" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg><span data-i18n="docs.top">Top</span></a>
