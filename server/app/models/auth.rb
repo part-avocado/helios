@@ -26,7 +26,40 @@ module Auth
     	FROM users u WHERE u.deleted_at IS NULL AND
   SQL
 
+  # How long who a session or sync key belongs to is kept, on Cloudflare,
+  # where asking D1 is a trip through the Worker on every request. Every
+  # change to who someone is (WHO_CHANGES) clears what was kept at once, and
+  # the one container is the only writer, so this only matters for a change
+  # made to D1 from outside the app.
+  SEEN_FOR = 60_000
+  # The writes that change a User, or which keys work. Noting a key's latest use doesn't.
+  WHO_CHANGES = /\A\s*(?:INSERT|UPDATE|DELETE|REPLACE)\b(?!\s+\w+\s+SET\s+last_used_at\b)[^;]*?\b(?:users|reviewers|bans|sync_keys|user_keys|review_keys)\b/i
+  @seen = {}
+  @seen_lock = Mutex.new
+  @seen_version = 0
+
   module_function
+
+  # seen returns the person the block finds for key, kept SEEN_FOR on
+  # Cloudflare. A person found while a change was being written isn't kept.
+  def seen(key)
+    return yield unless Bridge.enabled?
+    now = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
+    version, kept = @seen_lock.synchronize { [@seen_version, @seen[key]] }
+    return kept[1].dup if kept && kept[0] > now
+    user = yield
+    @seen_lock.synchronize do
+      @seen.clear if @seen.length >= 50_000
+      @seen[key] = [now + SEEN_FOR, user.dup] if user && version == @seen_version
+    end
+    user
+  end
+
+  # forget_seen drops every person seen, after statements that change who someone is.
+  def forget_seen(statements = nil)
+    return if statements && statements.none? { |sql, *| sql.match?(WHO_CHANGES) }
+    @seen_lock.synchronize { @seen.clear; @seen_version += 1 }
+  end
 
   # superadmins lists the Slack IDs in ADMINS.
   def superadmins = Helios.env("ADMINS").split(/[\s,]+/).reject(&:empty?)
@@ -88,7 +121,7 @@ module Auth
     return save_user("dev:#{dev}", dev, "Local tester") if dev != ""
     id, expires = unsign(cookie(request, SESSION_COOKIE)).to_s.split(".").map { |x| Integer(x, exception: false) }
     return nil if !id || !expires || id == 0 || expires == 0 || Time.now.to_i > expires
-    load("u.id = ?2", id)
+    seen("session:#{id}") { load("u.id = ?2", id) }
   end
 
   def user_by_id(id) = load("u.id = ?2", id)
@@ -106,14 +139,17 @@ module Auth
     key = bearer(request, "tdk") or return nil
     # An account's own key from before there were sync keys joins its other sync keys the first time it is used.
     # One trip: whose own key it is, whose sync key it is, and marking that sync key used.
+    # Kept a minute, as seen does, so its latest use is noted about once a minute, as it was before.
     hash = key_hash(key)
-    own, synced = DB.batch([
-      ["#{USER_QUERY} u.api_key = ?2 ORDER BY u.id LIMIT 1", nil, key],
-      ["#{USER_QUERY} u.id = (SELECT user_id FROM sync_keys WHERE hash = ?2) ORDER BY u.id LIMIT 1", nil, hash],
-      ["UPDATE sync_keys SET last_used_at = ?1 WHERE hash = ?2 AND (last_used_at IS NULL OR last_used_at < ?1 - 60000)", Helios.now_ms, hash]
-    ]).map { |r| user_of(r[:rows].first) }
-    adopt_old_key(own) if own
-    own || synced
+    seen("sync:#{hash}") do
+      own, synced = DB.batch([
+        ["#{USER_QUERY} u.api_key = ?2 ORDER BY u.id LIMIT 1", nil, key],
+        ["#{USER_QUERY} u.id = (SELECT user_id FROM sync_keys WHERE hash = ?2) ORDER BY u.id LIMIT 1", nil, hash],
+        ["UPDATE sync_keys SET last_used_at = ?1 WHERE hash = ?2 AND (last_used_at IS NULL OR last_used_at < ?1 - 60000)", Helios.now_ms, hash]
+      ]).map { |r| user_of(r[:rows].first) }
+      adopt_old_key(own) if own
+      own || synced
+    end
   end
 
   # touch_key marks the sync key the request carries as used now, and returns its name.
@@ -167,17 +203,21 @@ module Auth
   # user_key_user returns the person whose read key request carries, or nil.
   def user_key_user(request)
     key = bearer(request, "tdp") or return nil
-    row = DB.first("SELECT id, user_id FROM user_keys WHERE hash = ?", key_hash(key)) or return nil
-    DB.run("UPDATE user_keys SET last_used_at = ?1 WHERE id = ?2 AND (last_used_at IS NULL OR last_used_at < ?1 - 60000)", Helios.now_ms, row[:id])
-    load("u.id = ?2", row[:user_id])
+    seen("read:#{key_hash(key)}") do
+      row = DB.first("SELECT id, user_id FROM user_keys WHERE hash = ?", key_hash(key)) or next nil
+      DB.run("UPDATE user_keys SET last_used_at = ?1 WHERE id = ?2 AND (last_used_at IS NULL OR last_used_at < ?1 - 60000)", Helios.now_ms, row[:id])
+      load("u.id = ?2", row[:user_id])
+    end
   end
 
   # review_key_user returns the reviewer whose review key request carries, or nil.
   def review_key_user(request)
     key = bearer(request, "tdr") or return nil
-    row = DB.first("SELECT id, slack_id FROM review_keys WHERE hash = ?", key_hash(key)) or return nil
-    DB.run("UPDATE review_keys SET last_used_at = ?1 WHERE id = ?2 AND (last_used_at IS NULL OR last_used_at < ?1 - 60000)", Helios.now_ms, row[:id])
-    load("u.slack_id = ?2", row[:slack_id])
+    seen("review:#{key_hash(key)}") do
+      row = DB.first("SELECT id, slack_id FROM review_keys WHERE hash = ?", key_hash(key)) or next nil
+      DB.run("UPDATE review_keys SET last_used_at = ?1 WHERE id = ?2 AND (last_used_at IS NULL OR last_used_at < ?1 - 60000)", Helios.now_ms, row[:id])
+      load("u.slack_id = ?2", row[:slack_id])
+    end
   end
 
   # local_path returns next if it is a path on this site, and otherwise the dashboard.

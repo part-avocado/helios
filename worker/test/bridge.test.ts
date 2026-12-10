@@ -2,7 +2,7 @@
 // Worker's D1 and R2, through the bridge (src/bridge.ts), and a first sync
 // shows on the dashboard at once there too.
 import assert from 'node:assert/strict'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { createTestHarness as workerHarness, unstable_splitSqlQuery } from 'wrangler'
@@ -54,6 +54,19 @@ test('the site keeps its data in D1 and R2 through the bridge', async () => {
 		assert.equal(day.w, 120)
 		const kept = await env.REPORTS.list({ prefix: `${id}/prompts/` })
 		assert.equal(kept.objects.length, 1)
+
+		// The site keeps who a key belongs to for a minute here, but a key
+		// revoked in Settings stops at once. DEV_LOGIN only signs in on
+		// localhost, so this signs in with a session at the site's address.
+		const SITE = 'http://helios.example'
+		const value = `${id}.${Math.floor(Date.now() / 1000) + 3600}`
+		const cookie = `helios_session=${value}.${createHmac('sha256', 'x').update(value).digest('base64url')}`
+		const whoami = async () => (await site!.fetch(`${SITE}/api/v1/whoami`, { headers: { Authorization: `Bearer ${key}` } })).status
+		assert.equal(await whoami(), 200)
+		const { keys } = (await (await site.fetch(`${SITE}/api/sync-keys`, { headers: { Cookie: cookie } })).json()) as { keys: { id: number }[] }
+		assert.equal(await whoami(), 200)
+		assert.equal((await site.fetch(`${SITE}/api/sync-keys/${keys[0]!.id}`, { method: 'DELETE', headers: { Cookie: cookie, Origin: SITE } })).status, 200)
+		assert.equal(await whoami(), 401)
 	} finally {
 		await site?.close()
 		await cf.close()

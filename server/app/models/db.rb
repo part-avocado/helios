@@ -12,7 +12,7 @@ module DB
     @backend ||= Bridge.enabled? ? D1.new : Local.new(ENV.fetch("DATABASE_PATH") { Rails.root.join("storage", "#{Rails.env}.sqlite3").to_s })
   end
 
-  def reset! = (@backend&.close; @backend = nil)
+  def reset! = (@backend&.close; @backend = nil; Auth.forget_seen)
 
   # all returns every row a query gives.
   def all(sql, *binds) = batch([[sql, *binds]]).first[:rows]
@@ -24,12 +24,17 @@ module DB
 
   # batch runs statements as one, as D1's batch does: all of them or none.
   # Each is [sql, *binds]; it returns each one's {rows:, changes:}. Inside
-  # prefetch, statements it read are answered from what it read.
+  # prefetch, statements it read are answered from what it read. A change to
+  # who someone is drops the people Auth keeps.
   def batch(statements)
     return [] if statements.empty?
     read = Thread.current[:db_prefetched]
     return statements.map { |s| read[key(s)].merge(rows: read[key(s)][:rows].map(&:dup)) } if read && statements.all? { |s| read.key?(key(s)) }
-    backend.batch(statements)
+    begin
+      backend.batch(statements)
+    ensure
+      Auth.forget_seen(statements)
+    end
   end
 
   # prefetch reads statements in one trip and runs the block, in which each
