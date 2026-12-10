@@ -182,19 +182,23 @@ class Hub
       pending << [rec, kind, day]
     end
 
-    # A turn's usage is sent again as the turn grows, and the latest counts, in the day and offset it was first filed under.
-    found = DB.batch(pending.filter_map do |rec, _, _|
-      next unless rec["event"] == "usage"
-      ["SELECT day, rec ->> 'offset' AS offset FROM hub_recs WHERE user_id = ? AND computer = ? AND tool = ? AND session = ? AND event = ? AND t = ?", user_id, computer, rec["tool"], rec["session"], rec["event"], rec["t"]]
-    end).map { |r| r[:rows].first }
     # Each record, and then its day marked as changed if the record was new, all in one transaction.
+    # A turn's usage is sent again as the turn grows, and the latest counts,
+    # in the day and offset it was first filed under, which the insert reads
+    # from the row it replaces, so they cost no trip of their own. A stored
+    # record's offset is its last member, so it is written as SQL text.
+    row = "FROM hub_recs WHERE user_id = ?1 AND computer = ?2 AND tool = ?3 AND session = ?4 AND event = ?5 AND t = ?6"
     writes = pending.flat_map do |rec, _, day|
-      was_rec = rec["event"] == "usage" ? found.shift : nil
-      at = was_rec ? was_rec[:day] : day
-      stored = rec.merge("computer" => computer, "offset" => was_rec ? (was_rec[:offset] || offset).to_i : offset)
-      [["INSERT OR #{rec["event"] == "usage" ? "REPLACE" : "IGNORE"} INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        user_id, computer, rec["tool"], rec["session"], rec["event"], rec["t"], now, at, Helios.json(stored)],
-        ["INSERT OR IGNORE INTO hub_dirty (user_id, day, since) SELECT ?, ?, ? WHERE changes() > 0", user_id, at, now]]
+      key = [user_id, computer, rec["tool"], rec["session"], rec["event"], rec["t"]]
+      stored = rec.merge("computer" => computer, "offset" => offset)
+      write = if rec["event"] == "usage"
+        ["INSERT OR REPLACE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, " \
+          "COALESCE((SELECT day #{row}), ?8), ?9 || COALESCE((SELECT CAST(rec ->> 'offset' AS INTEGER) #{row}), ?10) || '}')",
+          *key, now, day, Helios.json(stored).delete_suffix("#{Helios.json(offset)}}"), offset]
+      else
+        ["INSERT OR IGNORE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)", *key, now, day, Helios.json(stored)]
+      end
+      [write, ["INSERT OR IGNORE INTO hub_dirty (user_id, day, since) SELECT ?1, (SELECT day #{row}), ?7 WHERE changes() > 0", *key, now]]
     end
     # The day's counts go with them as if every record were new; a batch with repeats corrects them after.
     counts = -> { %w[recent old].map { |k| ["INSERT OR REPLACE INTO hub_meta (user_id, k, v) VALUES (?, ?, ?)", user_id, "#{k}:#{today}", @sent[k].to_s] } }
