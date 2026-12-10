@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -126,6 +129,15 @@ func TestSyncWarnsAboutTheClock(t *testing.T) {
 					// The site measures the clock from when the batch says it was sent.
 					if sent, err := time.Parse(time.RFC3339Nano, r.Header.Get("X-Helios-Sent-At")); err != nil || time.Since(sent).Abs() > time.Minute {
 						t.Errorf("X-Helios-Sent-At was %q", r.Header.Get("X-Helios-Sent-At"))
+					}
+					// The computer's details, and nothing that names it.
+					raw := r.Header.Get("X-Helios-Device")
+					d, _ := url.ParseQuery(raw)
+					if d.Get("os") != runtime.GOOS || d.Get("arch") != runtime.GOARCH || d.Get("cores") != strconv.Itoa(runtime.NumCPU()) {
+						t.Errorf("X-Helios-Device was %q", raw)
+					}
+					if host, _ := os.Hostname(); len(host) > 3 && strings.Contains(strings.ToLower(raw), strings.ToLower(host)) {
+						t.Errorf("X-Helios-Device %q holds the hostname %q", raw, host)
 					}
 					w.Write([]byte(`{"stored":0,"records":1,"dropped_future":2}`))
 				case "/api/v1/whoami":

@@ -70,15 +70,16 @@ class Hub
   # add keeps the records in lines, sent from computer, whose clock is
   # offset_sent minutes ahead of UTC. It returns how many were new, how many it
   # refused for a time ahead of this clock, and, past the account's limits,
-  # limited: what to say and in how many seconds to try again.
-  def add(computer, offset_sent, lines, reading = nil)
-    result = synchronize { add_locked(computer, offset_sent, lines, reading) }
+  # limited: what to say and in how many seconds to try again. about is what
+  # the batch says of its computer (Records.about), kept as about:<computer>.
+  def add(computer, offset_sent, lines, reading = nil, about = {})
+    result = synchronize { add_locked(computer, offset_sent, lines, reading, about) }
     # A computer's first records are written at once, so its stats show without waiting for the flush.
     flush if result.delete(:first)
     result
   end
 
-  def add_locked(computer, offset_sent, lines, reading)
+  def add_locked(computer, offset_sent, lines, reading, about = {})
     now = Helios.now_ms
     kept = []
     future = 0
@@ -90,12 +91,21 @@ class Hub
     first_sql = computer == Reports::CLOUD ? ["SELECT NOT EXISTS (SELECT 1 FROM prompt_days WHERE user_id = ?1) AS y", user_id] :
       ["SELECT NOT EXISTS (SELECT 1 FROM prompt_days WHERE user_id = ?1 AND computer_id = ?2) AND NOT EXISTS (SELECT 1 FROM hub_recs WHERE user_id = ?1 AND computer = ?2) AS y", user_id, computer]
     known, firsts = DB.batch([
-      ["SELECT k, v FROM hub_meta WHERE user_id = ? AND k IN (?, ?, ?, ?, ?)", user_id, "uploads", "offset", "recent:#{today}", "old:#{today}", "clock:#{computer}"],
+      ["SELECT k, v FROM hub_meta WHERE user_id = ? AND k IN (?, ?, ?, ?, ?, ?)", user_id, "uploads", "offset", "recent:#{today}", "old:#{today}", "clock:#{computer}", "about:#{computer}"],
       first_sql
     ]).map { |r| r[:rows] }
     known = known.to_h { |r| [r[:k], r[:v]] }
     later = []
     set = ->(k, v) { later << ["INSERT OR REPLACE INTO hub_meta (user_id, k, v) VALUES (?, ?, ?)", user_id, k, v] }
+    # The computer's version and details, written with the batch, and only when they changed. A batch
+    # without details, such as a hook's, keeps the ones its last sync sent.
+    if computer != Reports::CLOUD && about.any?
+      was_about = known["about:#{computer}"]
+      kept_about = was_about ? JSON.parse(was_about) : {}
+      kept_about = kept_about.slice("version") if about.key?("os")
+      now_about = JSON.generate(kept_about.merge(about))
+      set.("about:#{computer}", now_about) if now_about != was_about
+    end
     # Uploads left in the account's burst, topped up one a second.
     burst = Helios.setting("UPLOAD_BURST", 1000)
     had = known["uploads"]
@@ -352,7 +362,7 @@ class Hub
         n += DB.run("DELETE FROM hub_recs WHERE user_id = ? AND computer = ? AND day = ?", user_id, computer, r[:day])
         DB.run("INSERT OR IGNORE INTO hub_dirty (user_id, day, since) VALUES (?, ?, ?)", user_id, r[:day], Helios.now_ms)
       end
-      DB.run("DELETE FROM hub_meta WHERE user_id = ? AND k = ?", user_id, "clock:#{computer}")
+      DB.run("DELETE FROM hub_meta WHERE user_id = ? AND k IN (?, ?)", user_id, "clock:#{computer}", "about:#{computer}")
       @names.delete(computer)
       @shown = nil
       n

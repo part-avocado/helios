@@ -296,6 +296,7 @@ helios setup -auto-sync off</code></pre>
 
 	<h2 id="server">Sync</h2>
 	<p><code>helios sync</code> sends your records to your account on the site: one per prompt and one per turn end. A record holds the time, word counts, tokens, and lines. Never any text.</p>
+	<p>Each sync also sends a few details of the computer, which reviewers see next to it: the operating system and its version, the processor's architecture, model, and core count, and the memory in whole gigabytes. Never its name, your username, serial numbers, or network addresses. <code>helios sync -dry-run</code> prints them.</p>
 	<p>The first sync sends the past year. Later syncs send only what changed.</p>
 	<h3>Connect a computer</h3>
 	<pre><code>helios login -server https://your-site</code></pre>
@@ -836,6 +837,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<p>Prompt text is only read in memory, to count recognized words. It is never stored, printed, or uploaded.</p>
 	<h3>Sent</h3>
 	<p>Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, and word counts. Never its text.</p>
+	<p>Each upload names its helios version. <code>helios sync</code> also sends the computer's operating system and version, processor architecture, model, and core count, and memory rounded to gigabytes, so reviewers can tell your computers apart. Never the computer's name, your username, serial numbers, or network addresses.</p>
 	<h3>Kept</h3>
 	<ul>
 		<li><strong>Records</strong> are kept in R2 for good.</li>
@@ -844,7 +846,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	</ul>
 	<h3>Check what's sent</h3>
 	<ul>
-		<li><code>helios sync -dry-run</code> prints the records the next sync would send, without sending.</li>
+		<li><code>helios sync -dry-run</code> prints the records and computer details the next sync would send, without sending.</li>
 		<li><code>helios hook -check &lt;tool&gt;</code> prints what a hook payload on stdin would record.</li>
 	</ul>
 

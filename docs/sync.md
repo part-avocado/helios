@@ -3,6 +3,8 @@
 
 `helios sync` sends your records to your account on the site: one per prompt and one per turn end. A record holds the time, word counts, tokens, and lines. Never any text.
 
+Each sync also sends a few details of the computer, which reviewers see next to it: the operating system and its version, the processor's architecture, model, and core count, and the memory in whole gigabytes. Never its name, your username, serial numbers, or network addresses. `helios sync -dry-run` prints them.
+
 The first sync sends the past year. Later syncs send only what changed.
 
 ## Connect a computer

@@ -454,17 +454,32 @@ module Reports
     table
   end
 
-  # computers lists a person's computers, the latest to sync first.
+  # Computer details a newer `helios sync` sends (Records.about).
+  DEVICE = %w[os os_version arch cpu cores memory_gb].freeze
+
+  # computers lists a person's computers, the latest to sync first, each with
+  # the helios version it last sent, or "" when unknown, and device: its
+  # details, or nil when it never sent any.
   def computers(user_id)
     rows, cloud = DB.prefetch([computers_query(user_id), cloud_records_query(user_id)]) { [DB.all(*computers_query(user_id)), cloud_records(user_id)] }
+    rows = rows.map do |c|
+      about = c[:about] ? JSON.parse(c[:about]) : {}
+      # A computer that sends records was stored with RECORDS for a version, which names no version.
+      version = about["version"] || (c[:helios_version] == RECORDS ? "" : c[:helios_version])
+      c.except(:about).merge(helios_version: version, device: about.slice(*DEVICE).presence)
+    end
     return rows unless cloud
     dup = Events.cloud_computer(user_id)[:id]
     shown = rows.reject { |c| c[:id] == dup }
-    shown << { id: CLOUD, synced_at: cloud[:synced_at], generated_at: cloud[:synced_at], helios_version: RECORDS, engaged_seconds: cloud[:engaged_seconds] }
+    shown << { id: CLOUD, synced_at: cloud[:synced_at], generated_at: cloud[:synced_at], helios_version: "", engaged_seconds: cloud[:engaged_seconds], device: nil }
     Timeline.stable_sort(shown) { |c| -c[:synced_at] }
   end
 
-  def computers_query(user_id) = ["SELECT id, synced_at, generated_at, helios_version, engaged_seconds FROM computers WHERE user_id = ? ORDER BY synced_at DESC", user_id]
+  def computers_query(user_id) = [<<~SQL, user_id]
+    SELECT c.id, c.synced_at, c.generated_at, c.helios_version, c.engaged_seconds, m.v AS about
+    FROM computers c LEFT JOIN hub_meta m ON m.user_id = c.user_id AND m.k = 'about:' || c.id
+    WHERE c.user_id = ? ORDER BY c.synced_at DESC
+  SQL
 
   # remove_computer forgets one of a person's computers and its latest report, and notes that in their log.
   def remove_computer(user_id, id)

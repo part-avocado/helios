@@ -883,6 +883,21 @@ function entry(e) {
 let open = { who: '', show: '', computer: '' }
 const personPath = (before) => `/person?${open.who}${open.show ? `&show=${open.show}` : ''}${open.computer ? `&computer=${encodeURIComponent(open.computer)}` : ''}${before ? `&before=${before}` : ''}`
 
+// device describes a computer, as HTML, from the details its helios sends on
+// sync, such as "macOS 14.5 · Apple M2 · ARM64 · 8 cores · 16 GB RAM". The cloud
+// and computers on a helios too old to send them have none.
+const OS_NAMES = { darwin: 'macOS', windows: 'Windows', linux: 'Linux' }
+const ARCHES = { amd64: 'x86-64', 386: 'x86', arm64: 'ARM64', arm: 'ARM' }
+function device(c) {
+	const d = c.device
+	if (!d) return c.id === 'cloud' ? 'Cloud sessions. No computer details.' : 'No details yet. They arrive with its first sync from a newer helios.'
+	const os = d.os === 'linux' ? d.os_version || 'Linux' : [OS_NAMES[d.os] ?? d.os, d.os_version].filter(Boolean).join(' ')
+	// Brand marks and clock speeds make CPU names long without telling them apart.
+	const cpu = d.cpu?.replace(/\((R|TM)\)|\bCPU\b|@ .*$/gi, '').replace(/\s+/g, ' ').trim()
+	// Each detail stays on one line; the line breaks between them.
+	return [os, cpu, ARCHES[d.arch] ?? d.arch, d.cores && plural(d.cores, 'core'), d.memory_gb && `${num(d.memory_gb)} GB RAM`].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('\u00a0· ')
+}
+
 // What a neoadmin or superadmin sees of a person: everything.
 function fullView(b) {
 	const { person: p, computers, counts } = b
@@ -923,8 +938,8 @@ function fullView(b) {
 			<div class="panel">
 				<h2>Computers</h2>
 				<div class="table-scroll"><table class="data stack">
-					<tr><th>Computer</th><th>Engaged</th><th>Version</th><th>Last sync</th><th></th></tr>
-					${computers.map((c) => `<tr${c.id === open.computer ? ' class="sel"' : ''}><td><code>${esc(c.id)}</code></td><td>${dur(c.engaged_seconds)}</td>
+					<tr><th>Computer</th><th>Active</th><th>Version</th><th>Last sync</th><th></th></tr>
+					${computers.map((c) => `<tr${c.id === open.computer ? ' class="sel"' : ''}><td><code>${esc(c.id)}</code><div class="device${c.device ? '' : ' none'}" title="${esc(c.device?.cpu ?? '')}">${device(c)}</div></td><td>${dur(c.engaged_seconds)}</td>
 						<td>${esc(c.helios_version || 'unknown')}</td><td title="${esc(exact(c.synced_at))}">${esc(ago(c.synced_at))}</td>
 						<td class="acts"><button type="button" class="link" data-computer="${esc(c.id)}">History</button><a href="/api/review/report?computer=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" title="Its latest report in full, with every work block">Full report</a></td></tr>`).join('') ||
 					`<tr><td colspan="5" class="muted">${p.deleted_at ? 'None. They deleted their account.' : 'None. They signed in but haven\'t synced.'}</td></tr>`}

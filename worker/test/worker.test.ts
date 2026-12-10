@@ -1602,6 +1602,32 @@ test('a computer that sends only records shows on the dashboard, and usage earns
 	assert.notEqual(theirs[0], pc)
 })
 
+test("reviewers see each computer's helios version and the details its sync sent, and nothing else it sent", async () => {
+	const admin = await signIn('admin')
+	const key = await newSyncKey(await signIn('detailed2'))
+	const now = Date.now()
+	const [mac, old] = ['td-0de71ce00001', 'td-0de71ce00002']
+	const line = (t: number) => JSON.stringify({ t: new Date(t).toISOString(), tool: 'claude-code', event: 'UserPromptSubmit', human: true, session: 'd1', git: 'github.com/kid/dev' })
+	const post = (computer: string, t: number, headers: Record<string, string>) =>
+		server.fetch(SITE + '/api/v1/events', { method: 'POST', body: line(t), headers: { Authorization: `Bearer ${key}`, 'X-Helios-Computer': computer, 'X-Helios-UTC-Offset': '0', ...headers } })
+	const shown = async () => {
+		const res = await call('/api/review/person?slack=UDETAILED2', { cookie: admin })
+		assert.equal(res.status, 200, await res.clone().text())
+		return Object.fromEntries(((await res.json()) as { computers: { id: string; helios_version: string; device: object | null }[] }).computers.map((c) => [c.id, [c.helios_version, c.device]]))
+	}
+	// A sync sends its details; a field the site doesn't know, such as a hostname, is dropped.
+	await post(mac, now - 300_000, { 'X-Helios-Version': 'v1.5.0', 'X-Helios-Device': 'os=darwin&os_version=14.5&arch=arm64&cpu=Apple+M2&cores=8&memory_gb=16&hostname=adas-mbp' })
+	// A hook's batch names only its version, and keeps the details.
+	await post(mac, now - 200_000, { 'X-Helios-Version': 'v1.5.1' })
+	// A helios too old to name itself shows no version, not the word records.
+	await post(old, now - 100_000, {})
+	const mbp = { os: 'darwin', os_version: '14.5', arch: 'arm64', cpu: 'Apple M2', cores: 8, memory_gb: 16 }
+	assert.deepEqual(await shown(), { [mac]: ['v1.5.1', mbp], [old]: ['', null] })
+	// New details replace the old ones whole, so none outlive a reinstall.
+	await post(mac, now - 100_000, { 'X-Helios-Version': 'v1.5.1', 'X-Helios-Device': 'os=linux&cores=0' })
+	assert.deepEqual((await shown())[mac], ['v1.5.1', { os: 'linux' }])
+})
+
 test('a first sync shows on the dashboard at once, with no reload or flush', async () => {
 	const cookie = await signIn('firstsync')
 	const key = await newSyncKey(cookie)

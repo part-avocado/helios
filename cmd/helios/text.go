@@ -396,7 +396,7 @@ const (
 	txtNoServer      = "no site set; run `helios login -server https://your-site`"
 	txtSyncBusy      = "another sync is running"
 	txtSyncNotFound  = "no helios site answered at %s (%w). If your site moved, run `helios login -server` with its new address"
-	txtDryRunSummary = "Would send %s. Dry run: nothing sent.\n"
+	txtDryRunSummary = "Would send %s, and these computer details: %s\nDry run: nothing sent.\n"
 	txtSyncSent      = "Sent %s from this computer (%s); %d new.\n"
 	txtSyncFuture    = "The site rejected %s dated more than 5 minutes ahead of its clock.\n"
 	txtSeeDashboard  = "Dashboard: %s/dashboard\n"

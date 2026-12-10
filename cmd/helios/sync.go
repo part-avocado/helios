@@ -121,7 +121,8 @@ func runSync(args []string) {
 		_, _, body, n, err := pendingRecords(*claudeDir, *codexDir, false)
 		check(err)
 		os.Stdout.Write(body)
-		fmt.Fprintf(os.Stderr, txtDryRunSummary, plural(n, txtNounRecord))
+		details, _ := url.QueryUnescape(thisDevice().encode())
+		fmt.Fprintf(os.Stderr, txtDryRunSummary, plural(n, txtNounRecord), strings.ReplaceAll(details, "&", ", "))
 		return
 	}
 	srv, err := serverURL(*server)
@@ -141,6 +142,7 @@ func runSync(args []string) {
 		if err != nil {
 			return err
 		}
+		header.Set(deviceHeader, thisDevice().encode())
 		total = n
 		sent, future, err = sendRecords(&http.Client{Timeout: 2 * time.Minute}, srv, k, body, header)
 		if e := (*serverError)(nil); errors.As(err, &e) && e.Status == http.StatusNotFound {

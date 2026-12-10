@@ -139,6 +139,9 @@ table.people a.flag { display: inline-block; min-width: 22px; padding: 0 7px; bo
 .log-head .seg { margin-left: 0; }
 .log-head #download { margin-left: auto; }
 .review td.acts { white-space: nowrap; }
+.review td .device { margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--muted); white-space: normal; }
+.review td .device.none { color: var(--faint); }
+.review td .device span { white-space: nowrap; }
 .review td.acts > * { margin-left: 14px; font-size: 13px; color: var(--accent); }
 .review td.acts button.link:hover, .log button.link:hover code { text-decoration: underline; }
 .log p.held { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
