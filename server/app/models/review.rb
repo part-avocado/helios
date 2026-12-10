@@ -4,6 +4,8 @@
 module Review
   PEOPLE_LIMIT = 1000
   LOG_PAGE = 200
+  # How many of the newest entries a person's page shows before the reviewer searches.
+  LOG_LATEST = 5
   LOG_DOWNLOAD = 100_000
   # The longest a calendar day gets, when the clocks go back, in seconds.
   LONGEST_DAY = 25 * 3600
@@ -78,12 +80,29 @@ module Review
       "findings" => e["refusal"].to_s != "" ? [] : AccountLog.findings(e), "remarks" => AccountLog.remarks(e))
   end
 
-  # full_log returns everything in one person's log, newest first.
+  # full_log returns everything in one person's log that the filter in params asks for (see AccountLog.filter).
   def full_log(params)
     who = lookup(params)
-    rows = DB.all("SELECT * FROM account_log WHERE user_id = ? ORDER BY id DESC LIMIT #{LOG_DOWNLOAD}", who[:id])
-    older = AccountLog.archived_rows(who[:id], rows.last&.dig(:id) || 2**53, LOG_DOWNLOAD)
-    { person: who, downloaded_at: Helios.now_ms, log: (rows + older).map { |r| explain(r) } }
+    f = AccountLog.filter(params)
+    rows = DB.prefetch([AccountLog.page_query(who[:id], f, LOG_DOWNLOAD), AccountLog.archives_query(who[:id])]) { AccountLog.page(who[:id], f, LOG_DOWNLOAD) }
+    { person: who, downloaded_at: Helios.now_ms, log: rows.first(LOG_DOWNLOAD).map { |r| explain(r) } }
+  end
+
+  # entries returns a page of one person's log that the filter in params asks
+  # for, and the row ID the next page starts past. It takes the person's
+  # account number, so it reads the database once.
+  def entries(params)
+    id = params["id"].to_s
+    raise Refusal.new(400, "Give the person's account number as id.") unless id.match?(/\A\d{1,15}\z/)
+    f = AccountLog.filter(params)
+    rows = DB.prefetch([AccountLog.page_query(id.to_i, f, LOG_PAGE), AccountLog.archives_query(id.to_i)]) { AccountLog.page(id.to_i, f, LOG_PAGE) }
+    log_page(rows, LOG_PAGE)
+  end
+
+  # log_page draws up to limit of rows for a reviewer, and where the next page starts.
+  def log_page(rows, limit)
+    page = rows.first(limit)
+    { log: page.map { |r| explain(r) }, more: rows.length > limit ? page.last["id"] : nil }
   end
 
   # person returns what a neoadmin needs about one person: computers, findings, and a page of their log.
@@ -95,11 +114,10 @@ module Review
       end
     end
     who = lookup(params)
-    before = params["before"].to_s.match?(/\A\d{1,15}\z/) ? params["before"].to_i : 2**53 - 1
-    shown = params["show"].to_s
-    show = { "flagged" => "AND flagged = 1", "refused" => "AND refusal != ''" }[shown] || ""
-    computer = params["computer"].to_s
-    log_sql = ["SELECT * FROM account_log WHERE user_id = ?1 AND id < ?2 AND (?3 = '' OR computer_id = ?3) #{show} ORDER BY id DESC LIMIT #{LOG_PAGE + 1}", who[:id], before, computer]
+    # The latest few entries, until the reviewer searches the log.
+    limit = AccountLog.filtered?(params) ? LOG_PAGE : LOG_LATEST
+    f = AccountLog.filter(params)
+    log_sql = AccountLog.page_query(who[:id], f, limit)
     counts_sql = ["SELECT COUNT(*) AS entries, COALESCE(SUM(flagged), 0) AS flagged, COALESCE(SUM(refusal != ''), 0) AS refused FROM account_log WHERE user_id = ?", who[:id]]
     unchecked_sql = [<<~SQL, who[:id]]
       SELECT COALESCE(SUM(engaged_seconds), 0) AS seconds FROM account_log
@@ -107,10 +125,10 @@ module Review
       	AND computer_id IN (SELECT id FROM computers WHERE user_id = ?1)
     SQL
     # Everything below reads in this one trip.
-    reads = [log_sql, counts_sql, unchecked_sql, *person_reads(who), Reports.capped_days_query(who[:id]), AccountLog.archives_query(who[:id])]
+    reads = [log_sql, counts_sql, unchecked_sql, *person_reads(who), Reports.capped_days_query(who[:id]), AccountLog.archives_query(who[:id]), AccountLog.logged_computers_query(who[:id])]
     reads << Staff.rank_query(who[:slack_id]) if who[:slack_id] != ""
     DB.prefetch(reads) do
-      log = DB.all(*log_sql)
+      log = AccountLog.page(who[:id], f, limit)
       counts = DB.first(*counts_sql)
       unchecked = DB.first(*unchecked_sql)
       their_computers = Reports.computers(who[:id])
@@ -120,10 +138,6 @@ module Review
       access = who[:slack_id] != "" ? Staff.access(actor, who[:slack_id]) : nil
       activity = params.key?("before") ? [] : with_commits(who[:id], true)
       archived = AccountLog.archive_totals(who[:id])
-      if log.length <= LOG_PAGE
-        keep = ->(r) { (computer.empty? || r["computer_id"] == computer) && (shown != "flagged" || r["flagged"] == 1) && (shown != "refused" || r["refusal"] != "") }
-        log.concat(AccountLog.archived_rows(who[:id], log.last&.dig(:id) || before, LOG_PAGE + 1 - log.length, &keep))
-      end
       archived_unchecked = their_computers.sum { |c| archived[:unchecked][c[:id]] || 0 }
       per_day = Hash.new(0)
       totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
@@ -132,20 +146,20 @@ module Review
         per_day[date] > LONGEST_DAY ? "#{date}: their computers add up to #{AccountLog.dur(per_day[date])}, more than 24 hours." :
           "#{date}: their records add up to #{AccountLog.dur(cut[date])}, capped at 16 credited hours."
       end
-      page = log.first(LOG_PAGE)
       {
         signed_in: true,
         person: who,
         access: access,
         computers: their_computers,
+        # Computers the log names that the person removed, to pick in the log's filter.
+        removed_computers: (AccountLog.logged_computers(who[:id]) - their_computers.map { |c| c[:id] }).sort,
         projects: totals[:projects],
         activity: activity,
         bans: their_bans,
         counts: { entries: counts[:entries] + archived[:entries], flagged: counts[:flagged] + archived[:flagged], refused: counts[:refused] + archived[:refused] },
         unchecked_seconds: unchecked[:seconds] + archived_unchecked,
         impossible_days: impossible,
-        log: page.map { |r| explain(r) },
-        more: log.length > LOG_PAGE ? (page.last[:id] || page.last["id"]) : nil
+        **log_page(log, limit)
       }
     end
   end

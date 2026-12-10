@@ -879,9 +879,78 @@ function entry(e) {
 	</li>`
 }
 
-// Which person is open, and how their log is narrowed.
-let open = { who: '', show: '', computer: '' }
-const personPath = (before) => `/person?${open.who}${open.show ? `&show=${open.show}` : ''}${open.computer ? `&computer=${encodeURIComponent(open.computer)}` : ''}${before ? `&before=${before}` : ''}`
+// Which person is open, and how their log is narrowed. Until the reviewer
+// searches or filters it, the log shows only the latest few entries.
+const fresh = (who) => ({ who, id: '', ids: [], removed: [], devices: {}, show: '', computers: [], from: '', to: '', order: '', searched: false })
+let open = fresh('')
+// logQuery is the log's filters as the review API takes them. From and to are
+// minutes in the reviewer's time zone, to's minute kept whole.
+function logQuery(extra = {}) {
+	const at = (v, end) => (v ? String(new Date(v).getTime() + (end ? 59_999 : 0)) : '')
+	const q = { show: open.show, computer: open.computers.join(','), from: at(open.from), to: at(open.to, true), order: open.searched ? open.order || 'newest' : '', ...extra }
+	return new URLSearchParams(Object.entries(q).filter(([, v]) => v)).toString()
+}
+const and = (q) => (q ? '&' + q : '')
+const personPath = () => `/person?${open.who}${and(logQuery())}`
+const narrowed = () => Boolean(open.show || open.computers.length || open.from || open.to)
+
+// logPanel draws the log's filters and a page of its entries, from a body with log and more.
+function logPanel(b) {
+	const ids = [...new Set([...open.ids, ...open.removed, ...open.computers])]
+	const gone = new Set(open.removed)
+	const picked = open.computers.length === 0 ? 'All computers' : open.computers.length === 1 ? open.computers[0] : `${open.computers.length} computers`
+	const none = narrowed() ? 'No entries match these filters.' : 'Nothing logged yet. Entries appear as they sync.'
+	return `<div class="panel wide" id="log-panel">
+		<div class="log-head">
+			<h2>Log</h2>
+			<a class="btn small" id="download" href="/api/review/log?${open.who}${and(narrowed() ? logQuery() : '')}" title="${narrowed() ? 'Every entry these filters find' : 'Every entry'}, with all of its details, as one JSON file">Download log</a>
+			<div class="seg" role="group" aria-label="Which entries">
+				${[['', 'All'], ['flagged', 'Flagged'], ['refused', 'Refused']].map(([value, label]) => `<button type="button" data-show="${value}" aria-pressed="${open.show === value}">${label}</button>`).join('')}
+			</div>
+		</div>
+		<form class="rv-form log-filters" data-form="log">
+			<label>From<input type="datetime-local" name="from" value="${esc(open.from)}"></label>
+			<label>To<input type="datetime-local" name="to" value="${esc(open.to)}"></label>
+			<label>Order<select name="order"><option value="newest">Newest first</option><option value="oldest"${open.order === 'oldest' ? ' selected' : ''}>Oldest first</option></select></label>
+			<div class="log-pick"><span>Computers</span><details><summary${open.computers.length ? ' class="on"' : ''}>${esc(picked)}</summary><div class="log-pick-list">
+				${ids.map((id) => `<label class="check"><input type="checkbox" name="computer" value="${esc(id)}"${open.computers.includes(id) ? ' checked' : ''}><span class="who"><span><code>${esc(id)}</code>${gone.has(id) ? ' <small>removed</small>' : ''}</span>${open.devices[id] ? `<span class="device">${open.devices[id]}</span>` : ''}</span></label>`).join('') || '<p class="muted">None.</p>'}
+			</div></details></div>
+			<div class="rv-actions"><button class="btn small primary">Search</button>${narrowed() || open.searched ? '<button class="btn small" type="button" data-log-clear>Clear</button>' : ''}</div>
+		</form>
+		<ol class="log" id="log">${b.log.map(entry).join('') || `<li class="none muted">${none}</li>`}</ol>
+		${open.searched || narrowed() ? `<button class="btn small" id="more" data-cursor="${b.more ?? ''}"${b.more ? '' : ' hidden'}>${open.order === 'oldest' ? 'Newer entries' : 'Older entries'}</button>`
+			: b.more ? '<p class="muted fine log-latest">The latest 5 entries. Search or filter to see more.</p>' : ''}
+	</div>`
+}
+
+// readLogForm takes the filters typed in the log's form, which a tab or a
+// computer's link applies along with its own.
+function readLogForm() {
+	const form = view.querySelector('[data-form="log"]')
+	if (!form) return
+	open.from = form.elements.from.value
+	open.to = form.elements.to.value
+	open.order = form.elements.order.value
+	open.computers = new FormData(form).getAll('computer')
+}
+
+// refreshLog reads the log again with its filters and draws it in place, without the rest of the page.
+let logTurn = 0
+async function refreshLog() {
+	const panel = $('log-panel')
+	if (!panel) return
+	const mine = ++logTurn
+	panel.setAttribute('aria-busy', 'true')
+	try {
+		const body = await api(`/entries?id=${open.id}${and(logQuery())}`)
+		if (mine !== logTurn) return
+		$('log-panel').outerHTML = logPanel(body)
+		for (const b of view.querySelectorAll('td.acts [data-computer]')) b.closest('tr').classList.toggle('sel', open.computers.includes(b.dataset.computer))
+	} catch (err) {
+		panel.removeAttribute('aria-busy')
+		alert(err.message)
+	}
+}
 
 // device describes a computer, as HTML, from the details its helios sends on
 // sync, such as "macOS 14.5 · Apple M2 · ARM64 · 8 cores · 16 GB RAM". The cloud
@@ -914,7 +983,6 @@ function fullView(b) {
 		['Account', `#${p.id}`],
 		...(p.deleted_at ? [['Deleted', esc(longDate(p.deleted_at)) + '. Its log is kept.']] : []),
 	]
-	const none = open.show ? `No ${open.show} entries${open.computer ? ' for this computer' : ''}.` : open.computer ? 'No entries for this computer.' : 'Nothing logged yet. Entries appear as they sync.'
 	return `<div class="review">
 		<a class="back" href="#/people"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>All people</a>
 		${head(esc(name), `<span class="status">${p.slack_id ? `<button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button>` : 'No Slack ID'}</span>${banned ? '<span class="badge banned">Banned</span>' : ''}${lookup()}`)}
@@ -939,7 +1007,7 @@ function fullView(b) {
 				<h2>Computers</h2>
 				<div class="table-scroll"><table class="data stack">
 					<tr><th>Computer</th><th>Active</th><th>Version</th><th>Last sync</th><th></th></tr>
-					${computers.map((c) => `<tr${c.id === open.computer ? ' class="sel"' : ''}><td><code>${esc(c.id)}</code><div class="device${c.device ? '' : ' none'}" title="${esc(c.device?.cpu ?? '')}">${device(c)}</div></td><td>${dur(c.engaged_seconds)}</td>
+					${computers.map((c) => `<tr${open.computers.includes(c.id) ? ' class="sel"' : ''}><td><code>${esc(c.id)}</code><div class="device${c.device ? '' : ' none'}" title="${esc(c.device?.cpu ?? '')}">${device(c)}</div></td><td>${dur(c.engaged_seconds)}</td>
 						<td>${esc(c.helios_version || 'unknown')}</td><td title="${esc(exact(c.synced_at))}">${esc(ago(c.synced_at))}</td>
 						<td class="acts"><button type="button" class="link" data-computer="${esc(c.id)}">History</button><a href="/api/review/report?computer=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" title="Its latest report in full, with every work block">Full report</a></td></tr>`).join('') ||
 					`<tr><td colspan="5" class="muted">${p.deleted_at ? 'None. They deleted their account.' : 'None. They signed in but haven\'t synced.'}</td></tr>`}
@@ -947,18 +1015,7 @@ function fullView(b) {
 			</div>
 			${p.slack_id ? accessPanel(p.slack_id, b.access) : ''}
 			${banPanel(p.slack_id, b.access ?? { ban: false, lift: false }, b.bans)}
-			<div class="panel wide" id="log-panel">
-				<div class="log-head">
-					<h2>Log</h2>
-					${open.computer ? `<button type="button" class="chip" data-computer="" title="Show every computer">History of ${esc(open.computer)}${X}</button>` : ''}
-					<a class="btn small" id="download" href="/api/review/log?${open.who}" title="Every entry, with all of its details, as one JSON file">Download log</a>
-					<div class="seg" role="group" aria-label="Which entries">
-						${[['', 'All'], ['flagged', 'Flagged'], ['refused', 'Refused']].map(([value, label]) => `<button type="button" data-show="${value}" aria-pressed="${open.show === value}">${label}</button>`).join('')}
-					</div>
-				</div>
-				<ol class="log" id="log">${b.log.map(entry).join('') || `<li class="none muted">${none}</li>`}</ol>
-				<button class="btn small" id="more" data-before="${b.more ?? ''}"${b.more ? '' : ' hidden'}>Older entries</button>
-			</div>
+			${logPanel(b)}
 		</div>
 		<p class="muted fine">Each entry is one report from one computer. Details shows the server's notes. Full report shows the report as it arrived. Reports contain counts and times, never prompt text. Numbers are self-reported: activity, not proof. A flag means a report doesn't match the previous one. Read it, then ask the person.</p>
 	</div>`
@@ -969,7 +1026,7 @@ async function person(arg) {
 	const [path, query = ''] = arg.split('?')
 	const [whoArg, project] = path.split('/p/')
 	const who = whoArg.startsWith('id:') ? `id=${encodeURIComponent(whoArg.slice(3))}` : `slack=${encodeURIComponent(whoArg)}`
-	if (open.who !== who) open = { who, show: '', computer: '' }
+	if (open.who !== who) open = fresh(who)
 	open.base = '#/person/' + encodeURIComponent(whoArg).replace('%3A', ':')
 	let body
 	try {
@@ -977,6 +1034,7 @@ async function person(arg) {
 	} catch (e) {
 		return head('No one found', lookup()) + notice('No one found', e.message)
 	}
+	if (body.signed_in && !body.limited) Object.assign(open, { id: body.person.id, ids: body.computers.map((c) => c.id), removed: body.removed_computers ?? [], devices: Object.fromEntries(body.computers.map((c) => [c.id, c.device ? device(c) : ''])) })
 	const one = project != null && body.activity?.[Number(project)]
 	open.crop = readCrop(query, 'date')
 	setContext(body, open.who, open.base, one ? Number(project) : null, open.crop)
@@ -1039,10 +1097,11 @@ async function keyList() {
 	const { keys } = await api('/keys')
 	const all = [
 		['GET /api/review/stats?slack=U012ABCDEF&start=…&end=…', `A person's witnessed and unwitnessed time: total, per project, and per day between two optional dates, plus their ban.${me.level === 2 ? ' Project names only.' : ''} Optional: project, flags=true.`],
-		['GET /api/review/person?slack=U012ABCDEF', me.level === 2 ? "A person's total and work-block timeline for each project." : "Everything about a person: computers, projects, bans, and a page of their log. Optional: id, show, computer, before."]]
+		['GET /api/review/person?slack=U012ABCDEF', me.level === 2 ? "A person's total and work-block timeline for each project." : "Everything about a person: computers, projects, bans, and a page of their log. Optional: id, and the log filters below."]]
 	if (me.level < 2) all.push(
 		['GET /api/review/people', 'Everyone with an account.'],
-		['GET /api/review/log?slack=…', "A person's whole log."],
+		['GET /api/review/log?slack=…', "A person's whole log, or with the log filters, the entries they find."],
+		['GET /api/review/entries?id=…', 'A page of 200 log entries. Log filters: show (flagged or refused), computer (IDs, comma-separated), from and to (Unix ms), order (newest or oldest), and before or after (the more of the last page).'],
 		['GET /api/review/report?entry=… or ?computer=…', 'One report in full, as it was signed.'],
 		['GET /api/review/team', 'Reviewers and changes to the team.'],
 		['POST /api/review/team', 'Add a reviewer: {"slack_id", "level", "note"}.'],
@@ -1135,6 +1194,11 @@ view.addEventListener('submit', (e) => {
 	const fields = Object.fromEntries(new FormData(form))
 	const kind = form.dataset.form
 	if (kind === 'crop') return cropTo(form, fields.from, fields.to)
+	if (kind === 'log') {
+		readLogForm()
+		open.searched = true
+		return refreshLog()
+	}
 	// A search box opens the person marked in its list, or the first one left
 	// in People's table. A reviewer, or anyone before the list has loaded,
 	// opens the Slack ID typed.
@@ -1192,24 +1256,26 @@ view.addEventListener('click', async (e) => {
 		return
 	}
 	// A person's log: which entries, which computer, and older ones.
-	if ('show' in d) {
-		open.show = d.show
-		route()
-	}
-	if ('computer' in d) {
-		open.computer = d.computer === open.computer ? '' : d.computer
-		await route()
-		$('log-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+	if ('show' in d || 'computer' in d || 'logClear' in d) {
+		readLogForm()
+		if ('show' in d) open.show = d.show
+		if ('computer' in d) open.computers = open.computers.length === 1 && open.computers[0] === d.computer ? [] : [d.computer]
+		if ('logClear' in d) Object.assign(open, fresh(open.who), { id: open.id, ids: open.ids, removed: open.removed, devices: open.devices })
+		else open.searched = true
+		await refreshLog()
+		if ('computer' in d) $('log-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 	}
 	if (btn.id === 'more') {
+		btn.setAttribute('aria-busy', 'true')
 		try {
-			const body = await api(personPath(d.before))
+			const body = await api(`/entries?id=${open.id}${and(logQuery({ [open.order === 'oldest' ? 'after' : 'before']: d.cursor }))}`)
 			$('log').insertAdjacentHTML('beforeend', body.log.map(entry).join(''))
-			d.before = body.more ?? ''
+			d.cursor = body.more ?? ''
 			btn.hidden = !body.more
 		} catch (err) {
 			alert(err.message)
 		}
+		btn.removeAttribute('aria-busy')
 	}
 })
 

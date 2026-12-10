@@ -302,6 +302,7 @@ class ApplicationController < ActionController::API
       report = entry.nil? ? Reports.computer_report_json(params["computer"].to_s) : Reports.kept_report_json(entry)
       raise Refusal.new(404, entry.nil? ? "No such computer." : "No report is stored for this entry.") unless report
       return json_text(report)
+    when "GET /entries" then return json(Review.entries(params))
     when "GET /log"
       log = Review.full_log(params)
       return json(log, headers: { "content-disposition" => %(attachment; filename="helios-log-#{log[:person][:id]}.json") })

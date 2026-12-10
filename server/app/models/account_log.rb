@@ -196,26 +196,73 @@ module AccountLog
     unchecked = Hash.new(0)
     rows.each { |r| unchecked[r["computer_id"]] += r["engaged_seconds"] if r["refusal"] == "" && r["event"] != "remove" && r["prev_generated_at"].nil? && r["computer_id"] != "" }
     DB.batch([
-      ["INSERT OR IGNORE INTO log_archives (user_id, key, first_id, last_id, rows, flagged, refused, unchecked, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        user_id, key, first, last, rows.length, rows.count { |r| r["flagged"] != 0 }, rows.count { |r| r["refusal"] != "" }, JSON.generate(unchecked), Helios.now_ms],
+      ["INSERT OR IGNORE INTO log_archives (user_id, key, first_id, last_id, rows, flagged, refused, unchecked, archived_at, first_at, last_at, computers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        user_id, key, first, last, rows.length, rows.count { |r| r["flagged"] != 0 }, rows.count { |r| r["refusal"] != "" }, JSON.generate(unchecked), Helios.now_ms,
+        rows.map { |r| r["at"] }.min, rows.map { |r| r["at"] }.max, JSON.generate(rows.map { |r| r["computer_id"] }.reject(&:empty?).uniq)],
       ["DELETE FROM account_log WHERE user_id = ? AND id >= ? AND id <= ?", user_id, first, last]
     ])
   end
 
-  # archived_rows returns up to limit of a person's archived log rows with IDs below before that keep accepts, newest first.
-  def archived_rows(user_id, before, limit, &keep)
-    keep ||= ->(_) { true }
+  # filter reads which of a person's log rows a reviewer asked for: show
+  # (flagged or refused), computer (IDs split by commas), from and to (Unix
+  # milliseconds, both kept), and order (oldest, or the newest first). A page
+  # after the first starts past the row ID before, or with order=oldest after.
+  def filter(params)
+    ms = ->(k) { params[k].to_s.match?(/\A\d{1,15}\z/) ? params[k].to_i : nil }
+    oldest = params["order"].to_s == "oldest"
+    { show: params["show"].to_s, computers: params["computer"].to_s.split(",").map(&:strip).reject(&:empty?).uniq.first(50),
+      from: ms.call("from") || 0, to: ms.call("to") || 2**53 - 1, oldest: oldest, cursor: ms.call(oldest ? "after" : "before") || (oldest ? 0 : 2**53 - 1) }
+  end
+
+  # filtered? says whether a reviewer narrowed the log at all, or asked past its first page.
+  def filtered?(params) = %w[show computer from to order before after].any? { |k| params[k].to_s != "" }
+
+  # keep? says whether a log row is one filter asks for.
+  def keep?(r, f)
+    (f[:oldest] ? r["id"] > f[:cursor] : r["id"] < f[:cursor]) && r["at"] >= f[:from] && r["at"] <= f[:to] &&
+      (f[:computers].empty? || f[:computers].include?(r["computer_id"])) &&
+      (f[:show] != "flagged" || r["flagged"] == 1) && (f[:show] != "refused" || r["refusal"] != "")
+  end
+
+  # page_query reads up to limit + 1 of the rows filter asks for that are still in the database, in its order.
+  def page_query(user_id, f, limit)
+    show = { "flagged" => "AND flagged = 1", "refused" => "AND refusal != ''" }[f[:show]] || ""
+    [<<~SQL, user_id, f[:cursor], JSON.generate(f[:computers]), f[:from], f[:to]]
+      SELECT * FROM account_log WHERE user_id = ?1 AND id #{f[:oldest] ? ">" : "<"} ?2 AND at >= ?4 AND at <= ?5
+      	AND (?3 = '[]' OR computer_id IN (SELECT value FROM json_each(?3))) #{show}
+      ORDER BY id #{f[:oldest] ? "ASC" : "DESC"} LIMIT #{limit + 1}
+    SQL
+  end
+
+  # page returns up to limit + 1 of the rows filter asks for, from the
+  # database and then from storage, in its order. Read page_query and
+  # archives_query in the same trip first, with DB.prefetch.
+  def page(user_id, f, limit)
+    rows = DB.all(*page_query(user_id, f, limit)).map { |r| stringify(r) }
+    # Archived rows are older than every row in the database.
+    return rows if !f[:oldest] && rows.length > limit
+    older = archived_rows(user_id, f, limit + 1 - (f[:oldest] ? 0 : rows.length))
+    f[:oldest] ? (older + rows).first(limit + 1) : rows + older
+  end
+
+  # archived_rows returns up to limit of a person's archived log rows that filter asks for, in its order.
+  # Archives whose counts or times show they hold none are not read.
+  def archived_rows(user_id, f, limit)
     out = []
-    DB.all(*archives_query(user_id)).each do |a|
-      next unless a[:first_id] < before
+    archives = DB.all(*archives_query(user_id))
+    (f[:oldest] ? archives.reverse : archives).each do |a|
       break if out.length >= limit
-      out.concat(read_archive(a[:key]).select { |r| r["id"] < before && keep.call(r) }.reverse)
+      next if f[:oldest] ? a[:last_id] <= f[:cursor] : a[:first_id] >= f[:cursor]
+      next if (f[:show] == "flagged" && a[:flagged] == 0) || (f[:show] == "refused" && a[:refused] == 0)
+      next if a[:first_at] && (a[:last_at] < f[:from] || a[:first_at] > f[:to])
+      rows = read_archive(a[:key]).select { |r| keep?(r, f) }
+      out.concat(f[:oldest] ? rows : rows.reverse)
     end
     out.first(limit)
   end
 
   # archives_query reads a person's log archives, the newest first.
-  def archives_query(user_id) = ["SELECT key, first_id, rows, flagged, refused, unchecked FROM log_archives WHERE user_id = ? ORDER BY last_id DESC", user_id]
+  def archives_query(user_id) = ["SELECT key, first_id, last_id, first_at, last_at, rows, flagged, refused, unchecked, computers FROM log_archives WHERE user_id = ? ORDER BY last_id DESC", user_id]
 
   # row returns one log row by ID, from the database or its archive.
   def row(id)
@@ -223,6 +270,16 @@ module AccountLog
     return stringify(r) if r
     a = DB.first("SELECT key FROM log_archives WHERE first_id <= ? AND last_id >= ?", id, id)
     a && read_archive(a[:key]).find { |x| x["id"] == id }
+  end
+
+  # logged_computers_query reads the computers a person's log names that are still in the database.
+  def logged_computers_query(user_id) = ["SELECT DISTINCT computer_id FROM account_log WHERE user_id = ? AND computer_id != ''", user_id]
+
+  # logged_computers returns every computer a person's log names, archived rows too, without reading an archive.
+  def logged_computers(user_id)
+    ids = DB.all(*logged_computers_query(user_id)).map { |r| r[:computer_id] }
+    DB.all(*archives_query(user_id)).each { |a| ids.concat(a[:computers] ? JSON.parse(a[:computers]) : JSON.parse(a[:unchecked]).keys) }
+    ids.uniq
   end
 
   # archive_totals returns how many of a person's archived rows there are, flagged, and refused, and each computer's unchecked seconds in them.

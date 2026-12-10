@@ -138,6 +138,35 @@ table.people a.flag { display: inline-block; min-width: 22px; padding: 0 7px; bo
 .log-head h2 { margin: 0; }
 .log-head .seg { margin-left: 0; }
 .log-head #download { margin-left: auto; }
+/* The log's filters: a span of time, an order, and which computers. */
+.log-filters { margin-bottom: 14px; }
+.log-filters > label { width: 210px; }
+.log-filters > label:has(select) { width: auto; }
+.log-filters select { width: 150px; }
+.log-filters > label > input, .log-filters select { height: 36px; font-size: 14px; }
+.log-pick { position: relative; display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+/* Drawn as a list to pick from, as base.css draws a select. */
+.log-pick summary {
+	display: flex; align-items: center; width: 190px; height: 36px; padding: 0 34px 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-md);
+	background-color: var(--bg); color: var(--text); font: 14px var(--sans); list-style: none; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+	background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+	background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.log-pick summary::-webkit-details-marker { display: none; }
+.log-pick summary:hover { border-color: color-mix(in srgb, var(--line-2) 55%, var(--text)); }
+.log-pick summary.on { color: var(--accent); }
+.log-pick details[open] summary { border-color: var(--accent); }
+.log-pick-list { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 100%; max-height: 260px; overflow: auto; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--card-shadow); }
+.log-pick-list { width: max-content; max-width: min(380px, calc(100vw - 40px)); }
+.log-pick-list .check { display: flex; align-items: flex-start; margin: 0; padding: 7px 0; white-space: normal; }
+.log-pick-list .check input { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.log-pick-list .who { display: grid; gap: 3px; }
+.log-pick-list .device { font-size: 12px; color: var(--muted); }
+.log-pick-list .device span { white-space: nowrap; }
+.log-pick-list code { font-size: 13px; }
+.log-pick-list small { color: var(--faint); font-size: 12px; }
+#log-panel[aria-busy="true"] .log { opacity: 0.5; }
+.log-latest { margin: 12px 0 0; }
 .review td.acts { white-space: nowrap; }
 .review td .device { margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--muted); white-space: normal; }
 .review td .device.none { color: var(--faint); }
@@ -187,6 +216,8 @@ table.data.mini td.down { color: var(--bad); }
 	.lookup input { flex: 1; min-width: 0; width: auto; }
 	.log p, .log details { margin-left: 0; }
 	.log-head #download { margin-left: 0; }
+	.log-filters > label, .log-filters select, .log-pick, .log-pick summary { flex: 1 1 40%; width: auto; min-width: 0; }
+	.log-filters > label:not(:has(select)) { flex-basis: 100%; }
 	.log time { margin-left: 0; width: 100%; }
 }
 .review .stat .value { font-size: 26px; }

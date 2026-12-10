@@ -699,7 +699,7 @@ test('a log entry says what the report held and what changed, and a computer has
 
 	// Deleting the account takes the project names out of the log and leaves the rest.
 	assert.equal((await call('/api/account', { method: 'DELETE', cookie, origin: SITE })).status, 200)
-	const kept = (await review()).log.filter((r) => r.event === 'sync')
+	const kept = (await review('&order=newest')).log.filter((r) => r.event === 'sync')
 	assert.equal(kept.length, 5)
 	for (const row of kept) assert.equal(row.detail!.projects, undefined)
 	assert.deepEqual([kept.at(-1)!.detail!.days, kept.at(-1)!.detail!.blocks], [listed, 2])
@@ -1649,7 +1649,7 @@ test('old log rows move to R2, and reviewers still read every one', async () => 
 	const id = (await env.DB.prepare('SELECT id FROM users WHERE slack_id = ?').bind('ULONGLOG').first<{ id: number }>())!.id
 	// 450 old rows, the oldest flagged, then one sync that archives the oldest 200.
 	for (let i = 0; i < 450; i++) {
-		await env.DB.prepare(`INSERT INTO account_log (user_id, at, event, computer_id, flagged, engaged_seconds) VALUES (?, ?, 'sync', 'td-old', ?, ?)`).bind(id, i, Number(i === 0), i).run()
+		await env.DB.prepare(`INSERT INTO account_log (user_id, at, event, computer_id, flagged, engaged_seconds) VALUES (?, ?, 'sync', ?, ?, ?)`).bind(id, i, `td-old${i % 3}`, Number(i === 0), i).run()
 	}
 	const sync = computer()
 	assert.equal((await call('/api/v1/reports', { method: 'POST', key, body: sync({ blocks: [], projects: [], engaged_seconds: 0 }) })).status, 200)
@@ -1671,6 +1671,42 @@ test('old log rows move to R2, and reviewers still read every one', async () => 
 	assert.deepEqual(flagged.log.map((r) => r.at), [0])
 	const all = (await (await call(`/api/review/log?id=${id}`, { cookie: admin })).json()) as { log: unknown[] }
 	assert.equal(all.log.length, 451)
+
+	// The computers the log names that the person no longer has, archived ones too, are there to pick.
+	const picked = (await (await call(`/api/review/person?id=${id}`, { cookie: admin })).json()) as { computers: { id: string }[]; removed_computers: string[] }
+	assert.deepEqual(picked.removed_computers, ['td-old0', 'td-old1', 'td-old2'])
+	assert.equal(picked.computers.length, 1)
+	// Until the reviewer searches, the page shows the latest 5.
+	const latest = await page()
+	assert.equal(latest.log.length, 5)
+	assert.ok(latest.more)
+	type Rows = { log: { id: number; at: number; computer_id: string }[]; more: number | null }
+	const entries = async (q: string) => {
+		const res = await call(`/api/review/entries?id=${id}&${q}`, { cookie: admin })
+		assert.equal(res.status, 200, await res.clone().text())
+		return (await res.json()) as Rows
+	}
+	// A span that crosses from the archive into the database, oldest first, for two of the three computers.
+	const span = await entries('from=190&to=215&order=oldest&computer=td-old0,td-old2')
+	const want = Array.from({ length: 26 }, (_, k) => 190 + k).filter((i) => i % 3 !== 1)
+	assert.deepEqual(span.log.map((r) => r.at), want)
+	assert.equal(span.more, null)
+	// Oldest first pages through the whole log, the archive before the database.
+	let up = await entries('order=oldest'), ats = up.log.map((r) => r.at)
+	while (up.more) {
+		up = await entries(`order=oldest&after=${up.more}`)
+		ats = ats.concat(up.log.map((r) => r.at))
+	}
+	assert.equal(ats.length, 451)
+	assert.deepEqual(ats.slice(0, 450), Array.from({ length: 450 }, (_, i) => i))
+	// Newest first, the same span and computer, in pages that skip archives outside it.
+	const down = await entries('from=10&to=400&order=newest&computer=td-old1')
+	assert.deepEqual(down.log.map((r) => r.at), Array.from({ length: 391 }, (_, k) => 400 - k).filter((i) => i % 3 === 1))
+	// The download keeps to the filters.
+	const some = (await (await call(`/api/review/log?id=${id}&from=300&to=349&show=flagged`, { cookie: admin })).json()) as { log: unknown[] }
+	assert.equal(some.log.length, 0)
+	const span2 = (await (await call(`/api/review/log?id=${id}&from=300&to=349`, { cookie: admin })).json()) as { log: { at: number }[] }
+	assert.deepEqual(span2.log.map((r) => r.at), Array.from({ length: 50 }, (_, k) => 349 - k))
 })
 
 test('logins and wrong codes are limited, so codes can\'t be guessed or logins piled up', async () => {
@@ -2035,7 +2071,7 @@ test('reports whose key does not match are kept only so many at a time', async (
 		forged.payload = forged.payload.replace('"engaged_seconds":1800', '"engaged_seconds":180000')
 		assert.equal((await call('/api/v1/reports', { method: 'POST', key, body: JSON.stringify(forged) })).status, 400)
 	}
-	const { person, log } = (await (await call('/api/review/person?slack=UFORGER', { cookie: admin })).json()) as { person: { id: number }; log: (LogRow & { has_report: boolean })[] }
+	const { person, log } = (await (await call('/api/review/person?slack=UFORGER&order=newest', { cookie: admin })).json()) as { person: { id: number }; log: (LogRow & { has_report: boolean })[] }
 	// Every one is logged and flagged; the newest twenty are kept in full.
 	assert.equal(log.filter((r) => /changed after it was made/.test(r.refusal) && r.flagged).length, 23)
 	assert.deepEqual(log.map((r) => r.has_report), [...Array(20).fill(true), false, false, false])
