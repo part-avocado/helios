@@ -27,6 +27,22 @@ module Bridge
     Thread.current[:bridge_tally] = outer
   end
 
+  # background runs job in a thread of its own, as part of the calling
+  # request: its calls count toward the request's tally, and its connection
+  # closes with it. wait returns its value, or raises what it raised.
+  def background(&job)
+    tally = Thread.current[:bridge_tally]
+    Thread.new do
+      Thread.current.report_on_exception = false
+      Thread.current[:bridge_tally] = tally
+      job.call
+    ensure
+      close_connections
+    end
+  end
+
+  def wait(thread) = ActiveSupport::Dependencies.interlock.permit_concurrent_loads { thread.value }
+
   # call posts JSON to the Worker and returns its JSON answer.
   def call(path, body, raw: false)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)

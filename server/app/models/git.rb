@@ -90,8 +90,10 @@ module Git
   end
 
   # project_commits returns a person's commits per project key, for their profile and dashboard.
+  def project_commits_query(user_id) = ["SELECT project_key, checked_at, recent FROM project_git WHERE user_id = ?", user_id]
+
   def project_commits(user_id)
-    DB.all("SELECT project_key, checked_at, recent FROM project_git WHERE user_id = ?", user_id)
+    DB.all(*project_commits_query(user_id))
       .to_h { |r| [r[:project_key], { checked: !r[:checked_at].nil?, commits: JSON.parse(r[:recent]) }] }
   end
 end

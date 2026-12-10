@@ -44,23 +44,6 @@ module Review
     results
   end
 
-  # at_once runs each job in a thread of its own and returns their values by
-  # name. On Cloudflare every database call is a trip through the bridge, so
-  # calls that don't need each other's answers shouldn't wait in line.
-  def at_once(**jobs)
-    tally = Thread.current[:bridge_tally]
-    threads = jobs.transform_values do |job|
-      Thread.new do
-        Thread.current.report_on_exception = false
-        Thread.current[:bridge_tally] = tally
-        job.call
-      ensure
-        Bridge.close_connections
-      end
-    end
-    ActiveSupport::Dependencies.interlock.permit_concurrent_loads { threads.transform_values(&:value) }
-  end
-
   # lookup finds the person a reviewer asked for, by Slack user ID or, with by_number, by account number.
   def lookup(params, by_number = true)
     id = by_number ? params["id"].to_s : ""
@@ -116,59 +99,74 @@ module Review
     shown = params["show"].to_s
     show = { "flagged" => "AND flagged = 1", "refused" => "AND refusal != ''" }[shown] || ""
     computer = params["computer"].to_s
-    got = at_once(
-      log: -> { DB.all("SELECT * FROM account_log WHERE user_id = ?1 AND id < ?2 AND (?3 = '' OR computer_id = ?3) #{show} ORDER BY id DESC LIMIT #{LOG_PAGE + 1}", who[:id], before, computer) },
-      counts: -> { DB.first("SELECT COUNT(*) AS entries, COALESCE(SUM(flagged), 0) AS flagged, COALESCE(SUM(refusal != ''), 0) AS refused FROM account_log WHERE user_id = ?", who[:id]) },
-      unchecked: -> { DB.first(<<~SQL, who[:id]) },
-        SELECT COALESCE(SUM(engaged_seconds), 0) AS seconds FROM account_log
-        WHERE user_id = ?1 AND refusal = '' AND event != 'remove' AND prev_generated_at IS NULL
-        	AND computer_id IN (SELECT id FROM computers WHERE user_id = ?1)
-      SQL
-      computers: -> { Reports.computers(who[:id]) },
-      totals: -> { Reports.person_totals(who[:id]) },
-      capped: -> { Reports.capped_days(who[:id]) },
-      bans: -> { who[:slack_id] != "" ? Staff.bans(who[:slack_id]) : [] },
-      access: -> { who[:slack_id] != "" ? Staff.access(actor, who[:slack_id]) : nil },
-      activity: -> { params.key?("before") ? [] : with_commits(who[:id], true) },
-      archived: -> { AccountLog.archive_totals(who[:id]) }
-    )
-    log, counts, unchecked, their_computers, totals, capped, their_bans, access, activity, archived =
-      got.values_at(:log, :counts, :unchecked, :computers, :totals, :capped, :bans, :access, :activity, :archived)
-    if log.length <= LOG_PAGE
-      keep = ->(r) { (computer.empty? || r["computer_id"] == computer) && (shown != "flagged" || r["flagged"] == 1) && (shown != "refused" || r["refusal"] != "") }
-      log.concat(AccountLog.archived_rows(who[:id], log.last&.dig(:id) || before, LOG_PAGE + 1 - log.length, &keep))
+    log_sql = ["SELECT * FROM account_log WHERE user_id = ?1 AND id < ?2 AND (?3 = '' OR computer_id = ?3) #{show} ORDER BY id DESC LIMIT #{LOG_PAGE + 1}", who[:id], before, computer]
+    counts_sql = ["SELECT COUNT(*) AS entries, COALESCE(SUM(flagged), 0) AS flagged, COALESCE(SUM(refusal != ''), 0) AS refused FROM account_log WHERE user_id = ?", who[:id]]
+    unchecked_sql = [<<~SQL, who[:id]]
+      SELECT COALESCE(SUM(engaged_seconds), 0) AS seconds FROM account_log
+      WHERE user_id = ?1 AND refusal = '' AND event != 'remove' AND prev_generated_at IS NULL
+      	AND computer_id IN (SELECT id FROM computers WHERE user_id = ?1)
+    SQL
+    # Everything below reads in this one trip.
+    reads = [log_sql, counts_sql, unchecked_sql, *person_reads(who), Reports.capped_days_query(who[:id]), AccountLog.archives_query(who[:id])]
+    reads << Staff.rank_query(who[:slack_id]) if who[:slack_id] != ""
+    DB.prefetch(reads) do
+      log = DB.all(*log_sql)
+      counts = DB.first(*counts_sql)
+      unchecked = DB.first(*unchecked_sql)
+      their_computers = Reports.computers(who[:id])
+      totals = Reports.person_totals(who[:id])
+      capped = Reports.capped_days(who[:id])
+      their_bans = who[:slack_id] != "" ? Staff.bans(who[:slack_id]) : []
+      access = who[:slack_id] != "" ? Staff.access(actor, who[:slack_id]) : nil
+      activity = params.key?("before") ? [] : with_commits(who[:id], true)
+      archived = AccountLog.archive_totals(who[:id])
+      if log.length <= LOG_PAGE
+        keep = ->(r) { (computer.empty? || r["computer_id"] == computer) && (shown != "flagged" || r["flagged"] == 1) && (shown != "refused" || r["refusal"] != "") }
+        log.concat(AccountLog.archived_rows(who[:id], log.last&.dig(:id) || before, LOG_PAGE + 1 - log.length, &keep))
+      end
+      archived_unchecked = their_computers.sum { |c| archived[:unchecked][c[:id]] || 0 }
+      per_day = Hash.new(0)
+      totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
+      cut = capped.to_h { |d| [d[:day], d[:uncapped_seconds]] }
+      impossible = (per_day.keys.select { |d| per_day[d] > LONGEST_DAY } | cut.keys).sort.reverse.map do |date|
+        per_day[date] > LONGEST_DAY ? "#{date}: their computers add up to #{AccountLog.dur(per_day[date])}, more than 24 hours." :
+          "#{date}: their records add up to #{AccountLog.dur(cut[date])}, capped at 16 credited hours."
+      end
+      page = log.first(LOG_PAGE)
+      {
+        signed_in: true,
+        person: who,
+        access: access,
+        computers: their_computers,
+        projects: totals[:projects],
+        activity: activity,
+        bans: their_bans,
+        counts: { entries: counts[:entries] + archived[:entries], flagged: counts[:flagged] + archived[:flagged], refused: counts[:refused] + archived[:refused] },
+        unchecked_seconds: unchecked[:seconds] + archived_unchecked,
+        impossible_days: impossible,
+        log: page.map { |r| explain(r) },
+        more: log.length > LOG_PAGE ? (page.last[:id] || page.last["id"]) : nil
+      }
     end
-    archived_unchecked = their_computers.sum { |c| archived[:unchecked][c[:id]] || 0 }
-    per_day = Hash.new(0)
-    totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
-    cut = capped.to_h { |d| [d[:day], d[:uncapped_seconds]] }
-    impossible = (per_day.keys.select { |d| per_day[d] > LONGEST_DAY } | cut.keys).sort.reverse.map do |date|
-      per_day[date] > LONGEST_DAY ? "#{date}: their computers add up to #{AccountLog.dur(per_day[date])}, more than 24 hours." :
-        "#{date}: their records add up to #{AccountLog.dur(cut[date])}, capped at 16 credited hours."
-    end
-    page = log.first(LOG_PAGE)
-    {
-      signed_in: true,
-      person: who,
-      access: access,
-      computers: their_computers,
-      projects: totals[:projects],
-      activity: activity,
-      bans: their_bans,
-      counts: { entries: counts[:entries] + archived[:entries], flagged: counts[:flagged] + archived[:flagged], refused: counts[:refused] + archived[:refused] },
-      unchecked_seconds: unchecked[:seconds] + archived_unchecked,
-      impossible_days: impossible,
-      log: page.map { |r| explain(r) },
-      more: log.length > LOG_PAGE ? (page.last[:id] || page.last["id"]) : nil
-    }
+  end
+
+  # person_reads are the reads person and summary both make through helpers, to prefetch in one trip.
+  def person_reads(who)
+    [Reports.computers_query(who[:id]), Reports.cloud_records_query(who[:id]), *Reports.person_totals_queries(who[:id]),
+      Git.project_commits_query(who[:id]), *Reports.project_blocks_queries(who[:id]), Staff.bans_query(who[:slack_id])]
   end
 
   # summary returns what a reviewer may see of one person: who they are and each project's total.
   def summary(params)
     who = lookup(params, false)
+    flagged_sql = ["SELECT (SELECT COUNT(*) FROM account_log WHERE user_id = ?1 AND flagged = 1) + (SELECT COALESCE(SUM(flagged), 0) FROM log_archives WHERE user_id = ?1) AS n", who[:id]]
+    DB.prefetch([flagged_sql, *person_reads(who)]) { summary_of(who, flagged_sql) }
+  end
+
+  def summary_of(who, flagged_sql)
     their_computers = Reports.computers(who[:id])
     totals = Reports.person_totals(who[:id])
-    flagged = DB.first("SELECT (SELECT COUNT(*) FROM account_log WHERE user_id = ?1 AND flagged = 1) + (SELECT COALESCE(SUM(flagged), 0) FROM log_archives WHERE user_id = ?1) AS n", who[:id])
+    flagged = DB.first(*flagged_sql)
     ban = Staff.bans(who[:slack_id]).find { |b| b[:active] }
     {
       limited: true,

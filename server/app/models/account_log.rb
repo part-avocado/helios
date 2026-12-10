@@ -184,8 +184,8 @@ module AccountLog
   def stringify(row) = row.transform_keys(&:to_s)
 
   # archive moves a person's oldest log rows to storage once the database holds more than LOG_KEPT + ARCHIVE.
-  def archive(user_id)
-    n = DB.first("SELECT COUNT(*) AS n FROM account_log WHERE user_id = ?", user_id)[:n]
+  def archive(user_id, n = nil)
+    n ||= DB.first(*count_query(user_id))[:n]
     return if n <= LOG_KEPT + ARCHIVE
     rows = DB.all("SELECT * FROM account_log WHERE user_id = ? ORDER BY id LIMIT #{ARCHIVE}", user_id).map { |r| stringify(r) }
     first, last = rows.first&.dig("id"), rows.last&.dig("id")
@@ -206,12 +206,16 @@ module AccountLog
   def archived_rows(user_id, before, limit, &keep)
     keep ||= ->(_) { true }
     out = []
-    DB.all("SELECT key FROM log_archives WHERE user_id = ? AND first_id < ? ORDER BY last_id DESC", user_id, before).each do |a|
+    DB.all(*archives_query(user_id)).each do |a|
+      next unless a[:first_id] < before
       break if out.length >= limit
       out.concat(read_archive(a[:key]).select { |r| r["id"] < before && keep.call(r) }.reverse)
     end
     out.first(limit)
   end
+
+  # archives_query reads a person's log archives, the newest first.
+  def archives_query(user_id) = ["SELECT key, first_id, rows, flagged, refused, unchecked FROM log_archives WHERE user_id = ? ORDER BY last_id DESC", user_id]
 
   # row returns one log row by ID, from the database or its archive.
   def row(id)
@@ -223,7 +227,7 @@ module AccountLog
 
   # archive_totals returns how many of a person's archived rows there are, flagged, and refused, and each computer's unchecked seconds in them.
   def archive_totals(user_id)
-    rows = DB.all("SELECT rows, flagged, refused, unchecked FROM log_archives WHERE user_id = ?", user_id)
+    rows = DB.all(*archives_query(user_id))
     unchecked = Hash.new(0)
     rows.each { |r| JSON.parse(r[:unchecked]).each { |c, s| unchecked[c] += s } }
     { entries: rows.sum { |r| r[:rows] }, flagged: rows.sum { |r| r[:flagged] }, refused: rows.sum { |r| r[:refused] }, unchecked: unchecked }
@@ -256,7 +260,9 @@ module AccountLog
   end
 
   # removed_report is the last report of a computer the person removed.
-  def removed_report(user_id, computer_id)
-    DB.first("SELECT generated_at, since, engaged_seconds, helios_version FROM account_log WHERE user_id = ? AND computer_id = ? AND event = 'remove' ORDER BY id DESC LIMIT 1", user_id, computer_id)
-  end
+  def removed_report(user_id, computer_id) = DB.first(*removed_report_query(user_id, computer_id))
+  def removed_report_query(user_id, computer_id) = ["SELECT generated_at, since, engaged_seconds, helios_version FROM account_log WHERE user_id = ? AND computer_id = ? AND event = 'remove' ORDER BY id DESC LIMIT 1", user_id, computer_id]
+
+  # count_query counts a person's log rows that are not archived yet.
+  def count_query(user_id) = ["SELECT COUNT(*) AS n FROM account_log WHERE user_id = ?", user_id]
 end

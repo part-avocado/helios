@@ -15,16 +15,39 @@ module DB
   def reset! = (@backend&.close; @backend = nil)
 
   # all returns every row a query gives.
-  def all(sql, *binds) = backend.batch([[sql, *binds]]).first[:rows]
+  def all(sql, *binds) = batch([[sql, *binds]]).first[:rows]
 
   def first(sql, *binds) = all(sql, *binds).first
 
   # run runs a statement and returns how many rows it changed.
-  def run(sql, *binds) = backend.batch([[sql, *binds]]).first[:changes]
+  def run(sql, *binds) = batch([[sql, *binds]]).first[:changes]
 
   # batch runs statements as one, as D1's batch does: all of them or none.
-  # Each is [sql, *binds]; it returns each one's {rows:, changes:}.
-  def batch(statements) = statements.empty? ? [] : backend.batch(statements)
+  # Each is [sql, *binds]; it returns each one's {rows:, changes:}. Inside
+  # prefetch, statements it read are answered from what it read.
+  def batch(statements)
+    return [] if statements.empty?
+    read = Thread.current[:db_prefetched]
+    return statements.map { |s| read[key(s)].merge(rows: read[key(s)][:rows].map(&:dup)) } if read && statements.all? { |s| read.key?(key(s)) }
+    backend.batch(statements)
+  end
+
+  # prefetch reads statements in one trip and runs the block, in which each
+  # of those reads is answered from that trip. On Cloudflare every trip goes
+  # through the Worker, so a page that reads many things through helpers that
+  # each read one names those reads here first. A read it didn't name goes to
+  # the database as usual, so a name that drifts from a helper's only costs a
+  # trip. Name only reads: a write in the block doesn't change their answers.
+  def prefetch(statements)
+    outer = Thread.current[:db_prefetched]
+    results = batch(statements)
+    Thread.current[:db_prefetched] = (outer || {}).merge(statements.map { |s| key(s) }.zip(results).to_h)
+    yield
+  ensure
+    Thread.current[:db_prefetched] = outer
+  end
+
+  def key(statement) = [statement[0], *statement.drop(1).map { |v| value(v) }]
 
   def value(v)
     case v

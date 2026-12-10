@@ -37,7 +37,7 @@ module Reports
     rescue Refusal => e
       refused = entry.merge("refusal" => e.message, "flagged" => e.is_a?(FlaggedRefusal) ? 1 : 0, "prev_generated_at" => nil, "prev_since" => nil,
                             "prev_engaged_seconds" => nil, "prev_helios_version" => nil, "past_added_seconds" => nil)
-      DB.batch([AccountLog.entry(user.id, refused)])
+      logged = DB.batch([AccountLog.entry(user.id, refused), AccountLog.count_query(user.id)])
       if e.is_a?(ForgedRefusal)
         begin
           drop_old_forged(user.id, e.message)
@@ -45,13 +45,14 @@ module Reports
           Rails.logger.error("could not drop old forged reports: #{err.message}")
         end
       end
-      archive_log(user.id)
+      archive_log(user.id, logged.last[:rows].first[:n])
       raise
     end
   end
 
-  def archive_log(user_id)
-    AccountLog.archive(user_id)
+  # archive_log archives a person's oldest log rows once there are enough; n is how many there are, when known.
+  def archive_log(user_id, n = nil)
+    AccountLog.archive(user_id, n)
   rescue => e
     Rails.logger.error("could not archive the log: #{e.message}")
   end
@@ -93,11 +94,18 @@ module Reports
     since = AccountLog.js_string(p["since"].nil? ? "" : p["since"])[0, 32]
     held = AccountLog.summarize(report, bytes.bytesize)
     cap = Helios.setting("REPORT_BYTES_PER_DAY", REPORT_BYTES_PER_DAY)
-    today = DB.first("SELECT COALESCE(SUM(json_extract(detail, '$.bytes')), 0) AS n FROM account_log WHERE user_id = ? AND at > ? AND event IN ('sync', 'upload')", user.id, now - 86_400_000)
+    # What the checks below need, read in one trip: on Cloudflare each is a trip through the Worker.
+    today, existing, sends, removed = DB.batch([
+      ["SELECT COALESCE(SUM(json_extract(detail, '$.bytes')), 0) AS n FROM account_log WHERE user_id = ? AND at > ? AND event IN ('sync', 'upload')", user.id, now - 86_400_000],
+      ["SELECT user_id, public_key, generated_at, engaged_seconds, helios_version, since, days, projects, report_key FROM computers WHERE id = ?", id],
+      ["SELECT 1 AS yes FROM prompt_days WHERE user_id = ?1 AND computer_id IN (?2, ?3) LIMIT 1", user.id, id, computer_alias(user.id, id)],
+      AccountLog.removed_report_query(user.id, id)
+    ]).map { |r| r[:rows].first }
     raise Refusal.new(429, "Report refused: this account hit today’s report limit. Try again tomorrow.", { "Retry-After" => "3600" }) if (today&.dig(:n) || 0) + bytes.bytesize > cap
     entry.merge!("computer_id" => id, "generated_at" => generated, "helios_version" => version, "since" => since, "engaged_seconds" => engaged, "detail" => Helios.json(held))
-    # Refused or not, it is kept as it arrived.
-    entry["report_key"] = keep(user.id, id, now, body)
+    # Refused or not, it is kept as it arrived, written while the rest goes on.
+    entry["report_key"] = kept_key = report_key(user.id, id, now)
+    kept = Bridge.background { Store.put_text(kept_key, body) }
     raise ForgedRefusal.new(400, "Report refused: its key does not match its contents, so it was changed after it was made.") unless valid && public_key
 
     expires = Helios.parse_time(p["expires_at"].is_a?(String) ? p["expires_at"] : "")
@@ -111,9 +119,7 @@ module Reports
 
     taken = FlaggedRefusal.new(409, "This computer already syncs to another account. Remove it from that account under Settings, then Sources, then sync again.")
     stale = Refusal.new(409, "The server already has a newer report from this computer.")
-    existing = DB.first("SELECT user_id, public_key, generated_at, engaged_seconds, helios_version, since, days, projects, report_key FROM computers WHERE id = ?", id)
     existing_key = existing && existing[:user_id] == user.id ? existing[:report_key] : nil
-    sends = DB.first("SELECT 1 AS yes FROM prompt_days WHERE user_id = ?1 AND computer_id IN (?2, ?3) LIMIT 1", user.id, id, computer_alias(user.id, id))
     if sends || (existing && existing[:user_id] == user.id && existing[:since] == RECORDS)
       raise Refusal.new(409, "Report refused: this computer already sends its time live, so its reports aren’t needed. Its time is already on your dashboard.")
     end
@@ -127,7 +133,7 @@ module Reports
 
     days = AccountLog.day_totals(report)
     projects = AccountLog.project_totals(report)
-    before = existing || AccountLog.removed_report(user.id, id)
+    before = existing || removed
     if before
       entry["prev_generated_at"] = before[:generated_at]
       entry["prev_since"] = before[:since]
@@ -156,23 +162,23 @@ module Reports
         	AND computers.generated_at < excluded.generated_at
       SQL
       ["DELETE FROM report_chunks WHERE computer_id = ?1 AND EXISTS (SELECT 1 FROM computers WHERE id = ?1 AND signature = ?2)", id, signed["key"]],
-      AccountLog.entry(user.id, entry, "EXISTS (SELECT 1 FROM computers WHERE id = ? AND signature = ?)", id, signed["key"])
+      AccountLog.entry(user.id, entry, "EXISTS (SELECT 1 FROM computers WHERE id = ? AND signature = ?)", id, signed["key"]),
+      AccountLog.count_query(user.id)
     ])
-    archive_log(user.id)
+    archive_log(user.id, results.last[:rows].first[:n])
     if results[0][:changes] == 0
       Store.delete(latest_key)
       raise stale
     end
     Store.delete(existing_key) if existing_key && existing_key != latest_key
     id
+  ensure
+    # The reply, and a refusal's log entry, wait until the copy is kept.
+    Bridge.wait(kept) if kept
   end
 
-  # keep stores a report exactly as it arrived, compressed, and returns its name.
-  def keep(user_id, computer_id, at, body)
-    key = "#{user_id}/#{computer_id.empty? ? "unknown" : computer_id}/#{Helios.iso(at)}-#{SecureRandom.uuid[0, 8]}.json.gz"
-    Store.put_text(key, body)
-    key
-  end
+  # report_key names where a report is kept exactly as it arrived, compressed.
+  def report_key(user_id, computer_id, at) = "#{user_id}/#{computer_id.empty? ? "unknown" : computer_id}/#{Helios.iso(at)}-#{SecureRandom.uuid[0, 8]}.json.gz"
 
   def gunzip_text(key) = Store.get_text(key)
 
@@ -238,9 +244,11 @@ module Reports
   end
 
   def cloud_records(user_id)
-    row = DB.first("SELECT COUNT(*) AS n, COALESCE(SUM(witnessed_seconds + unwitnessed_seconds), 0) AS engaged_seconds, COALESCE(MAX(updated_at), 0) AS synced_at FROM prompt_days WHERE user_id = ? AND computer_id = ?", user_id, CLOUD)
+    row = DB.first(*cloud_records_query(user_id))
     row[:n] > 0 ? { synced_at: row[:synced_at], engaged_seconds: row[:engaged_seconds] } : nil
   end
+
+  def cloud_records_query(user_id) = ["SELECT COUNT(*) AS n, COALESCE(SUM(witnessed_seconds + unwitnessed_seconds), 0) AS engaged_seconds, COALESCE(MAX(updated_at), 0) AS synced_at FROM prompt_days WHERE user_id = ? AND computer_id = ?", user_id, CLOUD]
 
   def latest_payload(computer_id)
     row = DB.first("SELECT user_id, report_key, since, synced_at FROM computers WHERE id = ?", computer_id)
@@ -345,11 +353,7 @@ module Reports
   # person_totals adds up a person's time: their synced reports and the account's rollup of its records.
   # The old Amp-cloud computer is left out when the same time is in the records, as duplicate_cloud says, decided in the query so it all takes one trip.
   def person_totals(user_id)
-    rows, rolled = DB.batch([[<<~SQL, user_id, RECORDS, Events.cloud_computer(user_id)[:id]], record_days_query(user_id, "")]).map { |r| r[:rows] }
-      SELECT engaged_seconds, days, projects FROM computers WHERE user_id = ?1 AND since != ?2
-      AND id != CASE WHEN EXISTS (SELECT 1 FROM prompt_days WHERE user_id = ?1 AND computer_id = 'cloud') THEN ?3 ELSE '' END
-      AND NOT EXISTS (SELECT 1 FROM prompt_days p WHERE p.user_id = ?1 AND p.computer_id = computers.id)
-    SQL
+    rows, rolled = DB.batch(person_totals_queries(user_id)).map { |r| r[:rows] }
     all = {}
     add = ->(key, name, seconds) { (all[key] ||= { key: key, name: name, engaged_seconds: 0 })[:engaged_seconds] += seconds }
     rows.each { |c| (Helios.parse_stored(c[:projects]) || {}).each { |key, (name, seconds)| add.call(key, name, seconds) } }
@@ -365,14 +369,21 @@ module Reports
     }
   end
 
+  def person_totals_queries(user_id)
+    [[<<~SQL, user_id, RECORDS, Events.cloud_computer(user_id)[:id]], record_days_query(user_id, "")]
+      SELECT engaged_seconds, days, projects FROM computers WHERE user_id = ?1 AND since != ?2
+      AND id != CASE WHEN EXISTS (SELECT 1 FROM prompt_days WHERE user_id = ?1 AND computer_id = 'cloud') THEN ?3 ELSE '' END
+      AND NOT EXISTS (SELECT 1 FROM prompt_days p WHERE p.user_id = ?1 AND p.computer_id = computers.id)
+    SQL
+  end
+
   def person_days(user_id) = person_totals(user_id)[:days]
   def person_projects(user_id) = person_totals(user_id)[:projects]
   def person_engaged(user_id) = person_totals(user_id)[:engaged_seconds]
 
   # capped_days lists the days a person's records added up to more than the 16 hours a day is credited.
-  def capped_days(user_id)
-    DB.all("SELECT day, uncapped_seconds FROM prompt_days WHERE user_id = ? AND computer_id = '' AND uncapped_seconds IS NOT NULL ORDER BY day DESC LIMIT 400", user_id)
-  end
+  def capped_days(user_id) = DB.all(*capped_days_query(user_id))
+  def capped_days_query(user_id) = ["SELECT day, uncapped_seconds FROM prompt_days WHERE user_id = ? AND computer_id = '' AND uncapped_seconds IS NOT NULL ORDER BY day DESC LIMIT 400", user_id]
 
   # block_table reads a report's work blocks into what the computers table keeps.
   def block_table(report)
@@ -403,8 +414,7 @@ module Reports
 
   # project_blocks gathers the work blocks of each of a person's computers by project, the most engaged first.
   def project_blocks(user_id)
-    rows = DB.all("SELECT id, blocks FROM computers WHERE user_id = ? ORDER BY synced_at DESC, id", user_id)
-    cloud = record_days(user_id, CLOUD, true)
+    rows, cloud = DB.batch(project_blocks_queries(user_id)).map { |r| r[:rows] }
     dup = cloud.any? ? Events.cloud_computer(user_id)[:id] : ""
     all = {}
     add = lambda do |computer, stored|
@@ -425,6 +435,8 @@ module Reports
     Timeline.stable_sort(all.values) { |p| -p[:engaged_seconds] }
   end
 
+  def project_blocks_queries(user_id) = [["SELECT id, blocks FROM computers WHERE user_id = ? ORDER BY synced_at DESC, id", user_id], record_days_query(user_id, CLOUD, true)]
+
   def fill_blocks(computer_id)
     table = block_table(Helios.parse_stored(latest_payload(computer_id) || "")&.dig("report"))
     DB.run("UPDATE computers SET blocks = ? WHERE id = ? AND blocks = ''", Helios.json(table), computer_id)
@@ -433,13 +445,15 @@ module Reports
 
   # computers lists a person's computers, the latest to sync first.
   def computers(user_id)
-    rows = DB.all("SELECT id, synced_at, generated_at, helios_version, engaged_seconds FROM computers WHERE user_id = ? ORDER BY synced_at DESC", user_id)
+    rows = DB.all(*computers_query(user_id))
     cloud = cloud_records(user_id) or return rows
     dup = Events.cloud_computer(user_id)[:id]
     shown = rows.reject { |c| c[:id] == dup }
     shown << { id: CLOUD, synced_at: cloud[:synced_at], generated_at: cloud[:synced_at], helios_version: RECORDS, engaged_seconds: cloud[:engaged_seconds] }
     Timeline.stable_sort(shown) { |c| -c[:synced_at] }
   end
+
+  def computers_query(user_id) = ["SELECT id, synced_at, generated_at, helios_version, engaged_seconds FROM computers WHERE user_id = ? ORDER BY synced_at DESC", user_id]
 
   # remove_computer forgets one of a person's computers and its latest report, and notes that in their log.
   def remove_computer(user_id, id)

@@ -37,9 +37,11 @@ module Staff
   # rank_of returns the level a Slack ID holds, whether or not they are banned.
   def rank_of(slack)
     return 0 if Auth.superadmins.include?(slack)
-    level = DB.first("SELECT level FROM reviewers WHERE slack_id = ?", slack)&.dig(:level)
+    level = DB.first(*rank_query(slack))&.dig(:level)
     [1, 2].include?(level) ? level : MEMBER
   end
+
+  def rank_query(slack) = ["SELECT level FROM reviewers WHERE slack_id = ?", slack]
 
   def log(actor, action, slack, detail = "")
     ["INSERT INTO staff_log (at, by_slack_id, action, slack_id, detail) VALUES (?, ?, ?, ?, ?)", Helios.now_ms, actor.slack_id, action, slack, detail]
@@ -121,10 +123,8 @@ module Staff
   def ban_message = "This account is banned until a reviewer lifts the ban. Until then, syncs, uploads, and cloud events are refused."
 
   # bans lists bans, newest first, each marked with whether it is in force.
-  def bans(slack = "")
-    DB.all("SELECT #{BAN_COLUMNS} FROM bans b WHERE ?1 = '' OR b.slack_id = ?1 ORDER BY b.id DESC LIMIT #{LISTED}", slack)
-      .map { |b| b.merge(active: b[:lifted_at].nil?) }
-  end
+  def bans(slack = "") = DB.all(*bans_query(slack)).map { |b| b.merge(active: b[:lifted_at].nil?) }
+  def bans_query(slack = "") = ["SELECT #{BAN_COLUMNS} FROM bans b WHERE ?1 = '' OR b.slack_id = ?1 ORDER BY b.id DESC LIMIT #{LISTED}", slack]
 
   # issue_ban bans a person below the visitor's level until someone lifts the ban.
   def issue_ban(actor, body)
