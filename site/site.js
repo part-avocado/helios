@@ -13,6 +13,15 @@ function initTabs(root = document) {
 }
 initTabs()
 
+// ready takes the loading screen off the page, once its first numbers have
+// arrived or failed to.
+function ready() {
+	const el = document.getElementById('loader')
+	if (!el || 'done' in el.dataset) return
+	el.dataset.done = ''
+	setTimeout(() => el.remove(), 300)
+}
+
 // Copy buttons copy the command next to them, including ones added to the page later.
 document.addEventListener('click', async (e) => {
 	const btn = e.target.closest?.('.copy')

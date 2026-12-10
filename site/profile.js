@@ -82,7 +82,7 @@ async function load() {
 
 initTips($('content'))
 if (handle) {
-	load()
+	load().finally(ready)
 	// Whether they are at it now: the tool only, never the project.
 	const live = `/api/public/v1/users/${encodeURIComponent(handle)}/live`
 	liveFeed(live, live, (s) => {
@@ -91,4 +91,4 @@ if (handle) {
 		$('live-now').innerHTML = text
 	})
 }
-else notice(t('profile.err.noneTitle'), t('profile.err.addressText'))
+else notice(t('profile.err.noneTitle'), t('profile.err.addressText')), ready()

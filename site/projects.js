@@ -171,4 +171,4 @@ $('search').addEventListener('keydown', (e) => {
 })
 $('notice-retry').addEventListener('click', () => load())
 
-load()
+load().finally(ready)

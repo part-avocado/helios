@@ -452,5 +452,5 @@ function onLive(s) {
 }
 
 renderHeatmap() // the year's grid, empty until the numbers arrive
-load()
+load().finally(ready)
 if (hosted && !viewing) liveFeed('/api/live', '/api/live/ws', onLive)

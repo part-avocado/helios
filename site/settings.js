@@ -249,9 +249,11 @@ $('delete-account').addEventListener('click', async (e) => {
 
 // Without an account behind this copy of the site, there is nothing to set.
 if ('hosted' in document.documentElement.dataset) {
-	load().catch((e) => (say($('sync-key-msg'), e.message, false), unloaded('setup-steps', 'computer-list', 'account')))
-	listKeys().catch((e) => (say($('api-msg'), e.message, false), unloaded('api-keys')))
-	listSyncKeys().catch((e) => (say($('sync-key-msg'), e.message, false), unloaded('sync-keys')))
-	api('/api/profile').then(showProfile, (e) => say($('profile-msg'), e.message, false))
+	Promise.allSettled([
+		load().catch((e) => (say($('sync-key-msg'), e.message, false), unloaded('setup-steps', 'computer-list', 'account'))),
+		listKeys().catch((e) => (say($('api-msg'), e.message, false), unloaded('api-keys'))),
+		listSyncKeys().catch((e) => (say($('sync-key-msg'), e.message, false), unloaded('sync-keys'))),
+		api('/api/profile').then(showProfile, (e) => say($('profile-msg'), e.message, false)),
+	]).then(ready)
 }
 else location.replace('dashboard.html')
