@@ -42,7 +42,7 @@ module Dashboard
   # key, or nil for all; pick is [date, span] or nil.
   def summary(all, totals:, range:, project:, pick:, zone:, now:)
     range = RANGES.include?(range) ? range : 30
-    date = ->(ms) { zone.at(Rational(ms, 1000)).strftime("%Y-%m-%d") }
+    date = dates(zone)
     start = ->(d) { (zone.local(d.year, d.month, d.day).to_r * 1000).to_i }
     today = Date.parse(date.(now))
     first = today - (range - 1)
@@ -139,6 +139,24 @@ module Dashboard
       "day" => day(scoped, totals, picked && pick[1] == 1 ? picked : nil, today, start, date),
       "blocks" => listed.map { |b| block(b) }
     }
+  end
+
+  # dates returns what turns a time into its date in zone. It asks the zone
+  # once for each of its offsets, and writes each date once: asking the zone
+  # for each block's date was most of the time a summary took.
+  def dates(zone)
+    offsets = []
+    names = {}
+    lambda do |ms|
+      s = ms.div(1000)
+      found = offsets.find { |from, to, _| s >= from && s < to }
+      unless found
+        period = zone.tzinfo.period_for(Time.at(s).utc)
+        found = [period.start_transition&.timestamp_value || -Float::INFINITY, period.end_transition&.timestamp_value || Float::INFINITY, period.utc_total_offset]
+        offsets << found
+      end
+      names[(s + found[2]).div(86_400)] ||= Time.at(s + found[2]).utc.strftime("%Y-%m-%d")
+    end
   end
 
   # spread shares a block's engaged time out over the hours of the day it spans, in zone.
