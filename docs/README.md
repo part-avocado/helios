@@ -29,6 +29,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 - [Copilot and Cursor](copilot-cursor.md)
 - [OpenCode](opencode.md)
 - [Antigravity](antigravity.md)
+- [Mistral Vibe](vibe.md)
 - [fx](fx.md)
 - [Pi Durable](pi-durable.md)
 - [T3 Code and ACP agents](t3-code.md)

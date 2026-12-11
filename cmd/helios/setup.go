@@ -129,6 +129,9 @@ func runSetup(args []string) {
 	if want("Antigravity") {
 		fmt.Fprintf(w, "  Antigravity\t%s\t%s\n", geminiDir(), antigravityStatus(journal))
 	}
+	if want("Mistral Vibe") {
+		fmt.Fprintf(w, "  Mistral Vibe\t%s\t%s\n", vibeHome(), vibeStatus(journal))
+	}
 	w.Flush()
 	if len(warnings) > 0 {
 		fmt.Printf(txtSetupUnreadable, plural(len(warnings), txtNounLogFile))
@@ -173,6 +176,10 @@ func runSetup(args []string) {
 		checkAntigravity(*yes, *removeHooks)
 		found["Antigravity"] = antigravityInstalled()
 	}
+	if want("Mistral Vibe") {
+		checkVibe(*yes, *removeHooks)
+		found["Mistral Vibe"] = vibeInstalled()
+	}
 	if want("T3 Code") {
 		found["T3 Code"] = checkT3(*yes, *removeHooks)
 	}
@@ -182,7 +189,7 @@ func runSetup(args []string) {
 
 	fmt.Println()
 	anyFound := false
-	for _, tool := range []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx", "T3 Code"} {
+	for _, tool := range []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx", "Mistral Vibe", "T3 Code"} {
 		anyFound = anyFound || found[tool]
 		switch {
 		case !only[tool] || found[tool]:
@@ -192,6 +199,8 @@ func runSetup(args []string) {
 			fmt.Printf(txtSetupNoAntigrav, geminiDir())
 		case tool == "fx":
 			fmt.Print(txtSetupNoFx)
+		case tool == "Mistral Vibe":
+			fmt.Print(txtSetupNoVibe)
 		case tool == "T3 Code":
 			fmt.Print(txtSetupNoT3)
 		default:

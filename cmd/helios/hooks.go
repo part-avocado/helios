@@ -97,6 +97,13 @@ type hookInput struct {
 	Prompt       string   `json:"prompt"`
 	Time         string   `json:"time"`            // when it happened, if the plugin hands it over late
 	Transcript   string   `json:"transcript_path"` // Claude Code's: the session file, read in the cloud for the turn's usage
+	// Mistral Vibe's: whether pre_agent's turn is on its own context, and
+	// post_tool's call, which vibeEdit reads (vibe.go).
+	InputKind  string          `json:"input_kind"`
+	Parent     string          `json:"parent_session_id"`
+	ToolName   string          `json:"tool_name"`
+	ToolStatus string          `json:"tool_status"`
+	ToolInput  json.RawMessage `json:"tool_input"`
 	// What the model read and wrote in the turn that this event ends.
 	TokensIn     int64 `json:"tokens_in"`
 	TokensOut    int64 `json:"tokens_out"`
@@ -130,6 +137,9 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 	if in.FxSurface != "" && (tool != "fx" || in.FxSurface == "subagent") {
 		return ev, "", false
 	}
+	if tool == "vibe" && kind == "edit" && !vibeEdit(&in) {
+		return ev, "", false
+	}
 	if in.Prompt == "" && kind == "prompt" {
 		in.Prompt = in.LastInput
 	}
@@ -139,6 +149,10 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 	}
 	if cwd == "" && len(in.Workspaces) > 0 {
 		cwd = in.Workspaces[0]
+	}
+	// An ACP client's housekeeping session, run by an agent with hooks of its own.
+	if acpScratch(cwd) {
+		return ev, "", false
 	}
 	session := first(in.SessionID, in.SessionID2, in.Conversation, in.AgyID, in.Thread)
 	if session == "" && cwd != "" {
@@ -151,7 +165,8 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 	}
 	// Claude Code may hand its prompt hook text it wrote itself, such as a
 	// background task's notice: that is the agent at work, not a prompt.
-	ev = sources.JournalEvent{Time: now.UTC(), Tool: tool, Event: event, Session: session, Cwd: cwd, Human: kind == "prompt" && !sources.Injected(in.Prompt) && !(tool == "fx" && sources.FxFramed(in.Prompt))}
+	// Mistral Vibe says so when it starts a turn on its own context.
+	ev = sources.JournalEvent{Time: now.UTC(), Tool: tool, Event: event, Session: session, Cwd: cwd, Human: kind == "prompt" && !sources.Injected(in.Prompt) && !(tool == "fx" && sources.FxFramed(in.Prompt)) && in.InputKind != "context"}
 	if ev.Human {
 		s := textscore.Analyze(in.Prompt)
 		ev.Judged, ev.Real, ev.Sim, ev.Low = s.Judged, s.Real, uint64(s.Sim), s.Low

@@ -77,6 +77,7 @@
 	<a href="#copilot-cursor">Copilot and Cursor</a>
 	<a href="#opencode">OpenCode</a>
 	<a href="#antigravity">Antigravity</a>
+	<a href="#vibe">Mistral Vibe</a>
 	<a href="#fx">fx</a>
 	<a href="#pi-durable">Pi Durable</a>
 	<a href="#t3-code">T3 Code and ACP agents</a>
@@ -113,7 +114,7 @@
 	<p>The installer runs <code>helios setup</code>, which asks before each change:</p>
 	<ul>
 		<li>Keep Claude Code transcripts past 30 days.</li>
-		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Copilot, and Cursor.</li>
+		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, and Cursor.</li>
 	</ul>
 	<p>Say yes to each, then use your tools as usual. Details: <a href="#setup">helios setup</a>.</p>
 	<h3>3. See your time</h3>
@@ -179,7 +180,7 @@
 	<p><code>helios setup</code> shows where it found logs for each tool, then asks before each change:</p>
 	<ul>
 		<li><strong>Keep Claude Code history.</strong> Claude Code deletes transcripts after 30 days. Setup raises <code>cleanupPeriodDays</code> to 3650.</li>
-		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, and <a href="#antigravity">Antigravity</a>. They record your work as it happens.</li>
+		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, and <a href="#vibe">Mistral Vibe</a>. They record your work as it happens.</li>
 	</ul>
 	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Setup changes nothing unless you say yes. It keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. <code>-yes</code> accepts everything.</p></div>
 	<h3>Automatic updates and sync</h3>
@@ -188,7 +189,7 @@
 helios setup -auto-sync off</code></pre>
 	<p><code>helios doctor</code> shows both.</p>
 	<h3>One tool</h3>
-	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, or <code>t3</code>. You can name several.</p>
+	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>. You can name several.</p>
 	<p>The Amp plugin is offered even before Amp is installed.</p>
 	<h3>Cloud sessions</h3>
 	<p>Cloud sessions, such as Claude Code on the web or Codex cloud, need hooks committed to the repository. Run <code>helios setup -project</code> there. See <a href="#cloud">Remote sessions</a>.</p>
@@ -581,6 +582,34 @@ HELIOS_KEY=tdk_...</code></pre>
 	<pre><code>helios setup -remove-hooks antigravity</code></pre>
 	<p>On a remote machine? See <a href="#cloud">Remote sessions</a>.</p>
 
+	<h2 id="vibe">Mistral Vibe</h2>
+	<p><code>helios setup</code> (or <code>helios setup vibe</code>) adds hooks to Mistral Vibe's hooks file, <code>~/.vibe/hooks.toml</code>, or <code>$VIBE_HOME/hooks.toml</code> if set. The <code>vibe</code> CLI, the desktop app, and <code>vibe-acp</code> in an editor all run them. helios's hooks sit between two <code># helios:</code> lines, and the rest of the file is kept as it was.</p>
+	<h3>Events</h3>
+	<p>Each hook runs <code>helios hook vibe</code>:</p>
+	<table>
+		<tr><th>Vibe hook</th><th>Recorded as</th></tr>
+		<tr><td><code>pre_agent</code>, for the main agent</td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>notification</code>, when a turn completes or fails</td><td>Turn end.</td></tr>
+		<tr><td><code>session_end</code></td><td>Session end.</td></tr>
+		<tr><td><code>post_tool</code>, for <code>edit</code> and <code>write_file</code></td><td>Lines the edit changed.</td></tr>
+	</table>
+	<ul>
+		<li>A turn Vibe starts on its own, such as when a background task finishes, counts as the agent's work, not your prompt.</li>
+		<li>Subagents run no prompt hook. Their edits count toward the session that started them.</li>
+		<li>An interrupted turn runs no hook, so it ends at your next prompt.</li>
+		<li>Other tool calls start no helios, so the hooks stay cheap on slow computers.</li>
+		<li>The hooks report no tokens, so turns have no token counts.</li>
+		<li>A session in one of Vibe's worktrees counts toward the repository it came from.</li>
+		<li>Time counts from setup on. helios doesn't read Vibe's saved sessions, so past sessions don't count.</li>
+	</ul>
+	<h3>Editors and T3 Code</h3>
+	<p><code>vibe-acp</code> runs the same hooks, so a Vibe session in Zed, a JetBrains IDE, or T3 Code counts once. <code>helios acp</code> passes Vibe through without recording it.</p>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> lists <strong>Mistral Vibe hooks</strong> and says whether they run this helios.</p>
+	<p>If your <code>hooks.toml</code> keeps its hooks in a <code>hooks = [...]</code> array, setup can't add to it. Write them as <code>[[hooks]]</code> tables, then rerun <code>helios setup vibe</code>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks vibe</code></pre>
+
 	<h2 id="fx">fx</h2>
 	<p>helios reads the session logs <a href="https://fx.sh">fx</a> already writes, in <code>~/.fx/sessions/v2</code>, or in <code>$FX_HOME/sessions/v2</code> if set. There is nothing to set up, and past sessions count too.</p>
 	<p>From each session it reads:</p>
@@ -631,7 +660,7 @@ registry.install(Helios)</code></pre>
 		<tr><th>Agent in T3 Code</th><th>How it counts</th></tr>
 		<tr><td>Claude Code</td><td>helios's Claude Code hooks and transcripts, as in a terminal. A provider with its own <code>CLAUDE_CONFIG_DIR</code> is read there too.</td></tr>
 		<tr><td>Codex</td><td>Codex's session logs, in <code>CODEX_HOME</code> or the provider's own Codex home.</td></tr>
-		<tr><td>OpenCode, fx, Antigravity</td><td>Their own logs, hooks, or plugin, set up by <code>helios setup</code>.</td></tr>
+		<tr><td>OpenCode, fx, Antigravity, Mistral Vibe</td><td>Their own logs, hooks, or plugin, set up by <code>helios setup</code>.</td></tr>
 		<tr><td>Any other ACP agent</td><td><code>helios acp</code>, which <code>helios setup t3</code> puts in front of the agent's command. See <a href="#acp-agents">ACP agents</a>.</td></tr>
 	</table>
 	<p>T3 Code's own chores, such as thread titles, commit messages, and pull request text, aren't prompts and don't count.</p>
@@ -655,7 +684,7 @@ registry.install(Helios)</code></pre>
 	<ul>
 		<li>An open session that nobody prompts records nothing, so idle time doesn't count.</li>
 		<li>The tool name is the agent's program, or the package <code>npx</code>, <code>uvx</code>, and the like start. <code>-tool name</code> sets another.</li>
-		<li>Agents whose logs or hooks helios already reads, such as <code>claude-agent-acp</code>, <code>codex-acp</code>, <code>fx</code>, and <code>opencode</code>, pass through without recording, so nothing counts twice.</li>
+		<li>Agents whose logs or hooks helios already reads, such as <code>claude-agent-acp</code>, <code>codex-acp</code>, <code>fx</code>, <code>opencode</code>, and <code>vibe-acp</code>, pass through without recording, so nothing counts twice.</li>
 		<li>If helios can't record an event, the agent runs on as usual.</li>
 	</ul>
 
@@ -815,7 +844,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios setup</code></td><td>Find your tools, keep Claude Code history, and install hooks and plugins.</td></tr>
-		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, or <code>t3</code>.</td></tr>
+		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>.</td></tr>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
 		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
@@ -861,6 +890,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td>Cursor hooks</td><td><code>~/.cursor/hooks.json</code></td></tr>
 		<tr><td>Antigravity hooks</td><td>The <code>helios</code> group in <code>~/.gemini/config/hooks.json</code>.</td></tr>
 		<tr><td>fx hooks</td><td><code>~/.fx/hooks.json</code>, or <code>$FX_HOME/hooks.json</code>.</td></tr>
+		<tr><td>Mistral Vibe hooks</td><td>The block between the <code># helios:</code> lines in <code>~/.vibe/hooks.toml</code>, or <code>$VIBE_HOME/hooks.toml</code>.</td></tr>
 		<tr><td>T3 Code's ACP agents</td><td><code>~/.t3/userdata/settings.json</code>, or <code>$T3CODE_HOME/userdata/settings.json</code>.</td></tr>
 		<tr><td>Worktrees seen</td><td><code>worktrees</code> in the data folder: each worktree's folder and project, so a deleted one still counts toward its repository.</td></tr>
 		<tr><td>Amp plugin</td><td><code>~/.config/amp/plugins/helios.ts</code></td></tr>
@@ -925,7 +955,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<pre><code>helios uninstall</code></pre>
 	<p>After one confirmation, it:</p>
 	<ol>
-		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, and fx, and its Amp and OpenCode plugins. It puts T3 Code's ACP agents back to their own commands.</li>
+		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, fx, and Mistral Vibe, and its Amp and OpenCode plugins. It puts T3 Code's ACP agents back to their own commands.</li>
 		<li>Removes the installer's line from your shell profile, or its folder from your Path on Windows.</li>
 		<li>Asks whether to keep the data folder, which holds this computer's account key and unsent records.</li>
 		<li>Deletes the binary. On Windows, it tells you to delete <code>helios.exe</code> after the window closes.</li>

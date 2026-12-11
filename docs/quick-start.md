@@ -19,7 +19,7 @@ irm https://raw.githubusercontent.com/part-avocado/helios/main/install.ps1 | iex
 The installer runs `helios setup`, which asks before each change:
 
 - Keep Claude Code transcripts past 30 days.
-- Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Copilot, and Cursor.
+- Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, and Cursor.
 
 Say yes to each, then use your tools as usual. Details: [helios setup](setup.md).
 

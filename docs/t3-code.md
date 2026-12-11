@@ -6,7 +6,7 @@
 | --- | --- |
 | Claude Code | helios's Claude Code hooks and transcripts, as in a terminal. A provider with its own `CLAUDE_CONFIG_DIR` is read there too. |
 | Codex | Codex's session logs, in `CODEX_HOME` or the provider's own Codex home. |
-| OpenCode, fx, Antigravity | Their own logs, hooks, or plugin, set up by `helios setup`. |
+| OpenCode, fx, Antigravity, Mistral Vibe | Their own logs, hooks, or plugin, set up by `helios setup`. |
 | Any other ACP agent | `helios acp`, which `helios setup t3` puts in front of the agent's command. See [ACP agents](#acp-agents). |
 
 T3 Code's own chores, such as thread titles, commit messages, and pull request text, aren't prompts and don't count.
@@ -44,5 +44,5 @@ helios starts the agent and passes everything between it and the app through unc
 
 - An open session that nobody prompts records nothing, so idle time doesn't count.
 - The tool name is the agent's program, or the package `npx`, `uvx`, and the like start. `-tool name` sets another.
-- Agents whose logs or hooks helios already reads, such as `claude-agent-acp`, `codex-acp`, `fx`, and `opencode`, pass through without recording, so nothing counts twice.
+- Agents whose logs or hooks helios already reads, such as `claude-agent-acp`, `codex-acp`, `fx`, `opencode`, and `vibe-acp`, pass through without recording, so nothing counts twice.
 - If helios can't record an event, the agent runs on as usual.

@@ -335,6 +335,10 @@ func hookFindings(claudeDir, codexDir, exe string) []finding {
 		}
 		out = append(out, f)
 	}
+	if vibeInstalled() {
+		// The hooks run helios by its short path on Windows when its path has a space.
+		out = append(out, hookFinding(txtCheckVibe, vibeHookExes(), strings.Trim(vibeProgram(exe), `"`), "vibe"))
+	}
 	if b, err := os.ReadFile(openCodePluginPath()); err == nil || openCodeInstalled() {
 		f := hookFinding(txtCheckOpenCode, ampPluginExes(b), exe, "opencode")
 		if f.Level == levelOK && exe != "" && string(b) != string(renderOpenCodePlugin(exe)) {

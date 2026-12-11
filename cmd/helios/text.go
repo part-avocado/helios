@@ -99,7 +99,7 @@ See your time:
 Set up and check:
   helios setup              find your AI tools and add hooks
   helios setup amp          set up only the tools you name: claude, codex, amp,
-                            opencode, antigravity, copilot, cursor, fx, t3
+                            opencode, antigravity, copilot, cursor, fx, vibe, t3
   helios acp -- AGENT       count an ACP agent that an app such as T3 Code or
                             Zed runs: put this in front of its command
   helios status             show setup and sync status
@@ -168,9 +168,9 @@ const (
 	txtLiveHidden     = "  … %s hidden; make the window taller or shorten -since"
 )
 
-// helios setup (setup.go, adapters.go, amp.go, opencode.go, antigravity.go, hooks.go).
+// helios setup (setup.go, adapters.go, amp.go, opencode.go, antigravity.go, vibe.go, hooks.go).
 const (
-	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [fx] [t3]\n" +
+	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [fx] [vibe] [t3]\n" +
 		"       Sets up every tool found, or only those named.\n" +
 		"       helios setup [claude] [codex] [antigravity] [opencode] -project\n" +
 		"       Records time from this repository's cloud sessions: Claude Code on the web,\n" +
@@ -183,7 +183,7 @@ const (
 	txtFlagProject         = "add hooks to this repository so its cloud sessions record time; commit them after (claude, codex, antigravity, opencode; default all)"
 
 	txtSetupErrPrefix    = "helios setup:"
-	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, fx, or t3"
+	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, fx, vibe, or t3"
 	txtSetupProjectOnly  = "helios setup: -project supports Claude Code, Codex, Antigravity, and OpenCode, not %s\n"
 	txtSetupLooking      = "Looking for AI coding tools...\n\n"
 	txtSetupUnreadable   = "\n  Skipped %s that could not be read (`helios -verbose` lists them).\n"
@@ -192,6 +192,7 @@ const (
 	txtSetupNoOpenCode   = "OpenCode not found. If its config is somewhere else, set OPENCODE_CONFIG_DIR.\n"
 	txtSetupNoAntigrav   = "Antigravity not found (looked for its settings in %s).\n"
 	txtSetupNoFx         = "fx not found. If its folder is somewhere else, set FX_HOME.\n"
+	txtSetupNoVibe       = "Mistral Vibe not found. If its folder is somewhere else, set VIBE_HOME.\n"
 	txtSetupNoT3         = "T3 Code not found. If its folder is somewhere else, set T3CODE_HOME.\n"
 	txtSetupToolNotFound = "%s not found. If its logs are somewhere else, pass -%s-dir.\n"
 	txtSetupNoTools      = "No supported tools found. If your logs are somewhere else, pass\n" +
@@ -254,7 +255,7 @@ const (
 
 	txtT3SetupFailed = "\n  Could not set up T3 Code in %s: %v\n"
 	txtT3Skipped     = "\n  Skipped T3 Code: %v.\n"
-	txtT3Counted     = "\n  T3 Code: its Claude Code, Codex, OpenCode, fx, and Antigravity threads count under those tools (%s)\n"
+	txtT3Counted     = "\n  T3 Code: its Claude Code, Codex, OpenCode, fx, Antigravity, and Mistral Vibe threads count under those tools (%s)\n"
 	txtT3Confirm     = "\n  Run T3 Code's %s through helios, so their prompts count? This edits %s [Y/n] "
 	txtT3Added       = "  Done. T3 Code picks it up on its own; agents already running count from their next start.\n"
 	txtT3Registry    = "  %s from the ACP Registry can't be counted. To count one, add it in T3 Code as a local command\n" +
@@ -266,6 +267,14 @@ const (
 	txtAntigravInstalled   = "\n  Antigravity hooks: installed (%s)\n"
 	txtAntigravConfirm     = "\n  Add helios hooks to Antigravity? This edits %s [Y/n] "
 	txtAntigravAdded       = "  Added. New Antigravity conversations use them (see Customizations, Hooks).\n"
+
+	// Mistral Vibe hooks.
+	txtVibeSkipped     = "\n  Skipped Mistral Vibe hooks: %v.\n"
+	txtVibeSetupFailed = "\n  Could not set up Mistral Vibe hooks in %s: %v\n"
+	txtVibeInstalled   = "\n  Mistral Vibe hooks: installed (%s)\n"
+	txtVibeConfirm     = "\n  Add helios hooks to Mistral Vibe? This edits %s [Y/n] "
+	txtVibeAdded       = "  Added. New Vibe sessions use them; restart open ones.\n"
+	txtVibeInlineHooks = "its hooks are in a `hooks = [...]` array; write them as [[hooks]] tables and rerun"
 
 	// The Amp plugin.
 	txtAmpAppOnly = "\n  Amp app found (%s), but its threads run in Amp's cloud, where helios can't see them.\n" +
@@ -481,6 +490,7 @@ const (
 	txtCheckAmp        = "Amp plugin"
 	txtCheckOpenCode   = "OpenCode plugin"
 	txtCheckFx         = "fx hooks"
+	txtCheckVibe       = "Mistral Vibe hooks"
 
 	// What each check found, and what to do about it.
 	txtHeliosNoPath      = "%s (%v)"
@@ -603,8 +613,8 @@ const (
 	txtFlagUninstallYes = "don't ask; also deletes the data folder unless -keep-data is set"
 	txtFlagKeepData     = "keep the data folder"
 
-	txtUninstallIntro = "Removes helios's hooks (Claude Code, Codex, Antigravity, Cursor, Copilot),\n" +
-		"its Amp and OpenCode plugins, and the installer's PATH line.\n"
+	txtUninstallIntro = "Removes helios's hooks (Claude Code, Codex, Antigravity, Cursor, Copilot, fx,\n" +
+		"Mistral Vibe), its Amp and OpenCode plugins, and the installer's PATH line.\n"
 	txtUninstallThenDelete = "Then deletes %s.\n"
 	txtUninstallWaiting    = "\n%s not sent yet. To send them first, stop here and run\n" +
 		"`helios relay -verbose` and `helios sync`.\n"

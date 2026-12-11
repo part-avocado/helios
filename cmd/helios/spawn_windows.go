@@ -17,3 +17,18 @@ func detach(cmd *exec.Cmd) {
 		CreationFlags: createNoWindow | syscall.CREATE_NEW_PROCESS_GROUP,
 	}
 }
+
+// shortPath is p's short (8.3) form, which has no spaces, or p when the
+// volume keeps no short names.
+func shortPath(p string) string {
+	long, err := syscall.UTF16PtrFromString(p)
+	if err != nil {
+		return p
+	}
+	buf := make([]uint16, syscall.MAX_PATH)
+	n, err := syscall.GetShortPathName(long, &buf[0], uint32(len(buf)))
+	if err != nil || n == 0 || int(n) > len(buf) {
+		return p
+	}
+	return syscall.UTF16ToString(buf[:n])
+}

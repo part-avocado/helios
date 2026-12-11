@@ -337,6 +337,7 @@ html[data-hosted] body.app .nav .own-profile-link { display: none; }
 	--t-antigravity: #7fe3e3;
 	--t-fx: #e6e6e6;
 	--t-pi-durable: #c3e86b;
+	--t-vibe: #ff7a1a;
 }
 html[data-theme="light"] {
 	--t-claude: #d9622b;
@@ -348,6 +349,7 @@ html[data-theme="light"] {
 	--t-antigravity: #1a8c8c;
 	--t-fx: #3d3d3d;
 	--t-pi-durable: #5e8a12;
+	--t-vibe: #c24f00;
 }
 .day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 8px; font-size: 13px; color: var(--muted); }
 .day-total { margin-top: 4px; font: 400 48px/1 var(--display); letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; }

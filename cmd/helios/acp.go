@@ -43,6 +43,9 @@ var acpCounted = map[string]string{
 	"codex-acp":        "codex", // Codex's core, writing to $CODEX_HOME/sessions
 	"fx":               "fx",    // `fx acp` writes fx's session logs
 	"opencode":         "opencode",
+	"vibe-acp":         "vibe", // Mistral Vibe runs the hooks in ~/.vibe/hooks.toml
+	"mistral-vibe":     "vibe", // uvx --from mistral-vibe vibe-acp
+	"vibe":             "vibe",
 }
 
 // acpScratch reports whether a session's folder is one a client makes for

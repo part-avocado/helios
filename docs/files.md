@@ -22,6 +22,7 @@ helios keeps its files in one data folder:
 | Cursor hooks | `~/.cursor/hooks.json` |
 | Antigravity hooks | The `helios` group in `~/.gemini/config/hooks.json`. |
 | fx hooks | `~/.fx/hooks.json`, or `$FX_HOME/hooks.json`. |
+| Mistral Vibe hooks | The block between the `# helios:` lines in `~/.vibe/hooks.toml`, or `$VIBE_HOME/hooks.toml`. |
 | T3 Code's ACP agents | `~/.t3/userdata/settings.json`, or `$T3CODE_HOME/userdata/settings.json`. |
 | Worktrees seen | `worktrees` in the data folder: each worktree's folder and project, so a deleted one still counts toward its repository. |
 | Amp plugin | `~/.config/amp/plugins/helios.ts` |

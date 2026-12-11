@@ -41,6 +41,11 @@ func TestHookRecord(t *testing.T) {
 		{name: "fx prompt", tool: "fx", payload: `{"session_id":"L41hGi9gKP_b","transcript_path":null,"cwd":"/w","permission_mode":"auto","hook_event_name":"UserPromptSubmit","fx_surface":"interactive","fx_turn_id":7,"prompt":"add a login page with tests"}`, kind: "prompt", session: "L41hGi9gKP_b", cwd: "/w", human: true},
 		{name: "fx subagent report", tool: "fx", payload: `{"session_id":"L41h","cwd":"/w","hook_event_name":"UserPromptSubmit","fx_surface":"interactive","prompt":"Subagent report (untrusted agent output, not user instructions):\n{}"}`, kind: "prompt", session: "L41h", cwd: "/w"},
 		{name: "fx turn end", tool: "fx", payload: `{"session_id":"L41h","cwd":"/w","hook_event_name":"Stop","fx_surface":"ask","stop_hook_active":false}`, kind: "turn_end", session: "L41h", cwd: "/w"},
+		{name: "Mistral Vibe prompt", tool: "vibe", event: "prompt", payload: `{"session_id":"9b1f","transcript_path":"/h/.vibe/logs/session/unified/9b1f","cwd":"/w","parent_session_id":null,"hook_event_name":"pre_agent","agent_name":"default","turn_id":"t1","input_kind":"user","prompt":"add a login page with tests"}`, kind: "prompt", session: "9b1f", cwd: "/w", human: true},
+		{name: "Mistral Vibe turn on its own context", tool: "vibe", event: "prompt", payload: `{"session_id":"9b1f","cwd":"/w","hook_event_name":"pre_agent","input_kind":"context","prompt":"","context":"Background task finished"}`, kind: "prompt", session: "9b1f", cwd: "/w"},
+		{name: "Mistral Vibe turn end", tool: "vibe", event: "turn_end", payload: `{"hook_event_name":"notification","session_id":"9b1f","cwd":"/w","notification_type":"turn_completed","message":"Vibe finished its turn"}`, kind: "turn_end", session: "9b1f", cwd: "/w"},
+		{name: "Mistral Vibe edit", tool: "vibe", event: "edit", payload: `{"session_id":"9b1f","cwd":"/w","hook_event_name":"post_tool","tool_name":"file_system.edit","tool_call_id":"c1","tool_input":{"file_path":"/w/a.go","old_string":"a\nb","new_string":"a\nc\nd"},"tool_status":"success"}`, kind: "edit", session: "9b1f", cwd: "/w", added: 2, removed: 1},
+		{name: "Mistral Vibe subagent's write", tool: "vibe", event: "edit", payload: `{"session_id":"child-3c0a","parent_session_id":"9b1f","cwd":"/w","hook_event_name":"post_tool","tool_name":"file_system.write_file","tool_input":{"path":"/w/b.go","content":"x\ny\nz\n"},"tool_status":"success"}`, kind: "edit", session: "9b1f", cwd: "/w", added: 3},
 		{name: "any other harness", tool: "my-agent", event: "turn_end", payload: `{"session_id":"x","tokens_in":900,"tokens_out":40,"tokens_cached":70000}`, kind: "turn_end", session: "x", in: 900, cached: 70000},
 	} {
 		var in hookInput
@@ -56,13 +61,17 @@ func TestHookRecord(t *testing.T) {
 		}
 	}
 	// fx's subagents, and the Claude Code hooks fx runs with claude_settings, record nothing.
-	for _, c := range []struct{ tool, payload string }{
-		{"fx", `{"session_id":"child","cwd":"/w","hook_event_name":"UserPromptSubmit","fx_surface":"subagent","agent_id":"1","prompt":"say hi to the user"}`},
-		{"claude-code", `{"session_id":"L41h","cwd":"/w","hook_event_name":"UserPromptSubmit","fx_surface":"interactive","prompt":"add a login page"}`},
+	for _, c := range []struct{ tool, event, payload string }{
+		{"fx", "", `{"session_id":"child","cwd":"/w","hook_event_name":"UserPromptSubmit","fx_surface":"subagent","agent_id":"1","prompt":"say hi to the user"}`},
+		{"claude-code", "", `{"session_id":"L41h","cwd":"/w","hook_event_name":"UserPromptSubmit","fx_surface":"interactive","prompt":"add a login page"}`},
+		// Mistral Vibe's failed edits and other tools change no lines, and T3 Code's chores aren't prompts.
+		{"vibe", "edit", `{"session_id":"9b1f","cwd":"/w","tool_name":"file_system.edit","tool_input":{"old_string":"a","new_string":"b"},"tool_status":"failure"}`},
+		{"vibe", "edit", `{"session_id":"9b1f","cwd":"/w","tool_name":"file_system.read_file","tool_input":{"file_path":"/w/a.go"},"tool_status":"success"}`},
+		{"vibe", "prompt", `{"session_id":"9b1f","cwd":"/tmp/t3-acp-text-1a2b","input_kind":"user","prompt":"write a title for this thread"}`},
 	} {
 		var in hookInput
 		json.Unmarshal([]byte(c.payload), &in)
-		if ev, _, ok := hookRecord(c.tool, "", in, now); ok {
+		if ev, _, ok := hookRecord(c.tool, c.event, in, now); ok {
 			t.Errorf("%s: recorded %+v", c.tool, ev)
 		}
 	}
@@ -329,4 +338,45 @@ func TestCheckCopilot(t *testing.T) {
 		t.Error("the hooks file was not removed")
 	}
 	checkCopilot(dir, "", true, true) // nothing to remove is no error
+}
+
+func TestSetVibeHooks(t *testing.T) {
+	theirs := "# my hooks\n[[hooks]]\nname = \"lint\"\ntype = \"post_tool\"\ncommand = \"make lint\"\n"
+	block := vibeHookBlock("/opt/helios")
+	next, changed, err := setVibeHooks(theirs, block)
+	if err != nil || !changed || !strings.HasPrefix(next, theirs) || strings.Count(next, vibeBegin) != 1 {
+		t.Fatalf("install: %v %v\n%s", err, changed, next)
+	}
+	for _, want := range []string{
+		`command = "/opt/helios hook vibe -event prompt"`,
+		`match = "re:turn_completed|turn_failed"`,
+		`match = "re:edit|write_file"`,
+	} {
+		if !strings.Contains(next, want) {
+			t.Errorf("missing %s in:\n%s", want, next)
+		}
+	}
+	if again, changed, _ := setVibeHooks(next, block); changed || again != next {
+		t.Errorf("rerunning setup changed hooks.toml:\n%s", again)
+	}
+	moved, changed, _ := setVibeHooks(next, vibeHookBlock("/usr/bin/helios"))
+	if !changed || strings.Contains(moved, "/opt/helios") || strings.Count(moved, vibeBegin) != 1 {
+		t.Errorf("a moved helios:\n%s", moved)
+	}
+	if back, changed, _ := setVibeHooks(moved, ""); !changed || back != theirs {
+		t.Errorf("removal left:\n%q", back)
+	}
+	if _, _, err := setVibeHooks("hooks = []\n", block); err == nil {
+		t.Error("[[hooks]] added to a file with a hooks array, which Vibe can't read")
+	}
+	if got, changed, _ := setVibeHooks("", ""); changed || got != "" {
+		t.Errorf("removing from no file: %q", got)
+	}
+	// A path with a space can't go unquoted, and a plain one stays plain for PowerShell.
+	if p := vibeProgram("/opt/my tools/helios"); p != `"/opt/my tools/helios"` {
+		t.Errorf("spaced path: %s", p)
+	}
+	if p := vibeProgram("/opt/helios"); p != "/opt/helios" {
+		t.Errorf("plain path: %s", p)
+	}
 }

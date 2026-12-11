@@ -25,7 +25,7 @@ Flags for `helios`:
 | Command | Action |
 | --- | --- |
 | `helios setup` | Find your tools, keep Claude Code history, and install hooks and plugins. |
-| `helios setup amp` | The same, for only the tools you name: `claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `fx`, or `t3`. |
+| `helios setup amp` | The same, for only the tools you name: `claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `fx`, `vibe`, or `t3`. |
 | `helios setup -project` | Write hooks into this repository for [cloud sessions](cloud.md): `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, and an OpenCode plugin. Name tools, as in `helios setup claude -project`, to write only theirs. |
 | `helios status` | Show the synced account, each tool's hooks, records waiting to send, and the last sync. |
 | `helios doctor` | Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key. |

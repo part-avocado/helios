@@ -65,6 +65,10 @@ var harnesses = []harness{
 	// extension (pi-durable/helios.ts), which names the contract's kinds. There
 	// is nothing for `helios setup` to change.
 	{Tool: "pi-durable", Name: "Pi Durable", Kinds: map[string]string{"prompt": "prompt", "turn_end": "turn_end", "edit": "edit"}},
+	// Mistral Vibe's hooks each pass the contract's kind with -event (vibe.go).
+	{Tool: "vibe", Name: "Mistral Vibe", Names: []string{"vibe", "mistral-vibe", "mistral"}, Kinds: map[string]string{
+		"prompt": "prompt", "turn_end": "turn_end", "session_end": "session_end", "edit": "edit",
+	}},
 }
 
 

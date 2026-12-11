@@ -13,3 +13,6 @@ import (
 func detach(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 }
+
+// shortPath is p: only Windows has short names.
+func shortPath(p string) string { return p }

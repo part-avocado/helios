@@ -6,7 +6,7 @@ See how much time you spend working with AI coding tools, per project. Nothing t
 - **Claude Code, Codex, and fx:** helios reads the logs they already write.
 - **T3 Code and other ACP apps:** a T3 Code thread counts under the agent it runs, and `helios acp` counts any other ACP agent.
 - **Pi Durable:** the host program installs helios's extension, [`pi-durable/helios.ts`](pi-durable/helios.ts).
-- **Amp, OpenCode, Antigravity, GitHub Copilot, and Cursor:** `helios setup` adds hooks or plugins.
+- **Amp, OpenCode, Antigravity, Mistral Vibe, GitHub Copilot, and Cursor:** `helios setup` adds hooks or plugins.
 - **Cloud sessions** (Claude Code on the web, Codex cloud, Amp's cloud, Codespaces, remote servers): see [Remote sessions](docs/cloud.md).
 - **Chat apps** such as claude.ai: see [Connectors](docs/connectors.md).
 
@@ -36,7 +36,7 @@ Details: [Install](docs/install.md).
 
 `helios setup` finds your tools and asks before each change: keep Claude Code transcripts past 30 days, and add each tool's hooks or plugin. It keeps your own hooks and is safe to rerun.
 
-- **One tool:** `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `fx`, or `t3`.
+- **One tool:** `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `fx`, `vibe`, or `t3`.
 - **Cloud sessions of a repository:** run `helios setup -project` in it and commit what it writes.
 - **Remove hooks:** `helios setup -remove-hooks`, or `helios setup -remove-hooks amp` for one tool.
 
@@ -96,6 +96,7 @@ More: [The report](docs/report.md), [Commands and flags](docs/commands.md), [Lin
 | fx | `$FX_HOME/sessions/v2`, `~/.fx/sessions/v2`, plus hooks in `~/.fx/hooks.json` once fx's hooks ship |
 | Pi Durable | The journal, written by the extension the host installs, [`pi-durable/helios.ts`](pi-durable/helios.ts) |
 | Antigravity (App, CLI, and IDE) | The journal, written by hooks in `~/.gemini/config/hooks.json` |
+| Mistral Vibe (CLI, app, and `vibe-acp`) | The journal, written by hooks in `~/.vibe/hooks.toml` (`$VIBE_HOME`) |
 | Claude Code on the web, Codex cloud, OpenCode or Antigravity on a remote VM | Your helios site, sent by hooks in cloud mode (`helios setup -project` commits them to the repository) |
 | Claude on the web, the Claude apps, ChatGPT, and other MCP chat apps | Your helios site, through its connector at `/mcp` |
 | T3 Code | Each thread counts under its agent. Local ACP agents run through `helios acp`, which `helios setup t3` sets up. Worktree threads count toward their repository. |
@@ -104,7 +105,7 @@ More: [The report](docs/report.md), [Commands and flags](docs/commands.md), [Lin
 
 Override the Claude Code and Codex folders with `-claude-dir` and `-codex-dir`.
 
-Each tool has a page: [Claude Code](docs/claude-code.md), [Codex](docs/codex.md), [Amp](docs/amp.md), [Copilot and Cursor](docs/copilot-cursor.md), [OpenCode](docs/opencode.md), [Antigravity](docs/antigravity.md), [fx](docs/fx.md), [Pi Durable](docs/pi-durable.md), [T3 Code and ACP](docs/t3-code.md).
+Each tool has a page: [Claude Code](docs/claude-code.md), [Codex](docs/codex.md), [Amp](docs/amp.md), [Copilot and Cursor](docs/copilot-cursor.md), [OpenCode](docs/opencode.md), [Antigravity](docs/antigravity.md), [Mistral Vibe](docs/vibe.md), [fx](docs/fx.md), [Pi Durable](docs/pi-durable.md), [T3 Code and ACP](docs/t3-code.md).
 
 ### The journal
 
