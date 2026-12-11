@@ -38,7 +38,7 @@ var version = "dev"
 const noiseThreshold = 0.5
 
 // helpCommands are the commands people run, for `helios help <command>` and typo suggestions.
-var helpCommands = []string{"setup", "dashboard", "calibrate", "export", "login", "sync", "status", "doctor", "ping", "update", "uninstall"}
+var helpCommands = []string{"setup", "dashboard", "calibrate", "export", "login", "sync", "status", "doctor", "ping", "update", "uninstall", "acp"}
 
 func main() {
 	// helios help sync is helios sync -h.
@@ -52,6 +52,9 @@ func main() {
 			return
 		case "hook":
 			runHook(os.Args[2:])
+			return
+		case "acp":
+			runAcp(os.Args[2:])
 			return
 		case "dashboard":
 			runDashboard(os.Args[2:])
@@ -427,7 +430,25 @@ func localProjects() func(sources.Raw) (timeline.Project, string) {
 
 // resolveProject names a project by its git remote, else its repository root,
 // else its directory. It also returns the directory to read vocabulary from.
+// A worktree is its repository's main checkout (worktree.go).
 func resolveProject(cwd, gitURL string) (timeline.Project, string) {
+	if top, main := worktreeOf(cwd); main != "" {
+		if gitURL == "" {
+			gitURL = gitOut(cwd, "config", "--get", "remote.origin.url")
+		}
+		p := nameProject(main, gitURL)
+		noteWorktree(top, p.Key, main)
+		return p, main
+	}
+	if gitURL == "" && cwd != "" && !exists(cwd) {
+		if n, ok := notedWorktree(cwd); ok {
+			return nameProject(n.Main, n.Key), n.Main
+		}
+		// A T3 Code worktree helios never saw: at least its repository's name, not its branch's.
+		if repo := t3WorktreeRepo(cwd); repo != "" {
+			return nameProject(repo, ""), ""
+		}
+	}
 	root := cwd
 	if top := gitOut(cwd, "rev-parse", "--show-toplevel"); top != "" {
 		root = filepath.FromSlash(top)

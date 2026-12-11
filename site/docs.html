@@ -79,6 +79,7 @@
 	<a href="#antigravity">Antigravity</a>
 	<a href="#fx">fx</a>
 	<a href="#pi-durable">Pi Durable</a>
+	<a href="#t3-code">T3 Code and ACP agents</a>
 	<a href="#cloud">Remote sessions</a>
 	<a href="#connectors">Connectors</a>
 	<a href="#own-harness">Add your own harness</a>
@@ -187,7 +188,7 @@
 helios setup -auto-sync off</code></pre>
 	<p><code>helios doctor</code> shows both.</p>
 	<h3>One tool</h3>
-	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, or <code>fx</code>. You can name several.</p>
+	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, or <code>t3</code>. You can name several.</p>
 	<p>The Amp plugin is offered even before Amp is installed.</p>
 	<h3>Cloud sessions</h3>
 	<p>Cloud sessions, such as Claude Code on the web or Codex cloud, need hooks committed to the repository. Run <code>helios setup -project</code> there. See <a href="#cloud">Remote sessions</a>.</p>
@@ -624,6 +625,40 @@ registry.install(Helios)</code></pre>
 		<li>A hook that Pi Durable runs again after a crash may record a prompt twice.</li>
 	</ul>
 
+	<h2 id="t3-code">T3 Code</h2>
+	<p><a href="https://t3.codes">T3 Code</a> runs your coding agents and gives them one window on desktop, web, and phone. A T3 Code thread is a session of the agent it runs, so its time counts under that agent, in the thread's project.</p>
+	<table>
+		<tr><th>Agent in T3 Code</th><th>How it counts</th></tr>
+		<tr><td>Claude Code</td><td>helios's Claude Code hooks and transcripts, as in a terminal. A provider with its own <code>CLAUDE_CONFIG_DIR</code> is read there too.</td></tr>
+		<tr><td>Codex</td><td>Codex's session logs, in <code>CODEX_HOME</code> or the provider's own Codex home.</td></tr>
+		<tr><td>OpenCode, fx, Antigravity</td><td>Their own logs, hooks, or plugin, set up by <code>helios setup</code>.</td></tr>
+		<tr><td>Any other ACP agent</td><td><code>helios acp</code>, which <code>helios setup t3</code> puts in front of the agent's command. See <a href="#acp-agents">ACP agents</a>.</td></tr>
+	</table>
+	<p>T3 Code's own chores, such as thread titles, commit messages, and pull request text, aren't prompts and don't count.</p>
+	<h3>Worktrees</h3>
+	<p>T3 Code can give each thread its own git worktree, in <code>~/.t3/worktrees/&lt;repo&gt;/&lt;branch&gt;</code>. Time in a worktree counts toward its repository, named after the main checkout or its remote, not after the worktree's folder.</p>
+	<p>helios remembers each worktree it sees, so a thread still counts toward its repository after T3 Code deletes the worktree. The same goes for worktrees you make yourself with <code>git worktree add</code>, with any tool.</p>
+	<h3>Set up</h3>
+	<p>Run <code>helios setup</code>, or <code>helios setup t3</code> for T3 Code alone. It finds T3 Code in <code>~/.t3</code>, or in <code>$T3CODE_HOME</code>, and asks before it changes anything.</p>
+	<p>Its only change is to ACP agents you added as a local command, in T3 Code's <strong>Settings, Providers, Local ACP command</strong>. It edits each one in <code>~/.t3/userdata/settings.json</code> so T3 Code starts it through helios: the command becomes helios, and its arguments <code>acp -- &lt;your command&gt; &lt;your arguments&gt;</code>. T3 Code picks up the change by itself. <code>helios setup -remove-hooks t3</code> puts each command back as it was.</p>
+	<p>An agent added from the ACP Registry can't be counted: T3 Code starts it itself, with no command to put helios in front of. To count one, add it as a local command instead.</p>
+	<h3 id="acp-agents">ACP agents</h3>
+	<p>The <a href="https://agentclientprotocol.com">Agent Client Protocol</a> is how apps such as T3 Code, Zed, and JetBrains IDEs drive a coding agent. To count an agent in any of them, put <code>helios acp --</code> in front of the agent's command in the app's settings:</p>
+	<pre><code>helios acp -- dsh --profile acp</code></pre>
+	<p>helios starts the agent and passes everything between it and the app through unchanged. Along the way it records:</p>
+	<table>
+		<tr><th>What it sees</th><th>Recorded as</th></tr>
+		<tr><td>A message you send (<code>session/prompt</code>)</td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td>The end of the work it started</td><td>Turn end, with tokens in, out, and cached when the agent reports them.</td></tr>
+		<tr><td>A finished tool call with a diff</td><td>Lines changed.</td></tr>
+	</table>
+	<ul>
+		<li>An open session that nobody prompts records nothing, so idle time doesn't count.</li>
+		<li>The tool name is the agent's program, or the package <code>npx</code>, <code>uvx</code>, and the like start. <code>-tool name</code> sets another.</li>
+		<li>Agents whose logs or hooks helios already reads, such as <code>claude-agent-acp</code>, <code>codex-acp</code>, <code>fx</code>, and <code>opencode</code>, pass through without recording, so nothing counts twice.</li>
+		<li>If helios can't record an event, the agent runs on as usual.</li>
+	</ul>
+
 	<h2 id="cloud">Remote sessions</h2>
 	<p>Agents that run somewhere other than your own computer need a little more setup. Which kind is yours?</p>
 	<table>
@@ -753,6 +788,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<h3>Connect</h3>
 	<ul>
 		<li><strong>Tools with hooks like Claude Code's:</strong> point the prompt and stop hooks at <code>helios hook mytool</code>.</li>
+		<li><strong>Agents an app runs over ACP:</strong> run them through <code>helios acp</code>. See <a href="#acp-agents">ACP agents</a>.</li>
 		<li><strong>Tools with plugins:</strong> run the same command from the plugin, as helios's Amp plugin does with <code>helios hook amp</code>.</li>
 	</ul>
 
@@ -779,7 +815,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios setup</code></td><td>Find your tools, keep Claude Code history, and install hooks and plugins.</td></tr>
-		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, or <code>fx</code>.</td></tr>
+		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, or <code>t3</code>.</td></tr>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
 		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
@@ -825,6 +861,8 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td>Cursor hooks</td><td><code>~/.cursor/hooks.json</code></td></tr>
 		<tr><td>Antigravity hooks</td><td>The <code>helios</code> group in <code>~/.gemini/config/hooks.json</code>.</td></tr>
 		<tr><td>fx hooks</td><td><code>~/.fx/hooks.json</code>, or <code>$FX_HOME/hooks.json</code>.</td></tr>
+		<tr><td>T3 Code's ACP agents</td><td><code>~/.t3/userdata/settings.json</code>, or <code>$T3CODE_HOME/userdata/settings.json</code>.</td></tr>
+		<tr><td>Worktrees seen</td><td><code>worktrees</code> in the data folder: each worktree's folder and project, so a deleted one still counts toward its repository.</td></tr>
 		<tr><td>Amp plugin</td><td><code>~/.config/amp/plugins/helios.ts</code></td></tr>
 		<tr><td>OpenCode plugin</td><td><code>~/.config/opencode/plugins/helios.ts</code></td></tr>
 		<tr><td>Settings backups</td><td><code>settings.json.helios-backup</code>, next to the original.</td></tr>
@@ -887,7 +925,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<pre><code>helios uninstall</code></pre>
 	<p>After one confirmation, it:</p>
 	<ol>
-		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, and fx, and its Amp and OpenCode plugins.</li>
+		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, and fx, and its Amp and OpenCode plugins. It puts T3 Code's ACP agents back to their own commands.</li>
 		<li>Removes the installer's line from your shell profile, or its folder from your Path on Windows.</li>
 		<li>Asks whether to keep the data folder, which holds this computer's account key and unsent records.</li>
 		<li>Deletes the binary. On Windows, it tells you to delete <code>helios.exe</code> after the window closes.</li>

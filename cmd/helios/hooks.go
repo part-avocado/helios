@@ -199,7 +199,11 @@ func first(s ...string) string {
 // it prints the record a payload makes and writes nothing. With -project,
 // which a repository's committed hooks pass, it does nothing where the
 // person's own Claude Code settings already run helios's hook.
-func runHook(args []string) {
+func runHook(args []string) { runHookFrom(args, os.Stdin) }
+
+// runHookFrom is runHook reading the payload from stdin, which `helios acp`
+// sets to the events it sees.
+func runHookFrom(args []string, stdin io.Reader) {
 	check := false
 	defer func() {
 		if r := recover(); r != nil && check {
@@ -251,7 +255,7 @@ func runHook(args []string) {
 	if notify {
 		b = []byte(payload)
 	} else {
-		b, _ = io.ReadAll(io.LimitReader(os.Stdin, 32<<20))
+		b, _ = io.ReadAll(io.LimitReader(stdin, 32<<20))
 	}
 	var in hookInput
 	if json.Unmarshal(b, &in) != nil {
@@ -333,6 +337,12 @@ func runHook(args []string) {
 		return
 	}
 	interrupted := ev.Human && found && last.Human
+	// A worktree's project is noted while its folder is there to tell (worktree.go).
+	if top, _ := worktreeOf(ev.Cwd); top != "" && !siteSet() {
+		if _, ok := notedWorktree(ev.Cwd); !ok {
+			resolveProject(ev.Cwd, "")
+		}
+	}
 	if err := sources.AppendJournal(dataDir(), ev); err != nil {
 		fmt.Fprintln(os.Stderr, txtHookPrefix, err)
 	}

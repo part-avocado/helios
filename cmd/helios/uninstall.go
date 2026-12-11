@@ -49,6 +49,7 @@ func runUninstall(args []string) {
 	checkOpenCodePlugin(true, true)
 	checkAntigravity(true, true)
 	checkFx(true, true)
+	checkT3(true, true)
 
 	if exeErr == nil {
 		dir := filepath.Dir(exe)

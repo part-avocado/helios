@@ -33,8 +33,10 @@ func locations(claudeFlag, codexFlag string) []location {
 	if xdg == "" {
 		xdg = filepath.Join(home, ".config")
 	}
-	claude := pick(claudeFlag, os.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(home, ".claude"), filepath.Join(xdg, "claude"))
-	codex := pick(codexFlag, os.Getenv("CODEX_HOME"), filepath.Join(home, ".codex"))
+	// T3 Code can give an agent a home of its own (t3.go).
+	t3Claude, t3Codex := t3Homes()
+	claude := pick(claudeFlag, os.Getenv("CLAUDE_CONFIG_DIR"), append([]string{filepath.Join(home, ".claude"), filepath.Join(xdg, "claude")}, t3Claude...)...)
+	codex := pick(codexFlag, os.Getenv("CODEX_HOME"), append([]string{filepath.Join(home, ".codex")}, t3Codex...)...)
 
 	parseClaude := sources.ClaudeParser() // load's Dedupe counts copied usage once across dirs
 	var out []location

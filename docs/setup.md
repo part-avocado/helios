@@ -21,7 +21,7 @@ helios setup -auto-sync off
 
 ## One tool
 
-Name it: `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, or `fx`. You can name several.
+Name it: `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `fx`, or `t3`. You can name several.
 
 The Amp plugin is offered even before Amp is installed.
 

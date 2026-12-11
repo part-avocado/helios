@@ -29,6 +29,7 @@ const (
 	txtNounProblem   = "problem"
 	txtNounMinute    = "minute"
 	txtNounOlderLine = "older line"
+	txtNounAcpAgent  = "ACP agent"
 
 	// Durations, counts, and times.
 	txtMinutes      = "%dm"
@@ -98,7 +99,9 @@ See your time:
 Set up and check:
   helios setup              find your AI tools and add hooks
   helios setup amp          set up only the tools you name: claude, codex, amp,
-                            opencode, antigravity, copilot, cursor
+                            opencode, antigravity, copilot, cursor, fx, t3
+  helios acp -- AGENT       count an ACP agent that an app such as T3 Code or
+                            Zed runs: put this in front of its command
   helios status             show setup and sync status
   helios doctor             find problems and how to fix them
   helios ping               check that this machine's time reaches your site
@@ -167,7 +170,7 @@ const (
 
 // helios setup (setup.go, adapters.go, amp.go, opencode.go, antigravity.go, hooks.go).
 const (
-	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [fx]\n" +
+	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [fx] [t3]\n" +
 		"       Sets up every tool found, or only those named.\n" +
 		"       helios setup [claude] [codex] [antigravity] [opencode] -project\n" +
 		"       Records time from this repository's cloud sessions: Claude Code on the web,\n" +
@@ -180,7 +183,7 @@ const (
 	txtFlagProject         = "add hooks to this repository so its cloud sessions record time; commit them after (claude, codex, antigravity, opencode; default all)"
 
 	txtSetupErrPrefix    = "helios setup:"
-	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, or fx"
+	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, fx, or t3"
 	txtSetupProjectOnly  = "helios setup: -project supports Claude Code, Codex, Antigravity, and OpenCode, not %s\n"
 	txtSetupLooking      = "Looking for AI coding tools...\n\n"
 	txtSetupUnreadable   = "\n  Skipped %s that could not be read (`helios -verbose` lists them).\n"
@@ -189,6 +192,7 @@ const (
 	txtSetupNoOpenCode   = "OpenCode not found. If its config is somewhere else, set OPENCODE_CONFIG_DIR.\n"
 	txtSetupNoAntigrav   = "Antigravity not found (looked for its settings in %s).\n"
 	txtSetupNoFx         = "fx not found. If its folder is somewhere else, set FX_HOME.\n"
+	txtSetupNoT3         = "T3 Code not found. If its folder is somewhere else, set T3CODE_HOME.\n"
 	txtSetupToolNotFound = "%s not found. If its logs are somewhere else, pass -%s-dir.\n"
 	txtSetupNoTools      = "No supported tools found. If your logs are somewhere else, pass\n" +
 		"-claude-dir or -codex-dir.\n"
@@ -247,6 +251,14 @@ const (
 	txtFxHooksOff    = "installed, but fx's hooks are off; fx's session logs still count"
 	txtFxHooksOffFix = "In an fx that has hooks, run `fx config set experimental.hooks true` and `fx hook trust`."
 	txtFxTurnOn      = "  fx hooks are off. Turn them on with `fx config set experimental.hooks true`, in an fx that has hooks.\n"
+
+	txtT3SetupFailed = "\n  Could not set up T3 Code in %s: %v\n"
+	txtT3Skipped     = "\n  Skipped T3 Code: %v.\n"
+	txtT3Counted     = "\n  T3 Code: its Claude Code, Codex, OpenCode, fx, and Antigravity threads count under those tools (%s)\n"
+	txtT3Confirm     = "\n  Run T3 Code's %s through helios, so their prompts count? This edits %s [Y/n] "
+	txtT3Added       = "  Done. T3 Code picks it up on its own; agents already running count from their next start.\n"
+	txtT3Registry    = "  %s from the ACP Registry can't be counted. To count one, add it in T3 Code as a local command\n" +
+		"  instead (Settings, Providers, Local ACP command), then rerun `helios setup t3`.\n"
 
 	// Antigravity hooks.
 	txtAntigravSkipped     = "\n  Skipped Antigravity hooks: %v.\n"
@@ -309,6 +321,17 @@ const (
 	txtHookNotRecorded = "helios hook: not recorded: needs a session_id and an event: prompt, turn_end, session_start, session_end, or edit\n"
 	txtHookCheck       = "kind: %s\nrecord: %s\n"
 	txtHookCheckStdout = "stdout: %s\n"
+)
+
+// helios acp (acp.go). Its stdout is the agent's, so these go to stderr.
+const (
+	txtAcpUsage = "Usage: helios acp [-tool name] -- <agent command> [args...]\n" +
+		"       Runs an ACP agent for an editor or app such as T3 Code or Zed, passes\n" +
+		"       everything through unchanged, and records its prompts and turns.\n" +
+		"\n"
+	txtFlagAcpTool = "the tool name to record the agent's time under (default: from its command)"
+	txtAcpPrefix   = "helios acp:"
+	txtAcpCounted  = "helios acp: %s is counted from its own logs or hooks; passing it through without recording\n"
 )
 
 // helios dashboard (dashboard.go).

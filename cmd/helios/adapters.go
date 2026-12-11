@@ -119,8 +119,9 @@ var turnEnds = func() map[string]map[string]bool {
 }()
 
 // setupNames maps the names `helios setup` accepts to the tool they mean.
+// T3 Code runs other tools, whose events are theirs, so it is no harness.
 var setupNames = func() map[string]string {
-	out := map[string]string{}
+	out := map[string]string{"t3": "T3 Code", "t3code": "T3 Code", "t3-code": "T3 Code"}
 	for _, h := range harnesses {
 		for _, n := range h.Names {
 			out[n] = h.Name

@@ -33,4 +33,5 @@ It stays out of your tool's way:
 ## Connect
 
 - **Tools with hooks like Claude Code's:** point the prompt and stop hooks at `helios hook mytool`.
+- **Agents an app runs over ACP:** run them through `helios acp`. See [ACP agents](t3-code.md#acp-agents).
 - **Tools with plugins:** run the same command from the plugin, as helios's Amp plugin does with `helios hook amp`.

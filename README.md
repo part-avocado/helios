@@ -4,6 +4,7 @@
 See how much time you spend working with AI coding tools, per project. Nothing to keep running:
 
 - **Claude Code, Codex, and fx:** helios reads the logs they already write.
+- **T3 Code and other ACP apps:** a T3 Code thread counts under the agent it runs, and `helios acp` counts any other ACP agent.
 - **Pi Durable:** the host program installs helios's extension, [`pi-durable/helios.ts`](pi-durable/helios.ts).
 - **Amp, OpenCode, Antigravity, GitHub Copilot, and Cursor:** `helios setup` adds hooks or plugins.
 - **Cloud sessions** (Claude Code on the web, Codex cloud, Amp's cloud, Codespaces, remote servers): see [Remote sessions](docs/cloud.md).
@@ -35,7 +36,7 @@ Details: [Install](docs/install.md).
 
 `helios setup` finds your tools and asks before each change: keep Claude Code transcripts past 30 days, and add each tool's hooks or plugin. It keeps your own hooks and is safe to rerun.
 
-- **One tool:** `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, or `fx`.
+- **One tool:** `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `fx`, or `t3`.
 - **Cloud sessions of a repository:** run `helios setup -project` in it and commit what it writes.
 - **Remove hooks:** `helios setup -remove-hooks`, or `helios setup -remove-hooks amp` for one tool.
 
@@ -97,11 +98,13 @@ More: [The report](docs/report.md), [Commands and flags](docs/commands.md), [Lin
 | Antigravity (App, CLI, and IDE) | The journal, written by hooks in `~/.gemini/config/hooks.json` |
 | Claude Code on the web, Codex cloud, OpenCode or Antigravity on a remote VM | Your helios site, sent by hooks in cloud mode (`helios setup -project` commits them to the repository) |
 | Claude on the web, the Claude apps, ChatGPT, and other MCP chat apps | Your helios site, through its connector at `/mcp` |
+| T3 Code | Each thread counts under its agent. Local ACP agents run through `helios acp`, which `helios setup t3` sets up. Worktree threads count toward their repository. |
+| ACP agents in Zed, JetBrains, and other apps | The journal, written by `helios acp -- <agent command>` |
 | Any other harness | The journal, written by `helios hook <tool>`. See [Add your own harness](docs/own-harness.md). |
 
 Override the Claude Code and Codex folders with `-claude-dir` and `-codex-dir`.
 
-Each tool has a page: [Claude Code](docs/claude-code.md), [Codex](docs/codex.md), [Amp](docs/amp.md), [Copilot and Cursor](docs/copilot-cursor.md), [OpenCode](docs/opencode.md), [Antigravity](docs/antigravity.md), [fx](docs/fx.md), [Pi Durable](docs/pi-durable.md).
+Each tool has a page: [Claude Code](docs/claude-code.md), [Codex](docs/codex.md), [Amp](docs/amp.md), [Copilot and Cursor](docs/copilot-cursor.md), [OpenCode](docs/opencode.md), [Antigravity](docs/antigravity.md), [fx](docs/fx.md), [Pi Durable](docs/pi-durable.md), [T3 Code and ACP](docs/t3-code.md).
 
 ### The journal
 

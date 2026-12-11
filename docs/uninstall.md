@@ -6,7 +6,7 @@ helios uninstall
 
 After one confirmation, it:
 
-1. Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, and fx, and its Amp and OpenCode plugins.
+1. Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, and fx, and its Amp and OpenCode plugins. It puts T3 Code's ACP agents back to their own commands.
 2. Removes the installer's line from your shell profile, or its folder from your Path on Windows.
 3. Asks whether to keep the data folder, which holds this computer's account key and unsent records.
 4. Deletes the binary. On Windows, it tells you to delete `helios.exe` after the window closes.

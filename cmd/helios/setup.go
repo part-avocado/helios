@@ -173,13 +173,16 @@ func runSetup(args []string) {
 		checkAntigravity(*yes, *removeHooks)
 		found["Antigravity"] = antigravityInstalled()
 	}
+	if want("T3 Code") {
+		found["T3 Code"] = checkT3(*yes, *removeHooks)
+	}
 	if _, err := exec.LookPath("git"); err != nil {
 		fmt.Print(txtSetupNoGit)
 	}
 
 	fmt.Println()
 	anyFound := false
-	for _, tool := range []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx"} {
+	for _, tool := range []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx", "T3 Code"} {
 		anyFound = anyFound || found[tool]
 		switch {
 		case !only[tool] || found[tool]:
@@ -189,6 +192,8 @@ func runSetup(args []string) {
 			fmt.Printf(txtSetupNoAntigrav, geminiDir())
 		case tool == "fx":
 			fmt.Print(txtSetupNoFx)
+		case tool == "T3 Code":
+			fmt.Print(txtSetupNoT3)
 		default:
 			fmt.Printf(txtSetupToolNotFound, tool, strings.ToLower(strings.Fields(tool)[0]))
 		}
