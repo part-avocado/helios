@@ -82,6 +82,9 @@ async function load() {
 	$('me-since').textContent = new Intl.DateTimeFormat(LANG, { dateStyle: 'long' }).format(me.created_at)
 	$('me-role').textContent = t(`settings.account.role.${['superadmin', 'neoadmin', 'reviewer'][me.level] ?? 'member'}`) + (me.ban ? t('settings.account.banned') : '')
 	showBan(me.ban)
+	// A banned account can't be deleted (the server refuses too).
+	$('delete-banned').hidden = !me.ban
+	$('delete-field').hidden = $('delete-account').hidden = Boolean(me.ban)
 }
 
 

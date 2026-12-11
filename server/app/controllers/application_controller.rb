@@ -231,6 +231,8 @@ class ApplicationController < ActionController::API
       body = "{\"exported_at\":#{Helios.now_ms},\"profile\":#{profile},\"computers\":#{Reports.reports_json(user.id)}}"
       return reply(200, { "content-type" => "application/json", "content-disposition" => 'attachment; filename="helios-data.json"', "cache-control" => "no-store" }, body)
     when "DELETE /api/account"
+      # A banned person keeps their account, so a new one can't leave the ban behind.
+      raise Refusal.new(403, "This account is banned, so it can’t be deleted. A reviewer can lift the ban.") if user.ban
       Reports.delete_user(user.id)
       return json({}, cookies: [Auth.clear_session(request)])
     when "GET /api/sync-keys" then return json(keys: Auth.sync_keys(user))

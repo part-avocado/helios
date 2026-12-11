@@ -389,6 +389,7 @@
 		"settings.delete.confirmLabel": "Type <b>delete</b> to confirm",
 		"settings.delete.word": "delete",
 		"settings.delete.go": "Delete account",
+		"settings.delete.banned": "Banned accounts can’t be deleted. A reviewer can lift the ban.",
 
 		"settings.dlg.syncKey": "Your new sync key",
 		"settings.dlg.syncKeyP": "Copy it now. You won't see it again. On that computer, run:",
@@ -884,6 +885,7 @@
 		"settings.delete.confirmLabel": "確認のため <b>delete</b> と入力",
 		"settings.delete.word": "delete",
 		"settings.delete.go": "アカウントを削除",
+		"settings.delete.banned": "停止中のアカウントは削除できません。停止はレビュー担当者が解除できます。",
 
 		"settings.dlg.syncKey": "新しい同期キー",
 		"settings.dlg.syncKeyP": "今すぐコピーしてください。再表示されません。そのコンピューターで次を実行:",

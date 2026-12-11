@@ -56,3 +56,19 @@ class AccountDeletionTest < ActiveSupport::TestCase
     refute_nil deleted[:deleted_at]
   end
 end
+
+# A banned person can't delete their account to start over without the ban.
+class BannedDeletionTest < ActionDispatch::IntegrationTest
+  test "a banned account can't be deleted" do
+    slack = "U#{SecureRandom.hex(5).upcase}"
+    ENV["DEV_LOGIN"] = slack
+    host! "localhost"
+    DB.run("INSERT INTO bans (slack_id, reason, by_slack_id, by_level, at) VALUES (?, 'testing', 'U0ADMIN', 0, ?)", slack, Helios.now_ms)
+    delete "/api/account", headers: { "Origin" => "http://localhost" }
+    assert_response 403
+    assert_match "banned", response.body
+    assert_nil DB.first("SELECT deleted_at FROM users WHERE slack_id = ?", slack)[:deleted_at]
+  ensure
+    ENV.delete("DEV_LOGIN")
+  end
+end
