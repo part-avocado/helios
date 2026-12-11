@@ -125,6 +125,49 @@ type Block struct {
 	Cached  int64     `json:"tokens_cached"`
 	Lines
 	Tools []string `json:"tools"`
+	// ToolSeconds is how much of Engaged each tool earned (toolSeconds).
+	ToolSeconds map[string]Seconds `json:"tool_seconds,omitempty"`
+}
+
+// tagged is a stretch of credited time and the tool that earned it.
+type tagged struct {
+	Interval
+	tool string
+}
+
+// toolSeconds divides the credited time within span among the tools that
+// earned it: a moment one tool alone was credited is that tool's, and a
+// moment several were is split evenly among them, so the shares add up to
+// the span's engaged time. A tool that was credited for a minute of a
+// two-hour block gets that minute, not half the block.
+func toolSeconds(credited []tagged, span Interval) map[string]Seconds {
+	var in []tagged
+	var cuts []time.Time
+	for _, t := range credited {
+		if t.Start.Before(span.End) && t.End.After(span.Start) {
+			in = append(in, t)
+			cuts = append(cuts, later(t.Start, span.Start), earlier(t.End, span.End))
+		}
+	}
+	slices.SortFunc(cuts, func(a, b time.Time) int { return a.Compare(b) })
+	out := map[string]Seconds{}
+	var tools []string
+	for i := 1; i < len(cuts); i++ {
+		from, to := cuts[i-1], cuts[i]
+		if !to.After(from) {
+			continue
+		}
+		tools = tools[:0]
+		for _, t := range in {
+			if !t.Start.After(from) && !t.End.Before(to) && !slices.Contains(tools, t.tool) {
+				tools = append(tools, t.tool)
+			}
+		}
+		for _, tool := range tools {
+			out[tool] += Seconds(to.Sub(from) / time.Duration(len(tools)))
+		}
+	}
+	return out
 }
 
 type Lines struct {
@@ -183,10 +226,6 @@ func Days(iv []Interval, loc *time.Location) []Day {
 }
 
 func Build(sessions []Session, r Rules) Report {
-	type tagged struct {
-		Interval
-		tool string
-	}
 	type acc struct {
 		project  Project
 		credited []tagged
@@ -274,6 +313,7 @@ func Build(sessions []Session, r Rules) Report {
 				}
 			}
 			slices.Sort(b.Tools)
+			b.ToolSeconds = toolSeconds(a.credited, span)
 			rep.Blocks = append(rep.Blocks, b)
 		}
 	}

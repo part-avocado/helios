@@ -302,7 +302,7 @@ class Hub
       s = Timeline.totals(list, from, from + DAY)
       projects = s[:projects].transform_values { |p| [Timeline.js_round(p[:witnessed] / 1000.0), Timeline.js_round(p[:unwitnessed] / 1000.0), p[:prompts]] }
       day_blocks = computer == "" ? [] : Timeline.blocks(list, from, from + DAY).map do |b|
-        [b[:start], b[:end], Timeline.js_round(b[:engaged] / 1000.0), b[:prompts], b[:in], b[:out], b[:added], b[:removed], b[:project], b[:tools].join(","), b[:cached]]
+        [b[:start], b[:end], Timeline.js_round(b[:engaged] / 1000.0), b[:prompts], b[:in], b[:out], b[:added], b[:removed], b[:project], b[:tools].join(","), b[:cached], b[:tool_ms].transform_values { |ms| Timeline.js_round(ms / 1000.0) }]
       end
       [<<~SQL, user_id, computer, day, Timeline.js_round(s[:witnessed] / 1000.0), Timeline.js_round(s[:unwitnessed] / 1000.0), s[:prompts], s[:tokens_in], s[:tokens_out], s[:lines_added], s[:lines_removed],
         INSERT INTO prompt_days (user_id, computer_id, day, witnessed_seconds, unwitnessed_seconds, prompts, tokens_in, tokens_out, lines_added, lines_removed, projects, sha256, rules, updated_at, blocks, uncapped_seconds, tokens_cached)

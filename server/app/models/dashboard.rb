@@ -32,8 +32,18 @@ module Dashboard
       next if s.nil? || e.nil?
       key = b["project"]["key"].to_s
       { key: key, name: (b["project"]["name"] || key).to_s, s: s, e: e, engaged: num.(b["engaged_seconds"]), prompts: num.(b["prompts"]),
-        tin: num.(b["tokens_in"]), tout: num.(b["tokens_out"]), tcached: num.(b["tokens_cached"]), tools: Array(b["tools"]).map(&:to_s) }
+        tin: num.(b["tokens_in"]), tout: num.(b["tokens_out"]), tcached: num.(b["tokens_cached"]), tools: Array(b["tools"]).map(&:to_s),
+        tool_seconds: (b["tool_seconds"].is_a?(Hash) ? b["tool_seconds"] : {}).to_h { |t, v| [t.to_s, num.(v)] } }
     end
+  end
+
+  # tool_time is each tool's engaged seconds in a block: as its report counted
+  # them, or, in a report from before helios counted them, the block's time
+  # split evenly among its tools.
+  def tool_time(b)
+    return b[:tool_seconds] unless b[:tool_seconds].empty?
+    names = b[:tools].empty? ? ["unknown"] : b[:tools]
+    names.each_with_object(Hash.new(0.0)) { |t, h| h[t] += b[:engaged].to_f / names.length }
   end
 
   # summary adds up blocks (from blocks) for the page. totals are the day
@@ -82,8 +92,7 @@ module Dashboard
     window.each do |b|
       sums.each_key { |k| sums[k] += b[k] }
       spread(b, zone) { |h, share| hours[h] += share }
-      names = b[:tools].empty? ? ["unknown"] : b[:tools]
-      names.each { |t| tools[t] += b[:engaged].to_f / names.length }
+      tool_time(b).each { |t, s| tools[t] += s }
     end
     sums[:engaged] = win_day.values.sum if totals
 
@@ -186,8 +195,7 @@ module Dashboard
       p["tokens_in"] += b[:tin]
       p["tokens_out"] += b[:tout]
       p["tokens_cached"] += b[:tcached]
-      names = b[:tools].empty? ? ["unknown"] : b[:tools]
-      names.each { |t| p[:tools][t] += b[:engaged].to_f / names.length }
+      tool_time(b).each { |t, s| p[:tools][t] += s }
     end
     total = out.values.sum { |p| p["engaged_seconds"] }
     out.values.map do |p|

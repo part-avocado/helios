@@ -42,6 +42,11 @@ func TestBuild(t *testing.T) {
 			if bl.Start.Equal(t0) && (bl.Prompts != 2 || len(bl.Tools) != 2) {
 				t.Errorf("first block: prompts %d tools %v, want 2 prompts and both tools", bl.Prompts, bl.Tools)
 			}
+			// Codex is credited 15:00-15:04 and Claude Code 15:01-15:03: the
+			// minutes they share are split, and the rest are Codex's alone.
+			if bl.Start.Equal(t0) && (min(bl.ToolSeconds["codex"]) != 3 || min(bl.ToolSeconds["claude-code"]) != 1 || len(bl.ToolSeconds) != 2) {
+				t.Errorf("first block's tool seconds = %v, want codex 3m and claude-code 1m", bl.ToolSeconds)
+			}
 		}
 	}
 	want := []string{"15:00-15:04 4m0s", "15:45-15:52 7m0s"}

@@ -380,8 +380,9 @@ module Timeline
           b[:engaged] += x[:end] - [x[:start], covered].max if x[:end] > covered
           b[:end] = [b[:end], x[:end]].max
           b[:tools] << x[:tool] unless b[:tools].include?(x[:tool])
+          b[:spans] << x
         else
-          mine << { project: project, start: x[:start], end: x[:end], engaged: x[:end] - x[:start], prompts: 0, in: 0, out: 0, cached: 0, added: 0, removed: 0, tools: [x[:tool]] }
+          mine << { project: project, start: x[:start], end: x[:end], engaged: x[:end] - x[:start], prompts: 0, in: 0, out: 0, cached: 0, added: 0, removed: 0, tools: [x[:tool]], spans: [x] }
         end
         covered = [covered, x[:end]].max
       end
@@ -395,8 +396,23 @@ module Timeline
         b[:added] += r["added"] || 0
         b[:removed] += r["removed"] || 0
       end
+      mine.each { |b| b[:tool_ms] = tool_ms(b.delete(:spans)) }
       out.concat(mine)
     end
     stable_sort(out) { |b| b[:start] }
+  end
+
+  # tool_ms divides a block's credited stretches among the tools that earned
+  # them, in milliseconds: a moment one tool alone was credited is that
+  # tool's, and a moment several were is split evenly among them, as
+  # toolSeconds does in Go (internal/timeline).
+  def tool_ms(spans)
+    cuts = spans.flat_map { |x| [x[:start], x[:end]] }.uniq.sort
+    out = Hash.new(0.0)
+    cuts.each_cons(2) do |from, to|
+      tools = spans.select { |x| x[:start] <= from && x[:end] >= to }.map { |x| x[:tool] }.uniq
+      tools.each { |t| out[t] += (to - from).fdiv(tools.length) }
+    end
+    out
   end
 end

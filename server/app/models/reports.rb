@@ -306,10 +306,10 @@ module Reports
     blocks = []
     rows.each do |d|
       JSON.parse(d[:projects]).each { |key, (w, u)| projects[key] += w + u }
-      JSON.parse(d[:blocks]).each do |start, finish, engaged, prompts, tin, tout, added, removed, key, tools, cached|
+      JSON.parse(d[:blocks]).each do |start, finish, engaged, prompts, tin, tout, added, removed, key, tools, cached, tool_seconds|
         blocks << { "project" => { "key" => key, "name" => name_of(key) }, "start" => Helios.iso(start), "end" => Helios.iso(finish), "engaged_seconds" => engaged, "prompts" => prompts,
                     "tokens_in" => tin, "tokens_out" => tout, "tokens_cached" => cached || 0, "lines_added" => added, "lines_removed" => removed, "lines_kept" => 0,
-                    "tools" => tools.to_s.empty? ? [] : tools.split(",") }
+                    "tools" => tools.to_s.empty? ? [] : tools.split(","), "tool_seconds" => tool_seconds || {} }
       end
     end
     report = {

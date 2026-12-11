@@ -128,6 +128,23 @@ type sumBlock struct {
 	engaged               float64
 	prompts, in, out, cch float64
 	tools                 []string
+	toolSecs              map[string]float64
+}
+
+// toolTime calls add with each tool's engaged seconds in b: as its report
+// counted them, or, in a report from before helios counted them, the block's
+// time split evenly among its tools.
+func (b sumBlock) toolTime(add func(tool string, secs float64)) {
+	if len(b.toolSecs) > 0 {
+		for t, s := range b.toolSecs {
+			add(t, s)
+		}
+		return
+	}
+	names := toolsOr(b.tools)
+	for _, t := range names {
+		add(t, b.engaged/float64(len(names)))
+	}
 }
 
 func toolsOr(t []string) []string {
@@ -166,8 +183,15 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 
 	all := make([]sumBlock, 0, len(blocks))
 	for _, b := range blocks {
+		var secs map[string]float64
+		for t, s := range b.ToolSeconds {
+			if secs == nil {
+				secs = map[string]float64{}
+			}
+			secs[t] = float64(time.Duration(s) / time.Second)
+		}
 		all = append(all, sumBlock{b.Project.Key, b.Project.Name, b.Start.UnixMilli(), b.End.UnixMilli(), float64(time.Duration(b.Engaged) / time.Second),
-			float64(b.Prompts), float64(b.In), float64(b.Out), float64(b.Cached), b.Tools})
+			float64(b.Prompts), float64(b.In), float64(b.Out), float64(b.Cached), b.Tools, secs})
 	}
 	var named *sumBlock
 	for i := range all {
@@ -242,10 +266,7 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		out += b.out
 		cached += b.cch
 		spread(b, loc, func(h int, v float64) { hours[h] += v })
-		names := toolsOr(b.tools)
-		for _, t := range names {
-			tools[t] += b.engaged / float64(len(names))
-		}
+		b.toolTime(func(t string, s float64) { tools[t] += s })
 	}
 	if totals != nil {
 		engaged = 0
@@ -442,10 +463,7 @@ func projectTotals(all []sumBlock, inWindow func(sumBlock) bool) []SummaryProjec
 		a.in += b.in
 		a.out += b.out
 		a.cched += b.cch
-		names := toolsOr(b.tools)
-		for _, t := range names {
-			a.tools[t] += b.engaged / float64(len(names))
-		}
+		b.toolTime(func(t string, s float64) { a.tools[t] += s })
 	}
 	var total float64
 	for _, a := range out {

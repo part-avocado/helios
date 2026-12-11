@@ -222,5 +222,23 @@
 			"hours": [[9, 1800, 50], [10, 1800, 50]],
 			"streak": 1
 		}
+	},
+	{
+		"name": "each tool gets the time it was credited in a block; a report from before that splits a block evenly",
+		"tz": "UTC",
+		"now": "2026-12-08T18:00:00Z",
+		"options": { "range": 7, "project": "", "pick": "", "span": 0 },
+		"totals": null,
+		"blocks": [
+			{ "project": { "key": "a", "name": "A" }, "start": "2026-12-08T13:00:00Z", "end": "2026-12-08T15:00:00Z", "engaged_seconds": 7200, "prompts": 2, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp", "claude-code"], "tool_seconds": { "amp": 60, "claude-code": 7140 } },
+			{ "project": { "key": "b", "name": "B" }, "start": "2026-12-08T10:00:00Z", "end": "2026-12-08T10:30:00Z", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp", "fx"] }
+		],
+		"expect": {
+			"tools": [{ "tool": "claude-code", "engaged_seconds": 7140, "share": 79 }, { "tool": "amp", "engaged_seconds": 960, "share": 11 }, { "tool": "fx", "engaged_seconds": 900, "share": 10 }],
+			"projects": [
+				{ "key": "a", "name": "A", "engaged_seconds": 7200, "prompts": 2, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code", "amp"], "last_active": 1796742000000, "share": 80 },
+				{ "key": "b", "name": "B", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp", "fx"], "last_active": 1796725800000, "share": 20 }
+			]
+		}
 	}
 ]

@@ -61,6 +61,16 @@ class HubTest < ActiveSupport::TestCase
     assert_equal %w[rails worker], stored
   end
 
+  test "a block's time goes to the tools that earned it, not evenly to each" do
+    rec = ->(tool, session, min, human) { JSON.generate(t: Time.at((@noon + min * 60_000) / 1000.0).utc.iso8601(3), tool: tool, event: human ? "prompt" : "turn_end", session: session, project: "p", human: human) }
+    # Codex is credited from 0 to 4 minutes in, and Claude Code from 1 to 3: they share two minutes.
+    Hub.for(@user).add(Reports::CLOUD, 0, [rec.("codex", "x", 0, true), rec.("codex", "x", 1, false), rec.("codex", "x", 30, false), rec.("claude-code", "y", 1, true), rec.("claude-code", "y", 3, false)])
+    Hub.for(@user).flush
+    _, blocks, totals = Reports.dashboard_input(@user)
+    tools = Dashboard.summary(blocks, totals: totals, range: 7, project: nil, pick: nil, zone: Dashboard.zone("UTC"), now: Helios.now_ms)["tools"]
+    assert_equal [["codex", 180], ["claude-code", 60]], tools.map { |t| [t["tool"], t["engaged_seconds"]] }
+  end
+
   test "a restart before the flush loses nothing" do
     post("a")
     Hub.for(@user).flush
