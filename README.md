@@ -208,7 +208,7 @@ Moving a site from the TypeScript Worker: its per-account Durable Objects held e
 
 ### Server notes
 
-- **Deleted accounts.** The log stays; full reports are deleted.
+- **Deleted accounts.** Everything the account sent stays for reviewers. Its Hack Club Auth and Slack IDs move aside, so signing in again makes a new account.
 - **Limits.** Past an upload limit the site answers 429 with `Retry-After`, and helios keeps the records to send later.
 - **Caps.** A record claiming over 200 million tokens or a million lines is capped there and flagged for review.
 - **Old versions.** With `MIN_VERSION` set, older helios versions get a 426 telling them to run `helios update`.

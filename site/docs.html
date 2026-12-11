@@ -250,7 +250,7 @@ helios setup -auto-sync off</code></pre>
 		<tr><td>Sources</td><td>Each synced source and its last sync. Remove one to drop its hours.</td></tr>
 		<tr><td>Data</td><td>Upload a stats file from a computer that can't reach the site: make it with <code>helios export -o stats.json</code> and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file.</td></tr>
 		<tr><td>API</td><td>Read keys, for a script or another site to read your stats. See <a href="#public-api">Public API</a>.</td></tr>
-		<tr><td>Account</td><td>Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which removes all your sources and stats from the site.</td></tr>
+		<tr><td>Account</td><td>Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which signs you out, stops your sync keys, and takes down your profile. Reviewers keep its data.</td></tr>
 	</table>
 	<p>A sync key is a password that lets one source send your hours. It can't read your stats. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only what uses it.</p>
 	<p>Sign out from the sidebar, or the top-right menu on a narrow window.</p>
@@ -340,7 +340,7 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>Your site's admins</strong> (<a href="#review-app">neoadmins and superadmins</a>). Everything you synced.</li>
 		<li><strong>Anyone.</strong> What your <a href="#profile">public profile</a> shows.</li>
 	</ul>
-	<p>Deleting your account (Settings, Account) removes your stats. Admins keep your Slack ID and a record of what your sources reported, without project names.</p>
+	<p>Deleting your account (Settings, Account) stops your sync keys and takes down your profile. Reviewers keep everything it sent. If you sign in again, you start with a new, empty account.</p>
 	<h3>Credit</h3>
 	<p>helios doesn't credit hours. Programs that pay or credit hours read your time through the <a href="#stats-api">Stats API</a> and decide what counts.</p>
 	<p>To host the site yourself, see <a href="#run-server">Running a server</a>.</p>
@@ -841,7 +841,8 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<h3>Kept</h3>
 	<ul>
 		<li><strong>Records</strong> are kept in R2 for good.</li>
-		<li><strong>Reports</strong> your computers send, with those counts and times, are kept for reviewers. Deleting your account deletes them.</li>
+		<li><strong>Reports</strong> your computers send, with those counts and times, are kept for reviewers.</li>
+		<li><strong>A deleted account's data</strong> stays for reviewers to audit: its name, Slack ID, computers and their details, records, reports, project names, and log. Deleting your account stops your sync keys and takes down your public profile, and signing in again starts a new, empty account.</li>
 		<li><strong>Your public profile</strong> shows your hours, days, and named projects to anyone, unless you make it private.</li>
 	</ul>
 	<h3>Check what's sent</h3>
@@ -1053,7 +1054,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 	<pre><code>curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/stats?slack=U012ABCDEF&amp;start=2026-01-01&amp;end=2026-03-31"</code></pre>
 	<table>
 		<tr><th>Parameter</th><th>Meaning</th></tr>
-		<tr><td><code>slack</code></td><td>The person's Slack ID. Neoadmins and superadmins may send <code>id</code>, the account number, instead.</td></tr>
+		<tr><td><code>slack</code></td><td>The person's Slack ID. It answers for the account the Slack ID has now, or without one, the latest deleted account that had it. Neoadmins and superadmins may send <code>id</code>, the account number, instead, which also reaches a deleted account.</td></tr>
 		<tr><td><code>start</code>, <code>end</code></td><td>Optional. Days, such as <code>2026-01-31</code>, on the person's own clock, inclusive. Default: all time.</td></tr>
 		<tr><td><code>project</code></td><td>Optional. Project names, comma-separated, or keys for neoadmins and superadmins. Default: every project.</td></tr>
 		<tr><td><code>flags</code></td><td>Optional. <code>true</code> reads the records behind the answer, at most 400 days, and lists flags to look at.</td></tr>

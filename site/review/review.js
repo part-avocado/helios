@@ -795,7 +795,7 @@ function summaryView(b) {
 			<div class="stat"><div class="label">Flagged reports</div><div class="value${b.flagged_reports ? ' bad' : ''}">${b.flagged_reports}</div><div class="hint">${b.flagged_reports ? 'ask a neoadmin to read them' : 'nothing stood out'}</div></div>
 		</div>
 		${projectsSection(b)}
-		<p class="muted fine">Totals are self-reported: they show activity, not proof. Time on two computers at once may be double counted.${p.deleted_at ? ' Account deleted: nothing more will arrive.' : ''}</p>
+		<p class="muted fine">Totals are self-reported: they show activity, not proof. Time on two computers at once may be double counted.${p.deleted_at ? ' Account deleted: nothing more will arrive.' : ''}${b.deleted_accounts ? ` This Slack ID also had ${plural(b.deleted_accounts, 'deleted account')}, which a neoadmin can read.` : ''}</p>
 	</div>`
 }
 
@@ -981,7 +981,8 @@ function fullView(b) {
 		['Slack ID', p.slack_id ? `<code>${esc(p.slack_id)}</code>` : 'None'],
 		['Joined', esc(longDate(p.created_at))],
 		['Account', `#${p.id}`],
-		...(p.deleted_at ? [['Deleted', esc(longDate(p.deleted_at)) + '. Its log is kept.']] : []),
+		...(p.deleted_at ? [['Deleted', esc(longDate(p.deleted_at)) + '. Its records and log are kept.']] : []),
+		...(b.accounts?.length ? [['Other accounts', b.accounts.map((a) => `<a href="#/person/id:${a.id}">#${a.id}</a> ${a.deleted_at ? `deleted ${esc(longDate(a.deleted_at))}` : 'now'}`).join('<br>')]] : []),
 	]
 	return `<div class="review">
 		<a class="back" href="#/people"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>All people</a>
@@ -1001,7 +1002,7 @@ function fullView(b) {
 			<div class="panel">
 				<h2>Account</h2>
 				<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-				${p.deleted_at ? '' : `<a class="btn small" href="/dashboard?user=${p.id}">Open dashboard</a>`}
+				<a class="btn small" href="/dashboard?user=${p.id}">Open dashboard</a>
 			</div>
 			<div class="panel">
 				<h2>Computers</h2>
@@ -1013,7 +1014,7 @@ function fullView(b) {
 					`<tr><td colspan="5" class="muted">${p.deleted_at ? 'None. They deleted their account.' : 'None. They signed in but haven\'t synced.'}</td></tr>`}
 				</table></div>
 			</div>
-			${p.slack_id ? accessPanel(p.slack_id, b.access) : ''}
+			${p.slack_id && !p.deleted_at ? accessPanel(p.slack_id, b.access) : ''}
 			${banPanel(p.slack_id, b.access ?? { ban: false, lift: false }, b.bans)}
 			${logPanel(b)}
 		</div>

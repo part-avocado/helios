@@ -103,10 +103,11 @@ module Auth
   def dev_login(request) = %w[localhost 127.0.0.1].include?(request.host) ? Helios.env("DEV_LOGIN") : ""
 
   # save_user creates the person's account on their first sign-in and updates it after.
+  # A deleted account let go of its hca_id (Reports.delete_user), so signing in again makes a new one.
   def save_user(hca_id, slack_id, name, avatar = nil)
     row = DB.first(<<~SQL, hca_id, slack_id, name, no_key, Helios.now_ms, avatar)
       INSERT INTO users (hca_id, slack_id, name, api_key, created_at, handle, avatar_url) VALUES (?, ?, ?, ?, ?, 'u-' || lower(hex(randomblob(6))), ?)
-      ON CONFLICT (hca_id) DO UPDATE SET slack_id = excluded.slack_id, name = excluded.name, deleted_at = NULL,
+      ON CONFLICT (hca_id) DO UPDATE SET slack_id = excluded.slack_id, name = excluded.name,
       	handle = coalesce(users.handle, excluded.handle), avatar_url = coalesce(excluded.avatar_url, users.avatar_url)
       RETURNING id
     SQL

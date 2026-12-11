@@ -77,7 +77,7 @@ If the server asks for your sync key, it was revoked. Run `helios login` again.
 - **Your site's admins** ([neoadmins and superadmins](run-server.md#review-app)). Everything you synced.
 - **Anyone.** What your [public profile](dashboard.md#profile) shows.
 
-Deleting your account (Settings, Account) removes your stats. Admins keep your Slack ID and a record of what your sources reported, without project names.
+Deleting your account (Settings, Account) stops your sync keys and takes down your profile. Reviewers keep everything it sent. If you sign in again, you start with a new, empty account.
 
 ## Credit
 

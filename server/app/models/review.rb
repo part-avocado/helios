@@ -11,16 +11,21 @@ module Review
   LONGEST_DAY = 25 * 3600
   FLAG_DAYS = 400
 
+  # The Slack ID an account has, or had when it was deleted (Reports.delete_user).
+  SLACK = "CASE WHEN u.deleted_at IS NULL THEN u.slack_id ELSE COALESCE(u.former_slack_id, '') END"
+  # The accounts that have, or had when deleted, the Slack ID ?1.
+  SAME_SLACK = "(u.slack_id = ?1 COLLATE NOCASE OR u.former_slack_id = ?1 COLLATE NOCASE)"
+
   module_function
 
   # people lists everyone with an account, those who synced most recently first.
   def people
     # One trip to the database: on Cloudflare each is a call through the bridge.
     results, rolled, twice, clouds = DB.batch([[<<~SQL], [<<~SQL2], [<<~SQL3], [<<~SQL4]]).map { |r| r[:rows] }
-      SELECT u.id, u.name, u.slack_id, u.created_at, u.deleted_at, COUNT(c.id) AS computers,
+      SELECT u.id, u.name, #{SLACK} AS slack_id, u.created_at, u.deleted_at, COUNT(c.id) AS computers,
       	COALESCE(SUM(CASE WHEN c.since != 'records' THEN c.engaged_seconds ELSE 0 END), 0) AS engaged_seconds, MAX(c.synced_at) AS synced_at,
       	(SELECT COUNT(*) FROM account_log l WHERE l.user_id = u.id AND l.flagged = 1) + (SELECT COALESCE(SUM(a.flagged), 0) FROM log_archives a WHERE a.user_id = u.id) AS flagged,
-      	EXISTS (SELECT 1 FROM bans b WHERE b.slack_id = u.slack_id AND u.slack_id != '' AND b.lifted_at IS NULL) AS banned
+      	EXISTS (SELECT 1 FROM bans b WHERE b.slack_id = #{SLACK} AND #{SLACK} != '' AND b.lifted_at IS NULL) AS banned
       FROM users u LEFT JOIN computers c ON c.user_id = u.id
       GROUP BY u.id ORDER BY synced_at DESC NULLS LAST, u.created_at DESC LIMIT #{PEOPLE_LIMIT}
     SQL
@@ -46,17 +51,22 @@ module Review
     results
   end
 
-  # lookup finds the person a reviewer asked for, by Slack user ID or, with by_number, by account number.
+  # lookup finds the person a reviewer asked for, by Slack user ID or, with
+  # by_number, by account number. A Slack ID finds its account, or when it has
+  # none, the latest account deleted with it.
   def lookup(params, by_number = true)
     id = by_number ? params["id"].to_s : ""
     slack = params["slack"].to_s.strip
-    columns = "SELECT id, name, slack_id, created_at, deleted_at FROM users"
-    who = if id.match?(/\A\d{1,15}\z/) then DB.first("#{columns} WHERE id = ?", id.to_i)
-    elsif !slack.empty? then DB.first("#{columns} WHERE slack_id = ? COLLATE NOCASE ORDER BY id LIMIT 1", slack)
+    columns = "SELECT u.id, u.name, #{SLACK} AS slack_id, u.created_at, u.deleted_at FROM users u"
+    who = if id.match?(/\A\d{1,15}\z/) then DB.first("#{columns} WHERE u.id = ?", id.to_i)
+    elsif !slack.empty? then DB.first("#{columns} WHERE #{SAME_SLACK} ORDER BY u.deleted_at IS NOT NULL, u.id DESC LIMIT 1", slack)
     end
     raise Refusal.new(404, slack.empty? ? "No such person." : "No one with the Slack ID #{slack[0, 32]} has signed in.") unless who
     who
   end
+
+  # accounts_query lists the other accounts with who's Slack ID: deleted ones, or the one it has now.
+  def accounts_query(who) = ["SELECT u.id, u.created_at, u.deleted_at FROM users u WHERE ?1 != '' AND #{SAME_SLACK} AND u.id != ?2 ORDER BY u.id DESC", who[:slack_id], who[:id]]
 
   # with_commits adds to each project's work blocks the commits its computers reported, for the graphs.
   def with_commits(user_id, full)
@@ -109,7 +119,7 @@ module Review
   def person(actor, params)
     if params["id"].to_s.empty? && !params["slack"].to_s.empty?
       slack = Staff.slack_id(params["slack"])
-      unless DB.first("SELECT 1 AS y FROM users WHERE slack_id = ? COLLATE NOCASE", slack)
+      unless DB.first("SELECT 1 AS y FROM users u WHERE #{SAME_SLACK}", slack)
         return { signed_in: false, person: { slack_id: slack }, access: Staff.access(actor, slack), bans: Staff.bans(slack) }
       end
     end
@@ -126,7 +136,7 @@ module Review
     SQL
     # Everything below reads in this one trip.
     reads = [log_sql, counts_sql, unchecked_sql, *person_reads(who), Reports.capped_days_query(who[:id]), AccountLog.archives_query(who[:id]), AccountLog.logged_computers_query(who[:id])]
-    reads << Staff.rank_query(who[:slack_id]) if who[:slack_id] != ""
+    reads.push(Staff.rank_query(who[:slack_id]), accounts_query(who)) if who[:slack_id] != ""
     DB.prefetch(reads) do
       log = AccountLog.page(who[:id], f, limit)
       counts = DB.first(*counts_sql)
@@ -136,6 +146,7 @@ module Review
       capped = Reports.capped_days(who[:id])
       their_bans = who[:slack_id] != "" ? Staff.bans(who[:slack_id]) : []
       access = who[:slack_id] != "" ? Staff.access(actor, who[:slack_id]) : nil
+      accounts = who[:slack_id] != "" ? DB.all(*accounts_query(who)) : []
       activity = params.key?("before") ? [] : with_commits(who[:id], true)
       archived = AccountLog.archive_totals(who[:id])
       archived_unchecked = their_computers.sum { |c| archived[:unchecked][c[:id]] || 0 }
@@ -150,6 +161,8 @@ module Review
         signed_in: true,
         person: who,
         access: access,
+        # The person's other accounts: those they deleted, and the one they have now.
+        accounts: accounts,
         computers: their_computers,
         # Computers the log names that the person removed, to pick in the log's filter.
         removed_computers: (AccountLog.logged_computers(who[:id]) - their_computers.map { |c| c[:id] }).sort,
@@ -174,10 +187,11 @@ module Review
   def summary(params)
     who = lookup(params, false)
     flagged_sql = ["SELECT (SELECT COUNT(*) FROM account_log WHERE user_id = ?1 AND flagged = 1) + (SELECT COALESCE(SUM(flagged), 0) FROM log_archives WHERE user_id = ?1) AS n", who[:id]]
-    DB.prefetch([flagged_sql, *person_reads(who)]) { summary_of(who, flagged_sql) }
+    DB.prefetch([flagged_sql, accounts_query(who), *person_reads(who)]) { summary_of(who, flagged_sql) }
   end
 
   def summary_of(who, flagged_sql)
+    deleted = DB.all(*accounts_query(who)).count { |a| a[:deleted_at] }
     their_computers = Reports.computers(who[:id])
     totals = Reports.person_totals(who[:id])
     flagged = DB.first(*flagged_sql)
@@ -188,6 +202,8 @@ module Review
       engaged_seconds: totals[:engaged_seconds],
       synced_at: their_computers.first&.dig(:synced_at),
       flagged_reports: flagged[:n],
+      # How many other accounts with this Slack ID were deleted, which a neoadmin can read.
+      deleted_accounts: deleted,
       ban: ban && { reason: ban[:reason], at: ban[:at] },
       projects: totals[:projects].map { |p| p.slice(:name, :engaged_seconds) },
       activity: with_commits(who[:id], false).map { |p| p.slice(:name, :engaged_seconds, :blocks, :commits, :commit_checks) }

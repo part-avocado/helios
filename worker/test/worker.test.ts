@@ -468,6 +468,7 @@ type LogRow = { event: string; computer_id: string; refusal: string; flagged: nu
 type Review = {
 	person: { id: number; slack_id: string; deleted_at: number | null }
 	computers: { id: string }[]
+	accounts: { id: number; deleted_at: number | null }[]
 	counts: { entries: number; flagged: number; refused: number }
 	unchecked_seconds: number
 	impossible_days: string[]
@@ -577,7 +578,7 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	assert.deepEqual([row.flagged, row.past_added_seconds], [1, 3600])
 	assert.match(row.remarks.join(' '), /helios changed from v0.0.1 to v0-next.*helios v0-next, which is not a released version/)
 
-	// Deleting the account empties it, and leaves the log for reviewers.
+	// Deleting the account signs the person out and keeps what it sent for reviewers.
 	const before = await review()
 	assert.equal(before.computers.length, 3)
 	assert.equal((await call('/api/account', { method: 'DELETE', cookie, origin: SITE })).status, 200)
@@ -585,24 +586,27 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	assert.equal((await call('/api/v1/reports', { method: 'POST', body: signed({ blocks: [] }, now + 500), key })).status, 401)
 	const left = await review()
 	assert.ok(left.person.deleted_at! >= now)
-	assert.deepEqual([left.person.id, left.computers], [before.person.id, []])
-	assert.deepEqual(left.log.slice(0, 4).map((r) => r.event), ['delete', 'remove', 'remove', 'remove'])
-	assert.deepEqual(left.counts, { ...before.counts, entries: before.counts.entries + 4 })
+	assert.deepEqual([left.person.id, left.person.slack_id, left.computers], [before.person.id, 'ULOGGED', before.computers])
+	assert.deepEqual(left.log.slice(0, 2).map((r) => r.event), ['delete', 'sync'])
+	assert.deepEqual(left.counts, { ...before.counts, entries: before.counts.entries + 1 })
 	const listed = ((await (await call('/api/review/people', { cookie: admin })).json()) as { people: { slack_id: string; flagged: number; computers: number; deleted_at: number | null }[] }).people.find((p) => p.slack_id === 'ULOGGED')!
-	assert.deepEqual([listed.flagged, listed.computers, Boolean(listed.deleted_at)], [before.counts.flagged, 0, true])
+	assert.deepEqual([listed.flagged, listed.computers, Boolean(listed.deleted_at)], [before.counts.flagged, 3, true])
 
-	// Signing in again reopens the same account: empty, with a new sync key
-	// and its log. A computer that comes back is held to what it had.
+	// Signing in again makes a new, empty account, which the Slack ID now finds.
+	// A computer the deleted account held syncs to it from scratch.
 	const backCookie = await signIn('logged')
 	const back = await me(backCookie)
 	const backKey = await newSyncKey(backCookie)
 	assert.deepEqual(back.computers, [])
-	assert.equal((await review()).person.deleted_at, null)
+	const fresh = await review()
+	assert.notEqual(fresh.person.id, before.person.id)
+	assert.deepEqual([fresh.person.deleted_at, fresh.log, fresh.accounts.map((a) => a.id)], [null, [], [before.person.id]])
 	const more = { engaged_seconds: 16800 + 36000 + 7200, blocks: [], days: days({ 5: 16800 + 36000 + 7200 }) }
 	assert.equal((await call('/api/v1/reports', { method: 'POST', body: signed(more, now + 1000), key: backKey })).status, 200)
-	row = (await review()).log[0]!
-	assert.equal(row.flagged, 1)
-	assert.match(row.findings.join(' '), /Added 2h 00m of engaged time/)
+	const synced = await review()
+	assert.deepEqual([synced.log.length, synced.computers.length], [1, 1])
+	assert.ok(!before.computers.some((c) => c.id === synced.computers[0]!.id), 'stored under its alias')
+	assert.deepEqual((await review(`id=${before.person.id}`)).computers, before.computers)
 })
 
 type Change = [string, number, number]
@@ -697,15 +701,14 @@ test('a log entry says what the report held and what changed, and a computer has
 	assert.deepEqual([whole.log.length, whole.log.at(-1)!.detail!.projects], [5, [['site', 0, 3600], ['notes', 0, 600]]])
 	for (const path of [`/api/review/report?computer=${other}`, '/api/review/log?slack=UDETAILED']) assert.equal((await call(path, { cookie })).status, 403, path)
 
-	// Deleting the account takes the project names out of the log and leaves the rest.
+	// Deleting the account leaves its log whole, project names too.
 	assert.equal((await call('/api/account', { method: 'DELETE', cookie, origin: SITE })).status, 200)
 	const kept = (await review('&order=newest')).log.filter((r) => r.event === 'sync')
 	assert.equal(kept.length, 5)
-	for (const row of kept) assert.equal(row.detail!.projects, undefined)
-	assert.deepEqual([kept.at(-1)!.detail!.days, kept.at(-1)!.detail!.blocks], [listed, 2])
+	assert.deepEqual([kept.at(-1)!.detail!.days, kept.at(-1)!.detail!.blocks, kept.at(-1)!.detail!.projects], [listed, 2, [['site', 0, 3600], ['notes', 0, 600]]])
 })
 
-test('every report is kept in full, refused ones too, until the account is deleted', async () => {
+test('every report is kept in full, refused ones too, after the account is deleted', async () => {
 	const admin = await signIn('admin')
 	const cookie = await signIn('keeper')
 	const key = await newSyncKey(cookie)
@@ -723,9 +726,6 @@ test('every report is kept in full, refused ones too, until the account is delet
 	const files = async (prefix: string) => (await bucket.list({ prefix })).objects.map((o) => o.key)
 
 	// Someone else's reports, which nothing below may touch.
-	const otherKey = await newSyncKey(await signIn('bystander'))
-	assert.equal((await call('/api/v1/reports', { method: 'POST', body: computer()({ engaged_seconds: 600, blocks: [block(now - 1000)] }), key: otherKey })).status, 200)
-	const others = (await files('')).length
 
 	const signed = computer()
 	const first = signed({ engaged_seconds: 600, blocks: [block(now - 9000, '🙂 café')] }, now - 3000)
@@ -757,11 +757,10 @@ test('every report is kept in full, refused ones too, until the account is delet
 	assert.equal((await call(`/api/computers/${id}`, { method: 'DELETE', cookie, origin: SITE })).status, 200)
 	assert.equal(typeof (await kept(older)), 'object')
 
-	// Deleting the account deletes them, and no one else's.
+	// Deleting the account keeps them too.
 	assert.equal((await call('/api/account', { method: 'DELETE', cookie, origin: SITE })).status, 200)
-	assert.deepEqual([await kept(older), await kept(newer), await kept(refused)], [404, 404, 404])
-	assert.ok((await review()).log.every((r) => !r.has_report))
-	assert.deepEqual([await files(`${person.id}/`), (await files('')).length], [[], others])
+	for (const entry of [older, newer, refused]) assert.equal(typeof (await kept(entry)), 'object', `entry ${entry}`)
+	assert.equal((await files(`${person.id}/${id}/`)).length, 3)
 })
 
 test('events from Amp\'s cloud are kept, and a cloud thread reads them back with the key to sign its count', async () => {
@@ -900,7 +899,7 @@ test('reviewers have levels, which decide what they read, whom they add and ban,
 	const sync = async (engaged: number) => (await call('/api/v1/reports', { method: 'POST', body: laptop(report(engaged)), key: memberKey })).status
 	assert.equal(await sync(5400), 200)
 	const seen = (await (await review('/person?slack=uplain', rev)).json()) as { limited: boolean; projects: object[]; activity: { name: string; blocks: number[][] }[]; ban: { reason: string } | null }
-	assert.deepEqual(Object.keys(seen).sort(), ['activity', 'ban', 'engaged_seconds', 'flagged_reports', 'limited', 'person', 'projects', 'synced_at'])
+	assert.deepEqual(Object.keys(seen).sort(), ['activity', 'ban', 'deleted_accounts', 'engaged_seconds', 'flagged_reports', 'limited', 'person', 'projects', 'synced_at'])
 	// The graphs get each work block as numbers: its times, engaged seconds, prompts, tokens, and lines, and which computer sent it.
 	const [drawn] = seen.activity
 	assert.deepEqual([seen.activity.length, drawn!.name, drawn!.blocks.map((b) => [b[1]! - b[0]!, ...b.slice(2)])], [1, 'site', [[600_000, 600, 3, 0, 0, 40, 5, 0, 0]]])
@@ -2161,7 +2160,7 @@ test('naming another account\'s computer does not lock its owner out', async () 
 	assert.notEqual(listed[0], pc)
 })
 
-test('deleting an account removes its commits, sign-in codes, and logins', async () => {
+test('deleting an account removes its keys, sign-in codes, and logins, and keeps its data', async () => {
 	const { person } = recordKit()
 	const cookie = await signIn('tidy')
 	const { env, id } = await person('UTIDY')
@@ -2170,8 +2169,8 @@ test('deleting an account removes its commits, sign-in codes, and logins', async
 	await env.DB.prepare(`INSERT INTO sign_in_codes (hash, user_id, site, name, redirect_uri, created_at, expires_at) VALUES ('tidy-code', ?, 'https://a.example', 'a', 'https://a.example/cb', ?, ?)`).bind(id, now, now + 60_000).run()
 	await env.DB.prepare(`INSERT INTO cli_logins (hash, user_code_hash, computer_id, created_at, expires_at, user_id, allowed_at) VALUES ('tidy-login', 'tidy-user-code', 'td-0000000000c1', ?, ?, ?, ?)`).bind(now, now + 60_000, id, now).run()
 	assert.equal((await call('/api/account', { method: 'DELETE', cookie, origin: SITE })).status, 200)
-	for (const table of ['project_git', 'sign_in_codes', 'cli_logins', 'prompt_days', 'computers', 'sync_keys']) {
-		assert.equal((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE user_id = ?`).bind(id).first<{ n: number }>())!.n, 0, table)
+	for (const [table, n] of [['sign_in_codes', 0], ['cli_logins', 0], ['sync_keys', 0], ['project_git', 1]] as const) {
+		assert.equal((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE user_id = ?`).bind(id).first<{ n: number }>())!.n, n, table)
 	}
 })
 

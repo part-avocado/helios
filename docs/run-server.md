@@ -205,7 +205,7 @@ curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/stats?slac
 
 | Parameter | Meaning |
 | --- | --- |
-| `slack` | The person's Slack ID. Neoadmins and superadmins may send `id`, the account number, instead. |
+| `slack` | The person's Slack ID. It answers for the account the Slack ID has now, or without one, the latest deleted account that had it. Neoadmins and superadmins may send `id`, the account number, instead, which also reaches a deleted account. |
 | `start`, `end` | Optional. Days, such as `2026-01-31`, on the person's own clock, inclusive. Default: all time. |
 | `project` | Optional. Project names, comma-separated, or keys for neoadmins and superadmins. Default: every project. |
 | `flags` | Optional. `true` reads the records behind the answer, at most 400 days, and lists flags to look at. |

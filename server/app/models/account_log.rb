@@ -297,24 +297,19 @@ module AccountLog
     ["INSERT INTO account_log (#{COLUMNS.join(", ")}) SELECT #{row.map { "?" }.join(", ")} WHERE #{condition}", *row, *values]
   end
 
-  # removal returns the statements that note the removal of one of a person's
-  # computers, or without computer_id the deletion of the account. They must
-  # run before the computers are deleted.
-  def removal(user_id, computer_id = nil)
-    now = Helios.now_ms
-    out = [[<<~SQL, now, user_id, computer_id]]
-      INSERT INTO account_log (user_id, at, event, computer_id, generated_at, helios_version, since, engaged_seconds)
-      SELECT user_id, ?1, 'remove', id, generated_at, helios_version, since, engaged_seconds
-      FROM computers WHERE user_id = ?2 AND (?3 IS NULL OR id = ?3)
-    SQL
-    if computer_id.nil?
-      out << [<<~SQL, user_id, now]
-        INSERT INTO account_log (user_id, at, event, engaged_seconds)
-        SELECT ?1, ?2, 'delete', COALESCE(SUM(engaged_seconds), 0) FROM computers WHERE user_id = ?1
-      SQL
-    end
-    out
-  end
+  # removal returns the statement that notes the removal of one of a person's
+  # computers. It must run before the computer is deleted.
+  def removal(user_id, computer_id) = [<<~SQL, Helios.now_ms, user_id, computer_id]
+    INSERT INTO account_log (user_id, at, event, computer_id, generated_at, helios_version, since, engaged_seconds)
+    SELECT user_id, ?1, 'remove', id, generated_at, helios_version, since, engaged_seconds
+    FROM computers WHERE user_id = ?2 AND id = ?3
+  SQL
+
+  # deletion returns the statement that notes the deletion of the account, with its computers' total.
+  def deletion(user_id) = [<<~SQL, user_id, Helios.now_ms]
+    INSERT INTO account_log (user_id, at, event, engaged_seconds)
+    SELECT ?1, ?2, 'delete', COALESCE(SUM(engaged_seconds), 0) FROM computers WHERE user_id = ?1
+  SQL
 
   # removed_report is the last report of a computer the person removed.
   def removed_report(user_id, computer_id) = DB.first(*removed_report_query(user_id, computer_id))

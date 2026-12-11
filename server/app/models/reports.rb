@@ -95,12 +95,25 @@ module Reports
     held = AccountLog.summarize(report, bytes.bytesize)
     cap = Helios.setting("REPORT_BYTES_PER_DAY", REPORT_BYTES_PER_DAY)
     # What the checks below need, read in one trip: on Cloudflare each is a trip through the Worker.
-    today, existing, sends, removed = DB.batch([
+    # A computer a deleted account holds is stored under the computer's alias, as are the records it sends (Hub#named).
+    aka = computer_alias(user.id, id)
+    today, owners, sends, removed, removed_aka = DB.batch([
       ["SELECT COALESCE(SUM(json_extract(detail, '$.bytes')), 0) AS n FROM account_log WHERE user_id = ? AND at > ? AND event IN ('sync', 'upload')", user.id, now - 86_400_000],
-      ["SELECT user_id, public_key, generated_at, engaged_seconds, helios_version, since, days, projects, report_key FROM computers WHERE id = ?", id],
-      ["SELECT 1 AS yes FROM prompt_days WHERE user_id = ?1 AND computer_id IN (?2, ?3) LIMIT 1", user.id, id, computer_alias(user.id, id)],
-      AccountLog.removed_report_query(user.id, id)
-    ]).map { |r| r[:rows].first }
+      [<<~SQL, id, aka],
+        SELECT c.id, c.user_id, c.public_key, c.generated_at, c.engaged_seconds, c.helios_version, c.since, c.days, c.projects, c.report_key,
+        	(SELECT deleted_at IS NOT NULL FROM users WHERE id = c.user_id) AS gone
+        FROM computers c WHERE c.id IN (?1, ?2)
+      SQL
+      ["SELECT 1 AS yes FROM prompt_days WHERE user_id = ?1 AND computer_id IN (?2, ?3) LIMIT 1", user.id, id, aka],
+      AccountLog.removed_report_query(user.id, id),
+      AccountLog.removed_report_query(user.id, aka)
+    ]).map { |r| r[:rows] }
+    today, sends, removed = today.first, sends.first, removed.first
+    if owners.any? { |c| c[:id] == id && c[:gone] == 1 }
+      id = aka
+      removed = removed_aka.first
+    end
+    existing = owners.find { |c| c[:id] == id }&.except(:id, :gone)
     raise Refusal.new(429, "Report refused: this account hit today’s report limit. Try again tomorrow.", { "Retry-After" => "3600" }) if (today&.dig(:n) || 0) + bytes.bytesize > cap
     entry.merge!("computer_id" => id, "generated_at" => generated, "helios_version" => version, "since" => since, "engaged_seconds" => engaged, "detail" => Helios.json(held))
     # Refused or not, it is kept as it arrived, written while the rest goes on.
@@ -493,7 +506,7 @@ module Reports
     latest = DB.first("SELECT report_key FROM computers WHERE id = ? AND user_id = ?", row, user_id)
     Store.delete(latest[:report_key]) if latest&.dig(:report_key)
     results = DB.batch([
-      *AccountLog.removal(user_id, row),
+      AccountLog.removal(user_id, row),
       ["DELETE FROM computers WHERE id = ? AND user_id = ?", row, user_id],
       *(id == CLOUD ? [["DELETE FROM relayed_events WHERE user_id = ?", user_id]] : [])
     ])
@@ -504,32 +517,27 @@ module Reports
   # computer_alias is the name one account's records are kept under when they name a computer ID another account holds.
   def computer_alias(user_id, computer_id) = "td-" + Helios.sha256("computer #{user_id} #{computer_id}")[0, 6].unpack1("H*")
 
-  # delete_user empties a person's account. Its row and its log stay.
+  # delete_user closes a person's account: they, their sync keys, and their
+  # profile stop working, and their Hack Club Auth and Slack IDs move aside,
+  # so signing in again makes a new, empty account. What the account sent
+  # stays for reviewers: its computers, records, log, and kept reports.
   def delete_user(user_id)
     DB.batch([
-      *AccountLog.removal(user_id),
-      ["UPDATE account_log SET report_key = NULL, detail = json_remove(detail, '$.projects', '$.more_projects') WHERE user_id = ?", user_id],
-      ["DELETE FROM computers WHERE user_id = ?", user_id],
-      ["DELETE FROM user_keys WHERE user_id = ?", user_id],
-      ["DELETE FROM relayed_events WHERE user_id = ?", user_id],
-      ["DELETE FROM project_settings WHERE user_id = ?", user_id],
-      ["UPDATE users SET name = '', handle = NULL, profile_public = 1, avatar_url = NULL, avatar_public = 1, api_key = ?, deleted_at = ? WHERE id = ?", Auth.no_key, Helios.now_ms, user_id],
+      AccountLog.deletion(user_id),
+      [<<~SQL, Auth.no_key, Helios.now_ms, user_id],
+        UPDATE users SET hca_id = 'deleted:' || id || ':' || hca_id, former_slack_id = NULLIF(slack_id, ''), slack_id = '',
+        	handle = NULL, avatar_url = NULL, api_key = ?1, deleted_at = ?2 WHERE id = ?3
+      SQL
       ["DELETE FROM sync_keys WHERE user_id = ?", user_id],
-      ["DELETE FROM project_git WHERE user_id = ?", user_id],
+      ["DELETE FROM user_keys WHERE user_id = ?", user_id],
       ["DELETE FROM sign_in_codes WHERE user_id = ?", user_id],
       ["DELETE FROM cli_logins WHERE user_id = ?", user_id]
     ])
-    DB.all("SELECT key FROM log_archives WHERE user_id = ?", user_id).each do |a|
-      rows = AccountLog.read_archive(a[:key]).map do |r|
-        detail = Helios.parse_stored(r["detail"])
-        detail&.delete("projects")
-        detail&.delete("more_projects")
-        r.merge("report_key" => nil, "detail" => detail ? Helios.json(detail) : r["detail"])
-      end
-      AccountLog.write_archive(a[:key], rows)
+    begin
+      Hub.for(user_id).close
+    rescue => e
+      # The account is closed either way. Records the hub still holds are written by its next flush.
+      Rails.logger.error(JSON.generate(message: "could not close a deleted account's hub", user: user_id, error: e.message))
     end
-    Hub.for(user_id).forget
-    DB.run("DELETE FROM prompt_days WHERE user_id = ?", user_id)
-    Store.delete(Store.list("#{user_id}/"))
   end
 end

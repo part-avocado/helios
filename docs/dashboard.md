@@ -36,7 +36,7 @@ The [dashboard on the site](../site/dashboard.html) adds up all your sources. On
 | Sources | Each synced source and its last sync. Remove one to drop its hours. |
 | Data | Upload a stats file from a computer that can't reach the site: make it with `helios export -o stats.json` and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file. |
 | API | Read keys, for a script or another site to read your stats. See [Public API](run-server.md#public-api). |
-| Account | Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which removes all your sources and stats from the site. |
+| Account | Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which signs you out, stops your sync keys, and takes down your profile. Reviewers keep its data. |
 
 A sync key is a password that lets one source send your hours. It can't read your stats. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only what uses it.
 

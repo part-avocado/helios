@@ -371,15 +371,14 @@ class Hub
     removed
   end
 
-  # forget empties the hub, when its person deletes their account.
-  def forget
+  # close ends the hub of a deleted account: its live views close, and the
+  # records it holds are written to storage, which keeps them from then on.
+  def close
     synchronize do
       Live.sockets(user_id).each { |ws| ws.close(1000, "This account was deleted.") }
-      DB.batch(%w[hub_recs hub_dirty hub_loaded hub_meta].map { |t| ["DELETE FROM #{t} WHERE user_id = ?", user_id] })
-      @sent = nil
+      write_days
+      DB.batch(%w[hub_recs hub_loaded].map { |t| ["DELETE FROM #{t} WHERE user_id = ?", user_id] })
       @shown = nil
-      @loaded = nil
-      @names.clear
     end
   end
 end
