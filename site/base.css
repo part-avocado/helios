@@ -222,6 +222,9 @@ html[data-theme="light"] .theme .moon { display: block; }
 .account .menu .who-line b { display: block; font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account .menu a, .account .menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; text-align: left; font: 500 14px var(--sans); color: var(--text); cursor: pointer; }
 .account .menu a:hover, .account .menu button:hover { background: var(--panel-2); text-decoration: none; }
+/* Copies of the bar's theme and language switches, shown here instead in a
+   narrow window so the bar keeps room for the pages. */
+.account .menu .menu-toggle { display: none; }
 
 /* The app's own pages (body.app) put the account menu in a sidebar for someone
    signed in, once the window is wide enough. Narrower, the menu stays in the bar. */
@@ -282,8 +285,16 @@ footer { border-top: 1px solid var(--line); padding: 32px 0; color: var(--muted)
 footer .wrap { display: flex; gap: 12px 28px; flex-wrap: wrap; justify-content: space-between; }
 footer a { color: var(--text); }
 
+/* Until the window is wide, the avatar stands for the account without its name, leaving the bar to the pages. */
+@media (max-width: 1023px) {
+	html[data-hosted] .account :is(.who, .chev) { display: none; }
+}
 @media (max-width: 860px) {
 	.nav .links a.opt, .account .who, .account .chev { display: none; }
+	/* Someone signed in keeps their pages and Profile in the bar: the theme
+	   and language switches, Settings, and Review move into the account menu. */
+	html[data-hosted] .nav > .theme, html[data-hosted] .nav .links :is(.settings-link, .staff-only) { display: none; }
+	html[data-hosted] .account .menu .menu-toggle { display: block; }
 	.account summary { padding-right: 4px; }
 	.nav, .wrap { padding: 0 20px; }
 }
@@ -299,6 +310,12 @@ footer a { color: var(--text); }
 	/* Docs, and Settings and Review, which the account menu has, make room for the app's own pages. */
 	html:is([data-hosted], :not([data-web])) .nav .docs-link, html[data-hosted] .nav :is(.settings-link, .links .staff-only) { display: none; }
 	html:is([data-hosted], :not([data-web])) .nav .brand { font-size: 0; } /* the logo stands alone; the name would not fit */
+	html[data-hosted] body .nav .links { gap: 0; }
+	html[data-hosted] body .nav .links a { padding: 0 5px; }
+	html[data-hosted] body .nav .links a::after { left: 5px; right: 5px; }
+}
+@media (max-width: 400px) {
+	html[data-hosted] body .nav .links a { font-size: 12px; }
 }
 /* The logo is drawn in black; on the dark theme it shows in white. */
 html:not([data-theme="light"]) img.logo { filter: invert(1); }
@@ -307,7 +324,6 @@ html:not([data-theme="light"]) img.logo { filter: invert(1); }
    if the picture can't load (site.js takes the picture away). */
 .avatar { position: relative; overflow: hidden; }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; background: var(--field); }
-html[data-hosted] body.app .nav .own-profile-link { display: none; }
 
 /* Moving between pages: the bars stay put and the page beneath fades across,
    so a click reads as one app changing view rather than a new page loading. */

@@ -119,8 +119,10 @@ html[data-look="product"] .theme.lang { width: auto; padding: 0 8px; font: 500 1
 html[data-look="product"] .nav .btn.small { height: 28px; padding: 0 12px; font-size: 13px; }
 html[data-look="product"] .appnav { display: none !important; }
 html[data-look="product"][data-hosted] body.app { display: block; }
-html[data-look="product"][data-hosted] body.app .nav :is(.account, .app-only, .settings-link, .staff-only) { display: revert; }
-html[data-look="product"][data-hosted] body.app .nav .links :is(.app-only, .settings-link, .staff-only) { display: flex; }
+@media (min-width: 861px) {
+	html[data-look="product"][data-hosted] body.app .nav :is(.account, .app-only, .settings-link, .staff-only) { display: revert; }
+	html[data-look="product"][data-hosted] body.app .nav .links :is(.app-only, .settings-link, .staff-only) { display: flex; }
+}
 html[data-look="product"] .nav .account { margin-left: 4px; }
 
 /* On a phone the logo stands alone and the pages scroll sideways rather than widen the bar. */
