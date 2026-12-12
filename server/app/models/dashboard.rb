@@ -107,12 +107,13 @@ module Dashboard
     d = worked.include?(last.iso8601) || last != today ? last : today - 1
     (streak += 1; d -= 1) while worked.include?(d.iso8601)
 
-    projects = project_totals(all, in_window)
-    top = only ? projects.find { |p| p["key"] == only } : projects.first
-
     step = range > 90 ? 7 : 1
     n = range / step
     first_bar = first + (range - n * step)
+    bar_of = (0...n).each_with_object({}) { |i, h| step.times { |j| h[(first_bar + i * step + j).iso8601] = i } }
+    projects = project_totals(all, in_window, n, ->(b) { bar_of[date.(b[:s])] })
+    top = only ? projects.find { |p| p["key"] == only } : projects.first
+
     bars = Array.new(n) do |i|
       d = first_bar + i * step
       { "date" => d.iso8601, "engaged_seconds" => (0...step).sum { |j| per_day[(d + j).iso8601] }.round }
@@ -182,10 +183,16 @@ module Dashboard
     end
   end
 
-  # project_totals adds up each project's blocks in the window, the most engaged first, with when it was last worked on at all.
-  def project_totals(all, in_window)
+  # project_totals adds up each project's blocks in the window, the most engaged first, with when it was last worked on at all,
+  # each tool's time, and its time in each of the n bars, where bar_of says which bar a block counts in, if any.
+  def project_totals(all, in_window, n, bar_of)
     last = Hash.new(0)
-    all.each { |b| last[b[:key]] = [last[b[:key]], b[:e]].max }
+    per_bar = Hash.new { |h, k| h[k] = Array.new(n, 0.0) }
+    all.each do |b|
+      last[b[:key]] = [last[b[:key]], b[:e]].max
+      i = bar_of.(b)
+      per_bar[b[:key]][i] += b[:engaged] if i
+    end
     out = {}
     all.each do |b|
       next unless in_window.(b)
@@ -200,7 +207,8 @@ module Dashboard
     total = out.values.sum { |p| p["engaged_seconds"] }
     out.values.map do |p|
       tools = p.delete(:tools)
-      p.merge("tools" => tools.sort_by { |t, s| [-s, t] }.map(&:first), "last_active" => last[p["key"]], "share" => share(p["engaged_seconds"], total))
+      p.merge("tools" => tools.sort_by { |t, s| [-s, t] }.map(&:first), "last_active" => last[p["key"]], "share" => share(p["engaged_seconds"], total),
+        "tool_seconds" => tools.transform_values(&:round), "bars" => per_bar.key?(p["key"]) ? per_bar[p["key"]].map(&:round) : Array.new(n, 0))
         .tap { |x| %w[engaged_seconds prompts tokens_in tokens_out tokens_cached].each { |k| x[k] = x[k].round } }
     end.sort_by { |p| [-p["engaged_seconds"], -p["last_active"], p["key"]] }
   end
@@ -217,8 +225,10 @@ module Dashboard
     from, to = start.(d), start.(d + 1)
     cut = scoped.select { |b| b[:s] < to && (b[:e] > from || b[:s] >= from) }.map do |b|
       s, e = [b[:s], from].max, [b[:e], to].min
-      engaged = b[:e] > b[:s] ? b[:engaged].to_f * (e - s) / (b[:e] - b[:s]) : b[:engaged]
-      { "project" => { "key" => b[:key], "name" => b[:name] }, "tools" => b[:tools].empty? ? ["unknown"] : b[:tools], "start" => s, "end" => e, "engaged_seconds" => engaged }
+      part = b[:e] > b[:s] ? (e - s).to_f / (b[:e] - b[:s]) : 1.0
+      engaged = b[:e] > b[:s] ? b[:engaged].to_f * part : b[:engaged]
+      { "project" => { "key" => b[:key], "name" => b[:name] }, "tools" => b[:tools].empty? ? ["unknown"] : b[:tools], "start" => s, "end" => e, "engaged_seconds" => engaged,
+        "tool_seconds" => tool_time(b).transform_values { |v| (v * part).round } }
     end
     cut = Timeline.stable_sort(cut) { |b| b["start"] }
     total = totals&.key?(d.iso8601) ? totals[d.iso8601] : cut.sum { |b| b["engaged_seconds"] }

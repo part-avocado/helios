@@ -90,6 +90,7 @@ function render() {
 	if (!s.has_data) $('no-data').innerHTML = hosted ? t('dash.noDataHosted') : t('dash.noDataLocal')
 	syncURL(only && (s.project?.name || only))
 	showProjectSettings()
+	heliosRendered('dashboard', { data: s })
 }
 
 // syncURL puts the range, the project, and the day or week picked in the
@@ -142,12 +143,6 @@ function renderFilters() {
 	}
 	$('chips').innerHTML = chips.length ? `<span class="muted">${t('dash.showing')}</span>` + chips.join('') : ''
 }
-
-// Tools by the names people know them by, in the order their lanes go.
-const TOOL_NAMES = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', amp: 'Amp', copilot: 'GitHub Copilot', opencode: 'OpenCode', antigravity: 'Antigravity', fx: 'fx', 'pi-durable': 'Pi Durable', vibe: 'Mistral Vibe' }
-const toolName = (tool) => TOOL_NAMES[tool] || (tool === 'unknown' ? t('dash.unknownTool') : tool)
-// A tool's color, from base.css; a tool without one is grey.
-const toolColor = (tool) => `var(--t-${tool === 'claude-code' ? 'claude' : tool.replace(/[^a-z0-9-]/gi, '')}, var(--faint))`
 
 // renderDay draws one day as a lane per tool, as the homepage shows it: each
 // work block runs from its start to its end, solid for the share of it that

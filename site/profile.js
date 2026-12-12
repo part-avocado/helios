@@ -66,6 +66,7 @@ function render(p) {
 	$('content').hidden = false
 	// Start on the latest weeks, which is what the eye wants on a narrow screen. Only a shown element scrolls.
 	$('heatmap').scrollLeft = $('heatmap').scrollWidth
+	heliosRendered('profile', { data: p })
 }
 
 async function load() {

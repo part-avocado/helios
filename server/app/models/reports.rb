@@ -165,12 +165,12 @@ module Reports
     latest_key = "#{user.id}/latest/#{id}-#{signed["key"][0, 16]}.json.gz"
     Store.put_text(latest_key, payload_text)
     results = DB.batch([
-      [<<~SQL, id, user.id, p["account"], signed["key"], generated, now, version, engaged, since, Helios.json(days), Helios.json(projects), Helios.json(block_table(report)), latest_key],
-        INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, helios_version, engaged_seconds, since, days, projects, blocks, report_key)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+      [<<~SQL, id, user.id, p["account"], signed["key"], generated, now, version, engaged, since, Helios.json(days), Helios.json(projects), Helios.json(block_table(report)), latest_key, week_table(report, generated)],
+        INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, helios_version, engaged_seconds, since, days, projects, blocks, report_key, week)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
         ON CONFLICT (id) DO UPDATE SET signature = excluded.signature, generated_at = excluded.generated_at,
         	synced_at = excluded.synced_at, helios_version = excluded.helios_version, engaged_seconds = excluded.engaged_seconds,
-        	since = excluded.since, days = excluded.days, projects = excluded.projects, blocks = excluded.blocks, report_key = excluded.report_key
+        	since = excluded.since, days = excluded.days, projects = excluded.projects, blocks = excluded.blocks, report_key = excluded.report_key, week = excluded.week
         WHERE computers.user_id = excluded.user_id AND computers.public_key = excluded.public_key
         	AND computers.generated_at < excluded.generated_at
       SQL
@@ -355,11 +355,11 @@ module Reports
       JSON.parse(d[:projects]).each { |key, (w, u)| projects[key] = [name_of(key), (projects[key]&.last || 0) + w + u] if w + u > 0 }
     end
     synced = rows.map { |d| d[:updated_at] }.max
-    DB.run(<<~SQL, computer_id, user_id, synced, RECORDS, rows.sum { |d| d[:s] }, Helios.json(days), Helios.json(projects), Helios.json(stored_blocks(rows)))
-      INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, helios_version, engaged_seconds, since, days, projects, blocks, report_key)
-      VALUES (?1, ?2, '', '', ?3, ?3, ?4, ?5, ?4, ?6, ?7, ?8, NULL)
+    DB.run(<<~SQL, computer_id, user_id, synced, RECORDS, rows.sum { |d| d[:s] }, Helios.json(days), Helios.json(projects), Helios.json(stored_blocks(rows)), week_of_days(rows, synced))
+      INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, helios_version, engaged_seconds, since, days, projects, blocks, report_key, week)
+      VALUES (?1, ?2, '', '', ?3, ?3, ?4, ?5, ?4, ?6, ?7, ?8, NULL, ?9)
       ON CONFLICT (id) DO UPDATE SET generated_at = excluded.generated_at, synced_at = excluded.synced_at, helios_version = excluded.helios_version,
-      	engaged_seconds = excluded.engaged_seconds, since = excluded.since, days = excluded.days, projects = excluded.projects, blocks = excluded.blocks, report_key = NULL
+      	engaged_seconds = excluded.engaged_seconds, since = excluded.since, days = excluded.days, projects = excluded.projects, blocks = excluded.blocks, report_key = NULL, week = excluded.week
       WHERE computers.user_id = excluded.user_id
     SQL
     Store.delete(old[:report_key]) if old&.dig(:report_key)
@@ -460,6 +460,63 @@ module Reports
   end
 
   def project_blocks_queries(user_id) = [["SELECT id, blocks FROM computers WHERE user_id = ? ORDER BY synced_at DESC, id", user_id], record_days_query(user_id, CLOUD, true)]
+
+  # WEEK_DAYS is how far back a computer's week (computers.week) goes from its
+  # latest sync: the public profile shows the last 8 days of each person's blocks.
+  WEEK_DAYS = 8
+
+  # week_table is the computers.week of a report made at made: its blocks
+  # that ended in the WEEK_DAYS before, as JSON.
+  def week_table(report, made)
+    blocks = Dashboard.blocks(report.is_a?(Hash) ? report["blocks"] : nil)
+    week_json(blocks.map { |b| [b[:s], b[:e], b[:engaged].round, b[:key], b[:name], b[:tools].join(",")] }, made)
+  end
+
+  # week_of_days is week_table from a records computer's day totals, with their blocks.
+  def week_of_days(rows, made)
+    week_json(rows.flat_map do |d|
+      (Helios.parse_stored(d[:blocks]) || []).map { |start, finish, engaged, _, _, _, _, _, key, tools| [start, finish, engaged, key, name_of(key), tools.to_s] }
+    end, made)
+  end
+
+  def week_json(rows, made)
+    from = made - WEEK_DAYS * 86_400_000
+    Helios.json(Timeline.stable_sort(rows.select { |r| r[1] > from }) { |r| r[0] })
+  end
+
+  # week_queries read what a person's week is made of, to batch with a page's other reads.
+  def week_queries(user_id)
+    from = Time.at((Helios.now_ms - (WEEK_DAYS + 1) * 86_400_000) / 1000).utc.strftime("%Y-%m-%d")
+    [["SELECT id, week FROM computers WHERE user_id = ? ORDER BY id", user_id],
+      ["SELECT day, blocks FROM prompt_days WHERE user_id = ? AND computer_id = ? AND day >= ?", user_id, CLOUD, from]]
+  end
+
+  # week is each of a person's work blocks that ended in the last WEEK_DAYS
+  # days, oldest first, as { s:, e:, engaged:, key:, name:, tools: }, from
+  # what each sync saved (computers.week) and the account's cloud records.
+  # A computer synced before that was saved has it filled in from its report, once.
+  # The old Amp-cloud computer is left out when its time is in the records.
+  def week(user_id, now)
+    computers, cloud = DB.batch(week_queries(user_id)).map { |r| r[:rows] }
+    dup = cloud.any? ? Events.cloud_computer(user_id)[:id] : ""
+    rows = computers.flat_map do |c|
+      next [] if c[:id] == dup
+      Helios.parse_stored(c[:week] != "" ? c[:week] : fill_week(c[:id])) || []
+    end
+    rows += Helios.parse_stored(week_of_days(cloud, now)) || []
+    from = now - WEEK_DAYS * 86_400_000
+    Timeline.stable_sort(rows.select { |r| r[1] > from }) { |r| r[0] }.map do |s, e, engaged, key, name, tools|
+      { s: s, e: e, engaged: engaged, key: key, name: name, tools: tools.to_s.empty? ? [] : tools.split(",") }
+    end
+  end
+
+  def fill_week(computer_id)
+    row = DB.first("SELECT generated_at FROM computers WHERE id = ?", computer_id)
+    payload = Helios.parse_stored(latest_payload(computer_id) || "")
+    table = week_table(payload&.dig("report"), row ? row[:generated_at] : Helios.now_ms)
+    DB.run("UPDATE computers SET week = ? WHERE id = ? AND week = ''", table, computer_id)
+    table
+  end
 
   def fill_blocks(computer_id)
     table = block_table(Helios.parse_stored(latest_payload(computer_id) || "")&.dig("report"))

@@ -13,13 +13,13 @@ module Auth
   # A person with an account. level is their place in the review app: 0 for
   # a superadmin, 1 for a neoadmin, 2 for a reviewer, nil for none; a banned
   # person has none. ban is the ban in force on them, as {reason:}, or nil.
-  User = Struct.new(:id, :slack_id, :name, :handle, :profile_public, :avatar_url, :avatar_public, :api_key, :created_at, :admin, :level, :ban, keyword_init: true)
+  User = Struct.new(:id, :slack_id, :name, :handle, :profile_public, :avatar_url, :avatar_public, :api_key, :created_at, :admin, :level, :ban, :look, keyword_init: true)
 
   # Selects a User's columns, with the level the reviewers table gives them and
   # the ban on them that is in force. A condition on users u follows it, with
   # ?2 standing for its value.
   USER_QUERY = <<~SQL
-    SELECT u.id, u.slack_id, u.name, u.handle, u.profile_public, u.avatar_url, u.avatar_public, u.api_key, u.created_at,
+    SELECT u.id, u.slack_id, u.name, u.handle, u.profile_public, u.avatar_url, u.avatar_public, u.api_key, u.created_at, u.look,
     	(SELECT r.level FROM reviewers r WHERE r.slack_id = u.slack_id) AS reviewer_level,
     	(SELECT json_object('reason', b.reason) FROM bans b
     	 WHERE b.slack_id = u.slack_id AND b.lifted_at IS NULL ORDER BY b.id DESC LIMIT 1) AS ban
@@ -75,7 +75,7 @@ module Auth
     ban = admin || row[:ban].nil? ? nil : JSON.parse(row[:ban]).transform_keys(&:to_sym)
     level = admin ? 0 : ban ? nil : [1, 2].include?(row[:reviewer_level]) ? row[:reviewer_level] : nil
     User.new(id: row[:id], slack_id: row[:slack_id], name: row[:name], handle: row[:handle] || "", profile_public: row[:profile_public] == 1,
-      avatar_url: row[:avatar_url], avatar_public: row[:avatar_public] == 1, api_key: row[:api_key], created_at: row[:created_at], admin: admin, level: level, ban: ban)
+      avatar_url: row[:avatar_url], avatar_public: row[:avatar_public] == 1, api_key: row[:api_key], created_at: row[:created_at], admin: admin, level: level, ban: ban, look: row[:look].to_s)
   end
 
   def new_key = "tdk_" + Helios.random_token(24)

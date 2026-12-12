@@ -4,6 +4,9 @@
 # show it. Folders on a person's computer are never shown.
 module Profile
   # A handle: 3 to 30 lowercase letters, digits, and hyphens, starting and ending with a letter or digit.
+  # The theme experiments a person can pick in Settings: '' is the site as it
+  # is, and each other one names its folder in site/themes.
+  LOOKS = ["", "sato", "product"].freeze
   HANDLE = /\A[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]\z/
   MAX_REPOS = 10
 
@@ -39,8 +42,9 @@ module Profile
   # json answers GET /api/public/v1/users/{handle}.
   def json(handle)
     user = visible_owner(handle) or raise Refusal.new(404, "No such profile.")
-    totals, ch, git = DB.prefetch([*Reports.person_totals_queries(user.id), choices_query(user.id), Git.project_commits_query(user.id)]) do
-      [Reports.person_totals(user.id), choices(user.id), Git.project_commits(user.id)]
+    now = Helios.now_ms
+    totals, ch, git, blocks = DB.prefetch([*Reports.person_totals_queries(user.id), choices_query(user.id), Git.project_commits_query(user.id), *Reports.week_queries(user.id)]) do
+      [Reports.person_totals(user.id), choices(user.id), Git.project_commits(user.id), Reports.week(user.id, now)]
     end
     per_day = Hash.new(0)
     totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
@@ -57,8 +61,19 @@ module Profile
         { name: p[:name], repo: repos[0], repos: repos, engaged_seconds: p[:engaged_seconds] }
           .merge(g ? { checked: g[:checked], commits: g[:commits].first(5).map { |c| { sha: c["sha"], t: c["t"], found: c.fetch("found", nil) } } } : {})
       end,
-      other_projects: { count: unnamed.length, engaged_seconds: unnamed.sum { |p| p[:engaged_seconds] } }
+      other_projects: { count: unnamed.length, engaged_seconds: unnamed.sum { |p| p[:engaged_seconds] } },
+      week: week(blocks, ch)
     }
+  end
+
+  # week is each work block that ended in the last Reports::WEEK_DAYS days
+  # (Reports.week, saved as each sync arrived), oldest first: when it ran,
+  # its engaged time, and its tools, and its project's name only when the
+  # profile shows that project. The viewer's page splits them into its own days.
+  def week(blocks, choices)
+    blocks.map do |b|
+      { start: b[:s], end: b[:e], engaged_seconds: b[:engaged].round, tools: b[:tools] }.merge(shown?(b[:key], choices) ? { project: b[:name] } : {})
+    end
   end
 
   def escape_xml(s) = s.gsub(/[&<>"']/, "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", '"' => "&quot;", "'" => "&apos;")
@@ -100,7 +115,7 @@ module Profile
   end
 
   # own is what the owner sees of their profile in Settings.
-  def own(user) = { handle: user.handle, public: user.profile_public, avatar: Avatar.path(user), avatar_public: user.avatar_public, projects: own_projects(user) }
+  def own(user) = { look: user.look, handle: user.handle, public: user.profile_public, avatar: Avatar.path(user), avatar_public: user.avatar_public, projects: own_projects(user) }
 
   # own_projects is each of the owner's projects, with whether their profile shows it and the repositories linked to it.
   def own_projects(user)
@@ -161,6 +176,10 @@ module Profile
       if found then changes << ["UPDATE users SET avatar_url = ? WHERE id = ?", found, user.id]
       elsif body["refresh_avatar"] == true then raise Refusal.new(404, "No picture was found for your Slack account. Set one on Slack, then try again.")
       end
+    end
+    if body.key?("look")
+      raise Refusal.new(400, "Set look to one of: #{LOOKS.map { |l| l.empty? ? '""' : l }.join(", ")}.") unless LOOKS.include?(body["look"])
+      changes << ["UPDATE users SET look = ? WHERE id = ?", body["look"], user.id]
     end
     if body.key?("projects")
       projects = body["projects"]

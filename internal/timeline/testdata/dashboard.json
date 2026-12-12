@@ -30,8 +30,8 @@
 				{ "tool": "unknown", "engaged_seconds": 1800, "share": 33 }
 			],
 			"projects": [
-				{ "key": "a", "name": "A", "engaged_seconds": 3600, "prompts": 3, "tokens_in": 10, "tokens_out": 5, "tokens_cached": 0, "tools": ["amp", "codex"], "last_active": 1796740200000, "share": 67 },
-				{ "key": "b", "name": "B", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 1, "tokens_out": 1, "tokens_cached": 0, "tools": ["unknown"], "last_active": 1796689800000, "share": 33 }
+				{ "key": "a", "name": "A", "engaged_seconds": 3600, "prompts": 3, "tokens_in": 10, "tokens_out": 5, "tokens_cached": 0, "tools": ["amp", "codex"], "last_active": 1796740200000, "share": 67, "tool_seconds": { "amp": 1800, "codex": 1800 }, "bars": [0, 0, 0, 0, 0, 0, 3600] },
+				{ "key": "b", "name": "B", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 1, "tokens_out": 1, "tokens_cached": 0, "tools": ["unknown"], "last_active": 1796689800000, "share": 33, "tool_seconds": { "unknown": 1800 }, "bars": [0, 0, 0, 0, 0, 1800, 0] }
 			],
 			"heatmap": [
 				{ "date": "2026-10-01", "engaged_seconds": 100 },
@@ -65,7 +65,7 @@
 			"hours": [[18, 900, 50], [19, 900, 50]],
 			"tools": [{ "tool": "unknown", "engaged_seconds": 1800, "share": 100 }],
 			"projects": [
-				{ "key": "b", "name": "B", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 1, "tokens_out": 1, "tokens_cached": 0, "tools": ["unknown"], "last_active": 1796689800000, "share": 100 }
+				{ "key": "b", "name": "B", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 1, "tokens_out": 1, "tokens_cached": 0, "tools": ["unknown"], "last_active": 1796689800000, "share": 100, "tool_seconds": { "unknown": 1800 }, "bars": [0, 0, 0, 0, 0, 1800, 0] }
 			],
 			"bars": { "step": 1, "count": 7, "nonzero": [["2026-12-07", 1800], ["2026-12-08", 3600]] },
 			"heatmap": [
@@ -77,7 +77,7 @@
 			"day": {
 				"date": "2026-12-07",
 				"engaged_seconds": 1800,
-				"blocks": [{ "project": { "key": "b", "name": "B" }, "tools": ["unknown"], "start": 1796686200000, "end": 1796689800000, "engaged_seconds": 1800 }]
+				"blocks": [{ "project": { "key": "b", "name": "B" }, "tools": ["unknown"], "start": 1796686200000, "end": 1796689800000, "engaged_seconds": 1800, "tool_seconds": { "unknown": 1800 } }]
 			},
 			"blocks": [
 				{ "project": { "key": "b", "name": "B" }, "start": 1796686200000, "end": 1796689800000, "engaged_seconds": 1800, "prompts": 1, "tokens_in": 1, "tokens_out": 1, "tokens_cached": 0, "tools": [] }
@@ -115,8 +115,8 @@
 				"date": "2026-12-08",
 				"engaged_seconds": 3600,
 				"blocks": [
-					{ "project": { "key": "p", "name": "P" }, "tools": ["amp"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 3600 },
-					{ "project": { "key": "q", "name": "Q" }, "tools": ["claude-code"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 3600 }
+					{ "project": { "key": "p", "name": "P" }, "tools": ["amp"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 3600, "tool_seconds": { "amp": 3600 } },
+					{ "project": { "key": "q", "name": "Q" }, "tools": ["claude-code"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 3600, "tool_seconds": { "claude-code": 3600 } }
 				]
 			}
 		}
@@ -146,7 +146,7 @@
 			"day": {
 				"date": "2026-12-08",
 				"engaged_seconds": 3600,
-				"blocks": [{ "project": { "key": "q", "name": "Q" }, "tools": ["codex"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 3600 }]
+				"blocks": [{ "project": { "key": "q", "name": "Q" }, "tools": ["codex"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 3600, "tool_seconds": { "codex": 3600 } }]
 			}
 		}
 	},
@@ -169,7 +169,7 @@
 			"day": {
 				"date": "2026-12-08",
 				"engaged_seconds": 1200,
-				"blocks": [{ "project": { "key": "q", "name": "Q" }, "tools": ["claude-code"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 1200 }]
+				"blocks": [{ "project": { "key": "q", "name": "Q" }, "tools": ["claude-code"], "start": 1796724000000, "end": 1796727600000, "engaged_seconds": 1200, "tool_seconds": { "claude-code": 1200 } }]
 			}
 		}
 	},
@@ -205,7 +205,7 @@
 			"day": {
 				"date": "2026-12-05",
 				"engaged_seconds": 600,
-				"blocks": [{ "project": { "key": "p", "name": "P" }, "tools": ["amp"], "start": 1796464800000, "end": 1796468400000, "engaged_seconds": 600 }]
+				"blocks": [{ "project": { "key": "p", "name": "P" }, "tools": ["amp"], "start": 1796464800000, "end": 1796468400000, "engaged_seconds": 600, "tool_seconds": { "amp": 600 } }]
 			}
 		}
 	},
@@ -236,9 +236,17 @@
 		"expect": {
 			"tools": [{ "tool": "claude-code", "engaged_seconds": 7140, "share": 79 }, { "tool": "amp", "engaged_seconds": 960, "share": 11 }, { "tool": "fx", "engaged_seconds": 900, "share": 10 }],
 			"projects": [
-				{ "key": "a", "name": "A", "engaged_seconds": 7200, "prompts": 2, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code", "amp"], "last_active": 1796742000000, "share": 80 },
-				{ "key": "b", "name": "B", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp", "fx"], "last_active": 1796725800000, "share": 20 }
-			]
+				{ "key": "a", "name": "A", "engaged_seconds": 7200, "prompts": 2, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code", "amp"], "last_active": 1796742000000, "share": 80, "tool_seconds": { "amp": 60, "claude-code": 7140 }, "bars": [0, 0, 0, 0, 0, 0, 7200] },
+				{ "key": "b", "name": "B", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp", "fx"], "last_active": 1796725800000, "share": 20, "tool_seconds": { "amp": 900, "fx": 900 }, "bars": [0, 0, 0, 0, 0, 0, 1800] }
+			],
+			"day": {
+				"date": "2026-12-08",
+				"engaged_seconds": 9000,
+				"blocks": [
+					{ "project": { "key": "b", "name": "B" }, "tools": ["amp", "fx"], "start": 1796724000000, "end": 1796725800000, "engaged_seconds": 1800, "tool_seconds": { "amp": 900, "fx": 900 } },
+					{ "project": { "key": "a", "name": "A" }, "tools": ["amp", "claude-code"], "start": 1796734800000, "end": 1796742000000, "engaged_seconds": 7200, "tool_seconds": { "amp": 60, "claude-code": 7140 } }
+				]
+			}
 		}
 	}
 ]

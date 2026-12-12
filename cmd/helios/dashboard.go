@@ -8,8 +8,11 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/part-avocado/helios/internal/timeline"
@@ -41,7 +44,30 @@ func runDashboard(args []string) {
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServerFS(site.FS))
+	mux.Handle("/", withLook(http.FileServerFS(site.FS)))
+	// The theme experiment picked on this computer, which the site keeps
+	// per account (site/themes). The pages are marked with it as they are served.
+	mux.HandleFunc("/api/look", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			// Only a page of this site can send JSON here: another site's form can't set this type.
+			if r.Header.Get("Content-Type") != "application/json" {
+				http.Error(w, "Send the look as JSON.", http.StatusUnsupportedMediaType)
+				return
+			}
+			var body struct{ Look string }
+			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&body) != nil || !slices.Contains(looks, body.Look) {
+				http.Error(w, "Set look to one of: \"\", sato, product.", http.StatusBadRequest)
+				return
+			}
+			if os.MkdirAll(dataDir(), 0o755) != nil || os.WriteFile(lookFile(), []byte(body.Look), 0o644) != nil {
+				http.Error(w, "Could not save the theme.", http.StatusInternalServerError)
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		json.NewEncoder(w).Encode(map[string]string{"look": readLook()})
+	})
 	// Every number the dashboard and projects pages show, for what they
 	// picked, added up here as the site adds up synced reports.
 	mux.HandleFunc("/api/dashboard", func(w http.ResponseWriter, r *http.Request) {
@@ -71,6 +97,47 @@ func runDashboard(args []string) {
 		openBrowser(url)
 	}
 	check(http.Serve(ln, localOnly(mux)))
+}
+
+// looks are the theme experiments, as the site names them (Profile::LOOKS):
+// "" is the site as it is, and each other one is a folder in site/themes.
+var looks = []string{"", "sato", "product"}
+
+func lookFile() string { return filepath.Join(dataDir(), "look") }
+
+// readLook is the theme experiment picked on this computer, or "".
+func readLook() string {
+	b, _ := os.ReadFile(lookFile())
+	if l := strings.TrimSpace(string(b)); slices.Contains(looks, l) {
+		return l
+	}
+	return ""
+}
+
+// withLook marks each page with the theme experiment picked, as data-look on
+// its <html>, as the site does for an account (server/app/models/pages.rb).
+// Everything else, and every page with none picked, is served as it is.
+func withLook(files http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, "/")
+		if name == "" {
+			name = "index.html"
+		}
+		look := readLook()
+		if look == "" || !strings.HasSuffix(name, ".html") {
+			files.ServeHTTP(w, r)
+			return
+		}
+		page, err := site.FS.ReadFile(name)
+		if err != nil {
+			files.ServeHTTP(w, r)
+			return
+		}
+		html := strings.Replace(string(page), "<html", `<html data-look="`+look+`"`, 1)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write([]byte(html))
+	})
 }
 
 // localOnly refuses requests whose Host is not localhost, so a web page that

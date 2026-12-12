@@ -5,5 +5,5 @@ package site
 
 import "embed"
 
-//go:embed *.html *.css *.js *.json *.svg *.png
+//go:embed *.html *.css *.js *.json *.svg *.png themes
 var FS embed.FS

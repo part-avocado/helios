@@ -14,6 +14,8 @@ let days = rangeFrom(params)
 let query = params.get('q') || ''
 // The GitHub repositories the visitor linked to each of their projects, by key, once loaded.
 let linked = new Map()
+// The visitor's own projects from /api/projects, by key: their repositories and whether their profile shows them.
+let owned = new Map()
 
 // A project named by its repository, such as github.com/owner/name, links to it.
 const REPO = /^(github\.com|gitlab\.com|codeberg\.org|bitbucket\.org)\/[\w.-]+\/[\w.-]+$/
@@ -75,6 +77,7 @@ function render() {
 	$('count').textContent = shown.length || !words.length ? tn('projects.count', shown.length) : ''
 	$('none').hidden = shown.length > 0
 	$('none').textContent = inRange.length ? t('projects.noMatch', { q: query.trim() }) : t('projects.noneInRange')
+	heliosRendered('projects', { data, shown, linked, owned })
 }
 
 function showEmpty() {
@@ -126,8 +129,11 @@ async function load() {
 			document.querySelector('.nav .links .active')?.classList.remove('active')
 		} else {
 			showBan(body.ban)
-			const owned = await mine
-			if (owned) linked = new Map(owned.projects.map((p) => [p.key, p.repos]))
+			const own = await mine
+			if (own) {
+				linked = new Map(own.projects.map((p) => [p.key, p.repos]))
+				owned = new Map(own.projects.map((p) => [p.key, p]))
+			}
 		}
 		if (!body.computers.length) {
 			data = null

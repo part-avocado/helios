@@ -23,3 +23,52 @@
 		} catch {}
 	})
 }
+
+// Theme experiments: other looks for the whole site, picked in Settings
+// (site.js draws the choice) and kept per account. The server marks each page
+// with the one picked, as <html data-look="sato">: the site from the signed-in
+// account (server/app/models/pages.rb), `helios dashboard` from this
+// computer's choice (cmd/helios/dashboard.go). With none, nothing here loads
+// and the site is as it always was.
+//
+// A look is a folder in themes/ with <look>.css and <look>.js, loaded after
+// the page's own CSS and themes/shared.css, the layout both looks share. Its
+// script runs before the page's scripts (i18n.js runs it first), or once the
+// page is parsed on a page without i18n.js, such as /review/. It changes a
+// page through the hooks below, and must not touch a page's state at load.
+//
+// Hooks:
+//   helios:render   document event; detail { page, data }. Pages fire it after
+//                   each time they draw: 'dashboard', 'projects', and 'profile'
+//                   with the API answer drawn, 'settings' with { section },
+//                   'review' with { route }. See heliosRendered.
+//   heliosSwap(fn)  runs fn, which changes what the page shows in place, as a
+//                   view transition when a look is on and motion is allowed.
+//                   Moving between pages uses @view-transition (shared.css).
+const HELIOS_LOOKS = ['sato', 'product']
+const heliosLook = HELIOS_LOOKS.includes(document.documentElement.dataset.look) ? document.documentElement.dataset.look : ''
+{
+	if (heliosLook) {
+		const base = new URL('themes/', document.currentScript.src).href
+		// Written while the head is parsed, so they hold the first paint as the page's own stylesheets do.
+		document.write(`<link rel="stylesheet" href="${base}shared.css"><link rel="stylesheet" href="${base}${heliosLook}/${heliosLook}.css">`)
+		window.heliosLookScript = `${base}${heliosLook}/${heliosLook}.js`
+		document.addEventListener('DOMContentLoaded', () => {
+			if (document.querySelector('script[data-scripts]')) return // i18n.js runs it
+			const s = document.createElement('script')
+			s.src = window.heliosLookScript
+			document.head.append(s)
+		}, { once: true })
+	} else delete document.documentElement.dataset.look
+}
+
+// heliosRendered tells the look that page has drawn: detail is { data } or what the page names.
+function heliosRendered(page, detail) {
+	if (heliosLook) document.dispatchEvent(new CustomEvent('helios:render', { detail: { page, data: null, ...detail } }))
+}
+
+const heliosStill = matchMedia('(prefers-reduced-motion: reduce)')
+function heliosSwap(fn) {
+	if (heliosLook && document.startViewTransition && !heliosStill.matches && document.visibilityState === 'visible') document.startViewTransition(fn)
+	else fn()
+}

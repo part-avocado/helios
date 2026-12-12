@@ -1,0 +1,365 @@
+/* Sato: a theme experiment after Koichi Sato's posters (theme.js loads it for
+   <html data-look="sato">). Everything is flat: plain type, thin lines, and
+   no shadows, glows, or gradient buttons. Each screen has at most one
+   gradient, and it shows data: on the dashboard the day band, on projects
+   each project's days, on a profile the year of weeks (sato.js draws them).
+   Brighter in dark mode, and deeper in light mode, means more active time.
+   Dark and light still follow the switch in the bar. */
+html[data-look="sato"] {
+	--bg: #0d0c12;
+	--panel: #0d0c12;
+	--panel-2: #18171d;
+	--line: #252430;
+	--line-2: #3d3c47;
+	--text: #ece9f2;
+	--muted: #8e8a9c;
+	--faint: #75717f;
+	--accent: #ffa070;
+	--on-accent: #0d0c12;
+	--ink: #ece9f2;
+	--on-ink: #0d0c12;
+	--hand: #ffa070;
+	--good: #4fe0a8;
+	--warn: #ffd060;
+	--bad: #ff8aa3;
+	--raised: #232229;
+	--field: #232229;
+	--field-text: #ece9f2;
+	--field-muted: #8e8a9c;
+	--field-line: #3d3c47;
+	--soft: rgb(255 255 255 / 0.05);
+	/* The one ramp: the ground, through violet and rose, to warm light. sato.js has the same stops. */
+	--heat-0: #18171d;
+	--heat-1: #472f84;
+	--heat-2: #893e90;
+	--heat-3: #d7707e;
+	--heat-4: #ffecd6;
+	--t-claude: #ff9a6b;
+	--t-codex: #4fe0a8;
+	--t-amp: #ffd060;
+	--t-copilot: #b897ff;
+	--t-cursor: #78c4ff;
+	--r-sm: 4px;
+	--r-md: 6px;
+	--radius: 6px;
+	--r-lg: 10px;
+	--card-shadow: none;
+	--shadow: 0 0 0 1px var(--line), 0 16px 32px -16px rgb(0 0 0 / 0.6);
+	--sans: "Helvetica Neue", Helvetica, Arial, "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+	--display: var(--sans);
+	--dur: 140ms;
+	--ease: ease-out;
+}
+html[data-look="sato"][data-theme="light"] {
+	--bg: #f7f5f1;
+	--panel: #f7f5f1;
+	--panel-2: #edebe8;
+	--line: #dbd8d8;
+	--line-2: #bebabf;
+	--text: #1c1a24;
+	--muted: #67637a;
+	--faint: #7a7689;
+	--accent: #d4572a;
+	--on-accent: #ffffff;
+	--ink: #1c1a24;
+	--on-ink: #f7f5f1;
+	--hand: #d4572a;
+	--good: #138a66;
+	--warn: #8a5a00;
+	--bad: #c0264a;
+	--raised: #ffffff;
+	--field: #e6e3df;
+	--field-text: #1c1a24;
+	--field-muted: #67637a;
+	--field-line: #bebabf;
+	--soft: rgb(28 20 50 / 0.045);
+	--heat-0: #edebe8;
+	--heat-1: #d8c4ea;
+	--heat-2: #e39bc3;
+	--heat-3: #e57771;
+	--heat-4: #8c2c1a;
+	--t-claude: #d9622b;
+	--t-codex: #138a66;
+	--t-amp: #c48a00;
+	--t-copilot: #7a4fd0;
+	--t-cursor: #2b7fc0;
+	--shadow: 0 0 0 1px var(--line), 0 16px 32px -20px rgb(28 20 50 / 0.3);
+}
+
+/* Type: one sans, light for big numbers, 500 for bold. */
+html[data-look="sato"] body { font-size: 14px; line-height: 1.5; }
+html[data-look="sato"] :is(b, strong) { font-weight: 500; }
+html[data-look="sato"] :focus-visible { outline-color: var(--ink); }
+html[data-look="sato"] ::selection { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+html[data-look="sato"] a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+html[data-look="sato"] a:hover { text-decoration-color: currentColor; }
+html[data-look="sato"] :is(.nav, .chip, .appnav, .side, .docs aside, .rv-side, .account .menu) a, html[data-look="sato"] a.btn { text-decoration: none; }
+html[data-look="sato"] h1 { font-weight: 300; letter-spacing: -0.02em; }
+
+/* The menu bar: thin, flat, the open page underlined in ink. */
+html[data-look="sato"] .nav { height: 52px; background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-look="sato"] .nav .brand { font: 400 15px/1 var(--sans); letter-spacing: 0; }
+html[data-look="sato"] .nav .brand img { width: 18px; height: 18px; }
+html[data-look="sato"] .nav .links a { font-size: 13px; font-weight: 400; }
+html[data-look="sato"] .nav .links a::after { height: 1.5px; border-radius: 0; background: var(--ink); }
+html[data-look="sato"] .theme { height: 30px; background: none; }
+html[data-look="sato"] .theme:not(.lang) { width: 30px; }
+html[data-look="sato"] .theme:hover { background: var(--soft); }
+html[data-look="sato"] .theme.lang { font-weight: 400; font-size: 12px; }
+html[data-look="sato"] .account summary { font-weight: 400; font-size: 13px; }
+html[data-look="sato"] :is(.account, .appnav) .avatar { background: var(--field); color: var(--field-text); font: 500 12px/1 var(--sans); }
+html[data-look="sato"] .account .menu { border-radius: var(--r-md); }
+html[data-look="sato"] .account .menu a, html[data-look="sato"] .account .menu button { font-weight: 400; font-size: 13px; border-radius: var(--r-sm); }
+html[data-look="sato"] body.filtered .filters { top: 52px; }
+
+/* Controls: thin outlines, the primary one filled with ink. */
+html[data-look="sato"] .btn { height: 32px; padding: 0 14px; border-radius: var(--r-md); border-color: var(--line-2); background: none; font: 400 13px var(--sans); }
+html[data-look="sato"] .btn.small { height: 30px; font-size: 12.5px; }
+html[data-look="sato"] .btn:hover { transform: none; background: var(--soft); border-color: var(--muted); }
+html[data-look="sato"] .btn:active { transform: scale(0.98); }
+html[data-look="sato"] .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+html[data-look="sato"] .btn.primary:hover { background: var(--ink); opacity: 0.86; }
+html[data-look="sato"] .btn.danger.fill { background: var(--bad); border-color: var(--bad); }
+html[data-look="sato"] .copy { height: 26px; border-radius: var(--r-sm); font-weight: 400; font-size: 12px; }
+html[data-look="sato"] :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]), select, textarea) { height: 32px; border-radius: var(--r-md); border-color: var(--line-2); background: none; font-size: 13px; }
+html[data-look="sato"] :where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { border-color: var(--ink); outline: 1px solid var(--ink); }
+html[data-look="sato"] :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ink); width: 16px; height: 16px; }
+html[data-look="sato"] .seg { padding: 2px; border-radius: 7px; background: none; box-shadow: inset 0 0 0 1px var(--line); }
+html[data-look="sato"] .seg button { min-height: 26px; padding: 0 11px; border-radius: 5px; font-size: 12.5px; font-weight: 400; }
+html[data-look="sato"] .seg button[aria-pressed="true"] { background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; }
+html[data-look="sato"] .tag { border-radius: var(--r-sm); background: none; box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; }
+html[data-look="sato"] :not(pre) > code { background: var(--soft); border-radius: var(--r-sm); }
+
+/* Cards become sections: no fill, no border, a line above. */
+html[data-look="sato"] :is(.panel, .stat, .filters, .empty, .note-bar, .profile-note, .project-settings, .callout, .pane) { background: none; border: 0; border-radius: 0; box-shadow: none; }
+html[data-look="sato"] .panel { padding: 14px 0 0; border-top: 1px solid var(--line); }
+html[data-look="sato"] .panel h2 { font-size: 13px; font-weight: 500; letter-spacing: 0; margin: 0 0 14px; }
+html[data-look="sato"] .panel h2 small { font: 400 12px var(--sans); color: var(--muted); }
+html[data-look="sato"] .dash-head h1 { font: 300 28px/1.15 var(--sans); }
+html[data-look="sato"] .dash-head { margin-bottom: 20px; }
+
+/* Numbers: a flat row of figures under a line, the first one plain like the rest. */
+html[data-look="sato"] .stats { gap: 0 16px; border-top: 1px solid var(--line); }
+html[data-look="sato"] .stats.six { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+html[data-look="sato"] .stat { padding: 12px 12px 0 0; }
+html[data-look="sato"] .stats > .stat:first-child { background: none; color: var(--text); }
+html[data-look="sato"] .stats > .stat:first-child :is(.label, .hint) { color: var(--muted); }
+html[data-look="sato"] .stat .label { font: 400 12px/1.4 var(--sans); color: var(--muted); }
+html[data-look="sato"] .stat .value { margin-top: 2px; font: 300 26px/1.2 var(--sans); letter-spacing: -0.02em; }
+html[data-look="sato"] .stat .hint { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+
+/* The dashboard: the day first, then the totals, the year, and the lists, two to a row. */
+html[data-look="sato"] .dash #content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px 40px; }
+html[data-look="sato"] .dash #content > *, html[data-look="sato"] .dash .panels > .wide { grid-column: 1 / -1; }
+html[data-look="sato"] .dash #content > [hidden] { display: none; }
+html[data-look="sato"] .dash .panels { display: contents; }
+html[data-look="sato"] .dash #content > .stats { margin: 0; }
+html[data-look="sato"] #filters { order: 0; }
+html[data-look="sato"] #project-settings { order: 1; }
+html[data-look="sato"] #no-data { order: 2; }
+html[data-look="sato"] #day { order: 3; }
+html[data-look="sato"] .dash #content > .stats { order: 4; }
+html[data-look="sato"] .panel:has(#heatmap) { order: 5; }
+html[data-look="sato"] .panel:has(#tools) { order: 6; }
+html[data-look="sato"] .panel:has(#projects) { order: 7; }
+html[data-look="sato"] .panel:has(#bars) { order: 8; }
+html[data-look="sato"] .panel:has(#hours) { order: 9; }
+html[data-look="sato"] #blocks-panel { order: 10; }
+html[data-look="sato"] .look-local { order: 11; margin-top: 36px; }
+@media (max-width: 720px) {
+	html[data-look="sato"] .dash #content { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
+
+/* Filters: a quiet line of choices; while any is on, a thin ink frame says the page is narrowed. */
+html[data-look="sato"] .filters { padding: 0; gap: 8px 16px; font-size: 13px; }
+html[data-look="sato"] .filter { font-weight: 400; font-size: 12px; }
+html[data-look="sato"] .filter :is(select, input) { height: 30px; font-size: 12.5px; }
+html[data-look="sato"] body.filtered .filters { padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+html[data-look="sato"] body.filtered::after { border: 1.5px solid var(--ink); }
+html[data-look="sato"] .chip { height: 24px; padding: 0 6px 0 10px; border: 0; border-radius: var(--r-md); background: none; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--text); font-size: 12px; font-weight: 400; }
+html[data-look="sato"] .chip:hover { box-shadow: inset 0 0 0 1px var(--muted); background: none; }
+
+/* The day (sato.js): the total, the band of light, its blocks in rows, and what the picked block was. */
+html[data-look="sato"] .panel.day-panel { overflow: visible; padding: 0; border: 0; }
+.s-day .s-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 22px; }
+.s-day .s-lab { font-size: 12px; color: var(--muted); }
+.s-day .s-total { font: 300 48px/1.1 var(--sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.s-day .s-sub { font-size: 12px; color: var(--muted); }
+.s-bandwrap { position: relative; }
+.s-band { height: 44px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); background: var(--soft); }
+.s-now { position: absolute; top: -4px; bottom: -4px; border-left: 1.5px solid var(--ink); pointer-events: none; }
+.s-now span { position: absolute; top: -17px; left: -10px; font-size: 10px; color: var(--text); }
+.s-blks { position: relative; margin-top: 6px; }
+.s-blk { position: absolute; height: 10px; min-width: 4px; padding: 0; border: 0; border-radius: 2px; background: var(--c); cursor: pointer; }
+.s-blk.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); z-index: 1; }
+.s-blk.off { background: var(--line-2); }
+.s-blk:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.s-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.s-read { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 20px; margin: 14px 0 0; font-size: 13px; }
+.s-read .s-par { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); }
+.s-read .s-par b, .s-read > b { color: var(--text); }
+.s-read button.link { font-weight: 500; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.s-sw { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.s-sws { display: inline-flex; gap: 2px; align-items: center; }
+.s-mut { color: var(--muted); }
+.s-num { font-variant-numeric: tabular-nums; }
+
+/* The year: square cells on the same ramp as the band. */
+html[data-look="sato"] .heatmap rect { rx: 2px; }
+html[data-look="sato"] .heatmap text { fill: var(--muted); font: 10px var(--sans); }
+html[data-look="sato"] .heatmap rect:hover, html[data-look="sato"] .heatmap rect.sel { stroke: var(--ink); }
+html[data-look="sato"] .legend { font: 11px var(--sans); color: var(--muted); }
+html[data-look="sato"] .legend i { border-radius: 2px; width: 10px; height: 10px; }
+
+/* Bars and lists: thin and flat, in ink; a tool's own color only where it names a tool. */
+html[data-look="sato"] .bars { height: 120px; border-top: 0; border-bottom-color: var(--line); }
+html[data-look="sato"] .bars::before { border-top-style: dashed; }
+html[data-look="sato"] .bars > * i { background: color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 1px 1px 0 0; }
+html[data-look="sato"] .bars > *:hover i, html[data-look="sato"] .bars > .sel i { background: var(--ink); }
+html[data-look="sato"] .bars > *:hover { background: var(--soft); }
+html[data-look="sato"] .bar-labels { font: 11px var(--sans); color: var(--muted); }
+html[data-look="sato"] .rows { gap: 0; }
+html[data-look="sato"] .row { margin: 0; padding: 8px 0; border-radius: 0; border-top: 1px solid var(--line); }
+html[data-look="sato"] .row:hover { background: none; }
+html[data-look="sato"] .row .top { font-size: 13px; }
+html[data-look="sato"] .row .track, html[data-look="sato"] .row:hover .track { height: 4px; margin-top: 6px; border-radius: 2px; background: var(--soft); }
+html[data-look="sato"] .row .fill { border-radius: 2px; background: var(--c, color-mix(in srgb, var(--ink) 45%, transparent)); transition: width 0.25s ease-out; }
+html[data-look="sato"] table.data { font-size: 13px; }
+html[data-look="sato"] table.data th { font-family: var(--sans); font-weight: 400; font-size: 11.5px; color: var(--muted); }
+html[data-look="sato"] table.data tr.pick:hover td { background: var(--soft); }
+html[data-look="sato"] table.data tr.sel td { background: var(--soft); }
+html[data-look="sato"] table.data tr.sel button.link { color: var(--accent); font-weight: 500; }
+
+/* Notes and empty states */
+html[data-look="sato"] .empty { padding: 20px 0; border-top: 1px solid var(--line); }
+html[data-look="sato"] .empty h2 { font: 300 22px/1.2 var(--sans); }
+html[data-look="sato"] .note-bar, html[data-look="sato"] .profile-note { padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+html[data-look="sato"] .callout { border-left: 2px solid var(--c); padding: 4px 0 4px 14px; }
+html[data-look="sato"] .ban-banner { border-radius: var(--r-md); background: none; }
+
+/* Projects (sato.js): a ranked list, each project with a band of its days, opening in place. */
+html[data-look="sato"] .project-tools { margin-bottom: 14px; }
+html[data-look="sato"] .project-search { height: 32px; border-radius: var(--r-md); background: none; box-shadow: inset 0 0 0 1px var(--line-2); }
+html[data-look="sato"] .project-search input { height: 30px; border: 0; outline: 0; }
+html[data-look="sato"] #cards.s-plist { display: block; }
+.s-cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) 92px 78px; gap: 16px; align-items: center; }
+.s-colh { padding: 0 8px 6px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+.s-colh span:nth-child(3) { text-align: right; }
+.s-prow { width: 100%; padding: 10px 8px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.s-prow:hover, .s-prow[aria-expanded="true"] { background: var(--soft); }
+.s-prow .s-nm { min-width: 0; }
+.s-prow .s-nm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-prow .s-nm small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px var(--mono); color: var(--muted); }
+.s-pb { height: 20px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+.s-tm { text-align: right; font-variant-numeric: tabular-nums; }
+.s-tm small { display: block; font-size: 11px; color: var(--muted); }
+.s-vis { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.s-vis i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.s-vis.pub { color: var(--text); }
+.s-vis.pub i { background: var(--good); }
+.s-det { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 40px; padding: 16px 8px 22px; border-bottom: 1px solid var(--line); }
+@media (prefers-reduced-motion: no-preference) { .s-det { animation: s-in 0.18s ease-out; } }
+@keyframes s-in { from { opacity: 0; transform: translateY(-2px); } }
+.s-det h3 { margin: 0 0 8px; font-size: 12px; font-weight: 500; }
+.s-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.s-facts div { font-size: 11px; color: var(--muted); }
+.s-facts b { display: block; font-size: 15px; font-weight: 400; color: var(--text); font-variant-numeric: tabular-nums; }
+.s-tool { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 5px 0; font-size: 12.5px; }
+.s-tool .s-t { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--soft); }
+.s-tool .s-f { height: 100%; border-radius: 2px; background: var(--c); }
+.s-repos { margin: 0 0 10px; padding: 0; list-style: none; font: 12px var(--mono); }
+.s-repos li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.s-repos li > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.s-repos .s-x { padding: 0; border: 0; background: none; color: var(--muted); font: 11px var(--sans); cursor: pointer; }
+.s-repos .s-x:hover { color: var(--text); }
+.s-repos .s-none { font-family: var(--sans); color: var(--muted); }
+.s-add { display: flex; gap: 8px; }
+.s-add input { flex: 1; min-width: 0; font-family: var(--mono); }
+.s-switch { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; font-size: 12.5px; }
+.s-switch p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+.s-tg { flex: none; position: relative; width: 32px; height: 18px; padding: 0; border: 0; border-radius: 9px; background: var(--line-2); cursor: pointer; transition: background-color 0.15s ease-out; }
+.s-tg::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); transition: transform 0.15s ease-out; }
+.s-tg[aria-checked="true"] { background: var(--ink); }
+.s-tg[aria-checked="true"]::after { transform: translateX(14px); }
+.s-tg:disabled { opacity: 0.5; cursor: progress; }
+.s-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.s-msg { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.s-msg.bad { color: var(--bad); }
+.s-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+.s-leg span:last-child { display: flex; align-items: center; gap: 3px; }
+.s-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+@media (max-width: 720px) {
+	.s-cols { grid-template-columns: minmax(0, 1fr) 80px; }
+	.s-cols > :is(.s-pb, .s-vis), .s-colh span:is(:nth-child(2), :nth-child(4)) { display: none; }
+	.s-det { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Settings: flat lists and fields under the section bar. */
+html[data-look="sato"] .settings > .side a { padding: 10px 12px; font-size: 13px; font-weight: 400; color: var(--muted); }
+html[data-look="sato"] .settings > .side a[aria-current="page"] { color: var(--text); font-weight: 400; }
+html[data-look="sato"] .settings > .side a[aria-current="page"]::after { height: 1.5px; background: var(--ink); }
+html[data-look="sato"] .settings > .side svg { display: none; }
+html[data-look="sato"] .pane { padding: 0; }
+html[data-look="sato"] .pane h2 { font: 300 22px/1.2 var(--sans); letter-spacing: -0.01em; }
+html[data-look="sato"] .pane h3 { font-size: 13px; font-weight: 500; }
+html[data-look="sato"] .pane .muted { font-size: 13px; }
+html[data-look="sato"] .list { border: 0; border-radius: 0; background: none; border-top: 1px solid var(--line); }
+html[data-look="sato"] .list .item { padding-left: 0; padding-right: 0; border-color: var(--line); background: none; }
+html[data-look="sato"] :is(.cmdbox, .prompt, dialog.modal .box) { border-radius: var(--r-md); background: none; box-shadow: inset 0 0 0 1px var(--line); }
+html[data-look="sato"] .drop { border-radius: var(--r-md); }
+html[data-look="sato"] .setup-flow { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding-left: 0; padding-right: 0; box-shadow: none; }
+html[data-look="sato"] .setup-flow > h3, html[data-look="sato"] .setup-intro h2 { font: 300 22px/1.2 var(--sans); }
+html[data-look="sato"] .setup-choice { border-radius: var(--r-md); background: none; }
+html[data-look="sato"] .setup-choice:hover { background: var(--soft); border-color: var(--muted); }
+html[data-look="sato"] .look-choice:has(input:checked) { border-color: var(--ink); background: var(--soft); }
+html[data-look="sato"] .setup-progress li.now, html[data-look="sato"] .setup-progress li.done { background: var(--ink); }
+html[data-look="sato"] dialog.modal { border-radius: var(--r-lg); }
+html[data-look="sato"] dialog.modal h2 { font: 300 22px/1.2 var(--sans); }
+
+/* The loading screen: the logo's rays in ink on the page's ground. */
+html[data-look="sato"] .loader { background: var(--bg); }
+
+/* Profiles (sato.js): the year as one band of weeks. */
+.s-year { margin: 0 0 6px; }
+.s-year .s-band { height: 56px; cursor: crosshair; }
+.s-year .s-band:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.s-year .s-mark { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1.5px solid var(--ink); pointer-events: none; }
+.s-year .s-axis span { min-width: 0; }
+/* The band takes the place of the year of days. */
+.s-year ~ :is(.heatmap, .legend) { display: none; }
+html[data-look="sato"] .profile-pic { border-radius: 50%; background: var(--field); font: 300 26px/1 var(--sans); }
+
+/* Docs, sign-in, and the home page take the palette; their headlines go light and sans. */
+html[data-look="sato"] .docs article :is(h1, h2) { font-family: var(--sans); font-weight: 300; letter-spacing: -0.02em; }
+html[data-look="sato"] .docs article h3 { font-weight: 500; }
+html[data-look="sato"] .docs aside a:hover, html[data-look="sato"] .docs aside a.active { border-left-color: var(--ink); }
+html[data-look="sato"] .docs aside .group { font: 500 11px/1.2 var(--sans); color: var(--muted); }
+html[data-look="sato"] .docs article pre { border-radius: var(--r-md); }
+html[data-look="sato"] .signin .card { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+html[data-look="sato"] .signin h1 { font: 300 30px/1.15 var(--sans); }
+html[data-look="sato"] body.home :is(h1, h2, h3) { font-family: var(--sans); font-weight: 300; letter-spacing: -0.02em; }
+html[data-look="sato"] body.home :is(h1, h2) i { font-style: normal; color: var(--muted); }
+/* The home page's hills and handwritten notes go: the page's one picture is the day it shows. */
+html[data-look="sato"] body.home :is(.scene, .hand) { display: none; }
+html[data-look="sato"] .home .nav { top: 0; width: auto; height: 52px; margin: 0; padding: 0 max(32px, calc(50% - 544px)); border-radius: 0; border-bottom: 1px solid var(--line); box-shadow: none; }
+html[data-look="sato"] body.home :is(.card, .frame, .install, .eyebrow) { border-radius: var(--r-md); background: none; box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-look="sato"] body.home .card:hover { transform: none; }
+
+/* The review app: the same palette and flat type. */
+html[data-look="sato"] .rv-brand { font: 400 15px/1 var(--sans); }
+html[data-look="sato"] .rv-side { background: var(--bg); }
+html[data-look="sato"] :is(.rv-view, #view) h1 { font: 300 26px/1.15 var(--sans); }
+html[data-look="sato"] :is(.rv-view, #view) h2 { font-family: var(--sans); font-weight: 500; }
+@media (prefers-reduced-motion: no-preference) {
+	html[data-look="sato"] #view > * { animation: s-fade 0.16s ease-out; }
+}
+@keyframes s-fade { from { opacity: 0; } }
+
+/* Moving between pages: a short cross-fade; the bar stays put (shared.css). */
+::view-transition-old(root) { animation: s-out 0.12s ease-in both; }
+::view-transition-new(root) { animation: s-fade 0.16s ease-out both; }
+@keyframes s-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+	html[data-look="sato"] *, html[data-look="sato"] *::after { transition: none !important; animation: none !important; }
+}

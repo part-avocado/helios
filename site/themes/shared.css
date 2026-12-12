@@ -1,0 +1,31 @@
+/* Shared by every theme experiment (theme.js loads it, before the look's own
+   CSS), and by nothing else, so the site as it is stays as it is.
+
+   Both looks are separate pages under one menu bar across the top: the
+   account's side rail goes, and its links and the account menu stay in the
+   bar. Settings keeps one section per address (#setup, #profile…) with its
+   sections as a second bar under the first. Moving between pages is a short
+   view transition where the browser has them; each look styles its own with
+   ::view-transition-old(root) and ::view-transition-new(root). With reduced
+   motion, pages simply load. */
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition { navigation: auto; }
+}
+/* The bar stays put while the page under it changes. */
+.nav { view-transition-name: helios-nav; }
+
+/* The menu bar: no side rail at any width. */
+.appnav { display: none !important; }
+@media (min-width: 861px) {
+	html[data-hosted] body.app { display: block; }
+	html[data-hosted] body.app > .nav { padding: 0 max(32px, calc(50% - 544px)); }
+	html[data-hosted] body.app .nav .links a:is(.app-only, .settings-link, .staff-only) { display: flex; }
+	html[data-hosted] body.app .nav details.account { display: block; }
+}
+
+/* Settings: its sections as a second bar, one section shown at a time. */
+.settings { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.settings > .side { position: static; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.settings > .side a { flex: none; position: relative; border-radius: 0; background: none; }
+.settings > .side a[aria-current="page"] { background: none; }
+.settings > .side a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: currentColor; }

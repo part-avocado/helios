@@ -153,6 +153,36 @@ if (search) {
 	})
 }
 
+// Theme experiments: the choice of look (theme.js), in Settings and on
+// `helios dashboard`, which has no settings. The site keeps it per account
+// (POST /api/profile), `helios dashboard` per computer (POST /api/look).
+// The page loads again to draw the look picked.
+for (const box of document.querySelectorAll('[data-look-picker]')) {
+	const names = ['', ...HELIOS_LOOKS]
+	const key = (look) => 'look.' + (look || 'current')
+	box.innerHTML = `<div class="setup-choices look-choices" role="radiogroup" aria-label="${t('look.h2')}">${names.map((look) =>
+		`<label class="setup-choice look-choice"><input type="radio" name="look" value="${look}"${look === heliosLook ? ' checked' : ''}><b>${t(key(look))}</b><span>${t(key(look) + '.p')}</span></label>`).join('')}</div>
+		<p class="msg" role="status" hidden></p>`
+	box.addEventListener('change', async (e) => {
+		const look = e.target.value
+		const inputs = [...box.querySelectorAll('input')]
+		const msg = box.querySelector('.msg')
+		for (const i of inputs) i.disabled = true
+		try {
+			const body = JSON.stringify({ look })
+			if ('hosted' in document.documentElement.dataset) await api('/api/profile', { method: 'POST', body })
+			else {
+				const res = await fetch('/api/look', { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+				if (!res.ok) throw new Error((await res.text()).trim() || t('api.serverAnswered', { status: res.status }))
+			}
+			location.reload()
+		} catch (err) {
+			Object.assign(msg, { textContent: err.message, className: 'msg bad', hidden: false })
+			for (const i of inputs) (i.disabled = false), (i.checked = i.value === heliosLook)
+		}
+	})
+}
+
 // The account menu closes when the visitor clicks elsewhere or presses Escape.
 for (const menu of document.querySelectorAll('details.account')) {
 	document.addEventListener('click', (e) => menu.open && !menu.contains(e.target) && (menu.open = false))

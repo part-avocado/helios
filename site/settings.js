@@ -10,8 +10,9 @@ function showPane() {
 		if (a.hash === '#' + id) a.setAttribute('aria-current', 'page')
 		else a.removeAttribute('aria-current')
 	}
+	heliosRendered('settings', { section: id })
 }
-addEventListener('hashchange', showPane)
+addEventListener('hashchange', () => heliosSwap(showPane))
 addEventListener('hashchange', () => setupPath() && showSetup())
 showPane()
 

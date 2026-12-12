@@ -86,6 +86,8 @@ function tn(key, n, params) {
 		}
 	}
 	const scripts = (self.dataset.scripts || '').split(/\s+/).filter(Boolean)
+	// A theme experiment's script (theme.js) runs first, so it hears every page's first draw.
+	if (window.heliosLookScript) scripts.unshift(window.heliosLookScript)
 	const loaded = fetch(new URL('strings.json', self.src)).then((r) => r.json()).then((all) => (STRINGS = all), (e) => console.error('helios: could not load strings.json', e))
 	const parsed = document.readyState === 'loading' ? new Promise((done) => document.addEventListener('DOMContentLoaded', done, { once: true })) : Promise.resolve()
 	Promise.all([loaded, parsed]).then(() => {

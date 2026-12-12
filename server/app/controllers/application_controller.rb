@@ -191,7 +191,7 @@ class ApplicationController < ActionController::API
     when "GET /api/me"
       cloud = Events.cloud_computer(user.id)[:id]
       all = Reports.computers(user.id).map { |c| c.merge(cloud: c[:id] == cloud || c[:id] == "cloud") }
-      return json(name: user.name, slack_id: user.slack_id, handle: user.handle, avatar: Avatar.path(user), profile_public: user.profile_public, admin: user.admin,
+      return json(name: user.name, slack_id: user.slack_id, handle: user.handle, avatar: Avatar.path(user), profile_public: user.profile_public, admin: user.admin, look: user.look,
         level: user.level, ban: own_ban(user), created_at: user.created_at, computers: all)
     when "GET /api/live", "GET /api/live/ws"
       Auth.same_origin(request) if call == "GET /api/live/ws"

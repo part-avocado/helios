@@ -63,6 +63,10 @@ type SummaryProject struct {
 	Tools      []string `json:"tools"`
 	LastActive int64    `json:"last_active"`
 	Share      int64    `json:"share"`
+	// ToolSeconds is each tool's engaged seconds in the window.
+	ToolSeconds map[string]int64 `json:"tool_seconds"`
+	// Bars is the project's engaged seconds in each of the Summary's bars, by the day its blocks start.
+	Bars []int64 `json:"bars"`
 }
 
 type SummaryBars struct {
@@ -93,6 +97,8 @@ type SummaryDayBlock struct {
 	Start   int64    `json:"start"`
 	End     int64    `json:"end"`
 	Engaged int64    `json:"engaged_seconds"`
+	// ToolSeconds is each tool's engaged seconds in the part of the block kept.
+	ToolSeconds map[string]int64 `json:"tool_seconds"`
 }
 
 type SummaryBlock struct {
@@ -304,7 +310,19 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		d = addDays(d, -1)
 	}
 
-	projects := projectTotals(all, inWindow)
+	step := 1
+	if rng > 90 {
+		step = 7
+	}
+	n := rng / step
+	firstBar := addDays(first, rng-n*step)
+	barOf := map[string]int{}
+	for i := 0; i < n; i++ {
+		for j := 0; j < step; j++ {
+			barOf[iso(addDays(firstBar, i*step+j))] = i
+		}
+	}
+	projects := projectTotals(all, inWindow, n, func(b sumBlock) (int, bool) { i, ok := barOf[date(b.s)]; return i, ok })
 	sum := Summary{Today: iso(today), First: iso(first), HasData: len(all) > 0, Projects: projects}
 	if named != nil {
 		sum.Project = &Project{Key: named.key, Name: named.name}
@@ -347,12 +365,6 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		return a.Tool < b.Tool
 	})
 
-	step := 1
-	if rng > 90 {
-		step = 7
-	}
-	n := rng / step
-	firstBar := addDays(first, rng-n*step)
 	sum.Bars = SummaryBars{Step: step, Bars: []SummaryDay{}}
 	for i := 0; i < n; i++ {
 		d := addDays(firstBar, i*step)
@@ -436,10 +448,18 @@ func spread(b sumBlock, loc *time.Location, add func(hour int, v float64)) {
 }
 
 // projectTotals adds up each project's blocks in the window, the most engaged first, with when it was last worked on at all.
-func projectTotals(all []sumBlock, inWindow func(sumBlock) bool) []SummaryProject {
+// bars is how many bars the Summary has, and barOf the one a block counts in, if any.
+func projectTotals(all []sumBlock, inWindow func(sumBlock) bool, bars int, barOf func(sumBlock) (int, bool)) []SummaryProject {
 	last := map[string]int64{}
+	perBar := map[string][]float64{}
 	for _, b := range all {
 		last[b.key] = max(last[b.key], b.e)
+		if i, ok := barOf(b); ok {
+			if perBar[b.key] == nil {
+				perBar[b.key] = make([]float64, bars)
+			}
+			perBar[b.key][i] += b.engaged
+		}
 	}
 	type acc struct {
 		p                                SummaryProject
@@ -486,6 +506,14 @@ func projectTotals(all []sumBlock, inWindow func(sumBlock) bool) []SummaryProjec
 		})
 		p.LastActive = last[k]
 		p.Share = share(a.engaged, total)
+		p.ToolSeconds = map[string]int64{}
+		for t, v := range a.tools {
+			p.ToolSeconds[t] = rnd(v)
+		}
+		p.Bars = make([]int64, bars)
+		for i, v := range perBar[k] {
+			p.Bars[i] = rnd(v)
+		}
 		list = append(list, p)
 	}
 	sort.SliceStable(list, func(i, j int) bool {
@@ -536,12 +564,15 @@ func dayView(scoped []sumBlock, totals map[string]int64, picked *time.Time, toda
 			continue
 		}
 		s, e := max(b.s, from), min(b.e, to)
-		engaged := b.engaged
+		engaged, part := b.engaged, 1.0
 		if b.e > b.s {
-			engaged = b.engaged * float64(e-s) / float64(b.e-b.s)
+			part = float64(e-s) / float64(b.e-b.s)
+			engaged = b.engaged * part
 		}
 		sum += engaged
-		cuts = append(cuts, cut{SummaryDayBlock{Project{b.key, b.name}, toolsOr(b.tools), s, e, 0}, engaged})
+		secs := map[string]int64{}
+		b.toolTime(func(t string, v float64) { secs[t] = rnd(v * part) })
+		cuts = append(cuts, cut{SummaryDayBlock{Project{b.key, b.name}, toolsOr(b.tools), s, e, 0, secs}, engaged})
 	}
 	sort.SliceStable(cuts, func(i, j int) bool { return cuts[i].b.Start < cuts[j].b.Start })
 	view := &SummaryDayView{Date: d.Format("2006-01-02"), Blocks: []SummaryDayBlock{}}

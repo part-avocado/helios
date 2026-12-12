@@ -1172,6 +1172,7 @@ async function route() {
 	afterDraw?.()
 	arrangeCards()
 	drawTally()
+	heliosRendered('review', { route: page })
 	if (page === 'home' && matchMedia('(pointer: fine)').matches) $('find')?.focus()
 }
 

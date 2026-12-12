@@ -339,6 +339,14 @@ td > .tag:first-child { margin-left: 0; }
 .setup-wait .check { flex: none; color: var(--good); font-weight: 700; }
 .setup-choice span { color: var(--muted); }
 .setup-choice:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+/* Theme experiments (site.js): the look in use is the choice picked. */
+.look-choice { grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 10px; cursor: pointer; }
+.look-choice input { grid-row: span 2; margin-top: 2px; }
+.look-choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.look-choice:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.look-choice:has(input:disabled) { cursor: progress; }
+.look-local { margin: 40px 0 64px; }
+.look-local > .muted { margin: -8px 0 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .setup-choice { transition: none; } }
 .setup-cmd .cmd { align-items: flex-start; }
 .setup-cmd .cmd code { white-space: pre-wrap; overflow-wrap: anywhere; mask-image: none; padding: 5px 0 0; line-height: 1.55; }
