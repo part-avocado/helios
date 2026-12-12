@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -218,5 +219,58 @@ func TestSyncQueued(t *testing.T) {
 	}
 	if _, err := os.Stat(lock); err == nil {
 		t.Error("a failed sync left its lock behind")
+	}
+}
+
+// `sync --force` sends records from before the last sync too, asks the site
+// to replace what it has, and says when a site from before forced syncs
+// only added the missing ones.
+func TestSyncForceSendsEverythingAgain(t *testing.T) {
+	for _, c := range []struct{ name, reply, want string }{
+		{"site that replaces", `{"records":1,"replaced":1}`, "1 new, 1 replaced"},
+		{"older site", `{"records":1}`, "can't replace records yet"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("HELIOS_DATA_DIR", dir)
+			t.Setenv("HELIOS_SERVER", "")
+			t.Setenv("HELIOS_KEY", "")
+			var sent, forced string
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/api/v1/events" {
+					b, _ := io.ReadAll(r.Body)
+					sent += string(b)
+					forced = r.Header.Get("X-Helios-Force")
+					w.Write([]byte(c.reply))
+					return
+				}
+				http.NotFound(w, r)
+			}))
+			defer ts.Close()
+			now := time.Now()
+			stamp := filepath.Join(dir, "last-records")
+			os.WriteFile(stamp, nil, 0o600)
+			os.Chtimes(stamp, now.Add(-3*time.Hour), now.Add(-3*time.Hour))
+			sources.AppendJournal(dir, sources.JournalEvent{Time: now.Add(-time.Hour), Tool: "claude-code", Event: "UserPromptSubmit", Human: true, Session: "new-session"})
+			sources.AppendJournal(dir, sources.JournalEvent{Time: now.Add(-48 * time.Hour), Tool: "claude-code", Event: "UserPromptSubmit", Human: true, Session: "old-session"})
+
+			out, err := os.Create(filepath.Join(t.TempDir(), "out"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			stdout := os.Stdout
+			os.Stdout = out
+			empty := t.TempDir()
+			runSync([]string{"--force", "-server", ts.URL, "-key", "tdk_k", "-claude-dir", empty, "-codex-dir", empty})
+			os.Stdout = stdout
+			out.Close()
+			got, _ := os.ReadFile(out.Name())
+			if !strings.Contains(sent, "new-session") || !strings.Contains(sent, "old-session") || forced != "1" {
+				t.Errorf("forced sync sent %q with X-Helios-Force %q, want both sessions, forced", sent, forced)
+			}
+			if !strings.Contains(string(got), c.want) {
+				t.Errorf("sync printed %q, want %q in it", got, c.want)
+			}
+		})
 	}
 }

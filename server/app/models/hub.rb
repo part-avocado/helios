@@ -21,6 +21,10 @@ class Hub
   MAX_PUBLIC_SOCKETS = 50
   PUBLIC_MESSAGES = 30
   LIVE_FOR = 5000
+  # Days read back from storage are written to the working copy this many
+  # lines to a statement, and about this many bytes to a trip.
+  LOAD_LINES = 1000
+  LOAD_BYTES = 1 << 20
   MAX_TOKENS = 200_000_000
   MAX_LINES = 1_000_000
 
@@ -72,14 +76,16 @@ class Hub
   # refused for a time ahead of this clock, and, past the account's limits,
   # limited: what to say and in how many seconds to try again. about is what
   # the batch says of its computer (Records.about), kept as about:<computer>.
-  def add(computer, offset_sent, lines, reading = nil, about = {})
-    result = synchronize { add_locked(computer, offset_sent, lines, reading, about) }
+  # With force, from `helios sync -force`, a record already kept is replaced
+  # by the one sent, and replaced says how many were.
+  def add(computer, offset_sent, lines, reading = nil, about = {}, force: false)
+    result = synchronize { add_locked(computer, offset_sent, lines, reading, about, force) }
     # A computer's first records are written at once, so its stats show without waiting for the flush.
     flush if result.delete(:first)
     result
   end
 
-  def add_locked(computer, offset_sent, lines, reading, about = {})
+  def add_locked(computer, offset_sent, lines, reading, about = {}, force = false)
     now = Helios.now_ms
     kept = []
     future = 0
@@ -142,7 +148,7 @@ class Hub
     end
 
     # The records are checked here and written together at the end.
-    pending = []
+    checked = []
     lines.each do |line|
       next if line.strip.empty? || line.length > MAX_LINE
       ev = JSON.parse(line) rescue next
@@ -171,14 +177,19 @@ class Hub
       rec["skew"] = skew if skew.abs >= 1000
       rec["sha"] = ev["sha"] if event == "commit" && ev["sha"].is_a?(String) && ev["sha"].match?(/\A[0-9a-f]{40}\z/)
       next if event == "commit" && !rec["sha"]
-      kind = now - t <= SEAL ? "recent" : "old"
-      day = Helios.day_of(t, offset)
-      # The record's day is read back from storage first, once, so a day this
-      # hub has not held yet (one the Worker's hub wrote, or one written before
-      # the database was replaced) keeps what it had. So are the sealed days either side of it.
-      load_day(day)
-      [-2 * DAY, -DAY, DAY, 2 * DAY].map { |near| Helios.day_of(Helios.parse_time(day) + near) }
-        .select { |d| now - (Helios.parse_time(d) + DAY - offset * 60_000) > SEAL }.each { |d| load_day(d) }
+      checked << [rec, now - t <= SEAL ? "recent" : "old", Helios.day_of(t, offset)]
+    end
+    # The records' days are read back from storage first, once, so a day this
+    # hub has not held yet (one the Worker's hub wrote, or one written before
+    # the database was replaced) keeps what it had. So are the sealed days either side of them.
+    days = checked.map(&:last).uniq
+    near = days.flat_map do |day|
+      [-2 * DAY, -DAY, DAY, 2 * DAY].map { |n| Helios.day_of(Helios.parse_time(day) + n) }
+        .select { |d| now - (Helios.parse_time(d) + DAY - offset * 60_000) > SEAL }
+    end
+    load_days(days + near)
+    pending = []
+    checked.each do |rec, kind, day|
       if @sent[kind] >= caps[kind]
         midnight = Helios.parse_time(today) + DAY
         limited = {
@@ -198,8 +209,39 @@ class Hub
     # from the row it replaces, so they cost no trip of their own. A stored
     # record's offset is its last member, so it is written as SQL text.
     row = "FROM hub_recs WHERE user_id = ?1 AND computer = ?2 AND tool = ?3 AND session = ?4 AND event = ?5 AND t = ?6"
-    writes = pending.flat_map do |rec, _, day|
+    # A forced sync replaces what a record says, in one more trip: the stored
+    # records it names are read first. Each keeps when it arrived, which decides
+    # whether its time was witnessed, and the day, offset, and clock correction
+    # it was filed with, so no time moves or counts twice. One the same as
+    # stored costs nothing, and none is ever removed. Every day it names is
+    # written again, with its totals worked out afresh.
+    had = {}
+    if force && pending.any?
+      keys = pending.map { |rec, _, _| [rec["tool"], rec["session"], rec["event"], rec["t"]] }
+      DB.all(<<~SQL, user_id, computer, JSON.generate(keys)).each { |r| had[[r[:tool], r[:session], r[:event], r[:t]]] = r }
+        SELECT h.tool, h.session, h.event, h.t, h.arrived, h.day, h.rec FROM json_each(?3) j JOIN hub_recs h ON h.user_id = ?1 AND h.computer = ?2
+        	AND h.tool = json_extract(j.value, '$[0]') AND h.session = json_extract(j.value, '$[1]') AND h.event = json_extract(j.value, '$[2]') AND h.t = json_extract(j.value, '$[3]')
+      SQL
+    end
+    writes = []
+    refreshed = Set.new
+    # Where each pending record's write is in writes, or :replaced or :same.
+    ways = pending.map do |rec, kind, day|
       key = [user_id, computer, rec["tool"], rec["session"], rec["event"], rec["t"]]
+      if (old = had[key.drop(2)])
+        was = JSON.parse(old[:rec])
+        now_rec = rec.merge("arrived" => was["arrived"] || old[:arrived]).except("skew")
+        now_rec["skew"] = was["skew"] if was.key?("skew")
+        now_rec["computer"] = computer
+        now_rec["offset"] = was["offset"] if was.key?("offset")
+        refreshed << old[:day]
+        if now_rec == was
+          @sent[kind] -= 1
+          next :same
+        end
+        writes << ["UPDATE hub_recs SET rec = ?7 #{row.delete_prefix("FROM hub_recs ")}", *key, Helios.json(now_rec)]
+        next :replaced
+      end
       stored = rec.merge("computer" => computer, "offset" => offset)
       write = if rec["event"] == "usage"
         ["INSERT OR REPLACE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, " \
@@ -208,25 +250,38 @@ class Hub
       else
         ["INSERT OR IGNORE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)", *key, now, day, Helios.json(stored)]
       end
-      [write, ["INSERT OR IGNORE INTO hub_dirty (user_id, day, since) SELECT ?1, (SELECT day #{row}), ?7 WHERE changes() > 0", *key, now]]
+      writes << write << ["INSERT OR IGNORE INTO hub_dirty (user_id, day, since) SELECT ?1, (SELECT day #{row}), ?7 WHERE changes() > 0", *key, now]
+      writes.length - 2
     end
+    writes.concat(refreshed.map { |d| ["INSERT OR IGNORE INTO hub_dirty (user_id, day, since) VALUES (?, ?, ?)", user_id, d, now] })
     # The day's counts go with them as if every record were new; a batch with repeats corrects them after.
     counts = -> { %w[recent old].map { |k| ["INSERT OR REPLACE INTO hub_meta (user_id, k, v) VALUES (?, ?, ?)", user_id, "#{k}:#{today}", @sent[k].to_s] } }
     later.concat(counts.()) if pending.any?
     done = DB.batch(writes + later)
-    pending.each_with_index do |(rec, kind, _), i|
-      if done[2 * i][:changes] == 0
-        @sent[kind] -= 1
+    replaced = 0
+    repeats = false
+    pending.zip(ways).each do |(rec, kind, _), way|
+      case way
+      when :same then next
+      when :replaced then replaced += 1
       else
-        kept << rec
+        if done[way][:changes] == 0
+          @sent[kind] -= 1
+          repeats = true
+        else
+          kept << rec
+        end
       end
     end
-    DB.batch(counts.()) if kept.length < pending.length
-    if kept.any?
+    DB.batch(counts.()) if repeats
+    if kept.any? || replaced > 0
       @shown = nil
       broadcast
     end
-    { stored: kept.length, future: future, records: kept, first: first && kept.any? }.tap { |r| r[:limited] = limited if limited }
+    result = { stored: kept.length, future: future, records: kept, first: first && kept.any? }
+    result[:replaced] = replaced if force
+    result[:limited] = limited if limited
+    result
   end
 
   # named returns the name a computer's records are kept under: its own ID,
@@ -242,21 +297,36 @@ class Hub
     @names[computer] = name
   end
 
-  # load_day reads a day's records back from storage into the working copy,
+  # load_days reads days' records back from storage into the working copy,
   # once. The days known to be loaded are kept here too, so a batch of
-  # records asks the database about each day once, not once per record.
-  def load_day(day)
-    return if (@loaded ||= Set.new).include?(day)
-    unless DB.first("SELECT 1 AS y FROM hub_loaded WHERE user_id = ? AND day = ?", user_id, day)
-      statements = (read_day(day) || "").split("\n").reject(&:empty?).map do |line|
-        r = JSON.parse(line)
-        ["INSERT OR IGNORE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-          user_id, r["computer"], r["tool"], r["session"], r["event"], r["t"], r["arrived"], day, line]
+  # records asks the database about its days once, in one trip, and writes
+  # the days it read in as few: a forced sync or a first one names a year of them.
+  def load_days(days)
+    days = days.uniq.reject { |d| (@loaded ||= Set.new).include?(d) }
+    return if days.empty?
+    held = DB.all("SELECT day FROM hub_loaded WHERE user_id = ? AND day IN (SELECT value FROM json_each(?))", user_id, JSON.generate(days)).map { |r| r[:day] }
+    statements, size = [], 0
+    (days - held).each do |day|
+      lines = (read_day(day) || "").split("\n").reject(&:empty?)
+      # Each line is kept as it was stored: parsing it here would round its large numbers.
+      lines.each_slice(LOAD_LINES) do |slice|
+        statements << [<<~SQL, user_id, day, JSON.generate(slice)]
+          INSERT OR IGNORE INTO hub_recs (user_id, computer, tool, session, event, t, arrived, day, rec)
+          SELECT ?1, value ->> '$.computer', value ->> '$.tool', value ->> '$.session', value ->> '$.event', value ->> '$.t', value ->> '$.arrived', ?2, value FROM json_each(?3)
+        SQL
       end
-      DB.batch([*statements, ["INSERT OR IGNORE INTO hub_loaded (user_id, day) VALUES (?, ?)", user_id, day]])
+      # A day's records and the note that it is loaded go in one trip, so a failure leaves neither.
+      statements << ["INSERT OR IGNORE INTO hub_loaded (user_id, day) VALUES (?, ?)", user_id, day]
+      size += lines.sum(&:bytesize)
+      next if size < LOAD_BYTES
+      DB.batch(statements)
+      statements, size = [], 0
     end
-    @loaded << day
+    DB.batch(statements)
+    @loaded.merge(days)
   end
+
+  def load_day(day) = load_days([day])
 
   def read_day(day) = Store.get_text(Hub.day_key(user_id, day))
 

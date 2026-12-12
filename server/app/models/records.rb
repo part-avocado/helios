@@ -9,16 +9,18 @@ module Records
   def computer_of(request) = request.headers["X-Helios-Computer"].to_s[/\Atd-[0-9a-f]{12}\z|\Acloud\z/] || "cloud"
 
   # relay hands a batch of records to the account's hub and returns how many
-  # were new, and how many it refused as dated in the future.
+  # were new, and how many it refused as dated in the future. A batch from
+  # `helios sync -force` (X-Helios-Force: 1) replaces the records the hub
+  # already has, and replaced says how many it did.
   def relay(user, request, body)
     header = request.headers["X-Helios-UTC-Offset"]
     n = header.nil? || header == "" ? nil : Helios.js_number(header)
     offset = n.nil? || (n.is_a?(Float) && n.nan?) ? nil : Timeline.js_round(n).clamp(-720, 840)
     sent_at = Helios.parse_time(request.headers["X-Helios-Sent-At"].to_s)
     reading = sent_at.nil? ? nil : (Helios.now_ms - sent_at).to_f
-    res = Hub.for(user.id).add(computer_of(request), offset, body.split("\n"), reading, about(request))
+    res = Hub.for(user.id).add(computer_of(request), offset, body.split("\n"), reading, about(request), force: request.headers["X-Helios-Force"] == "1")
     raise Refusal.new(429, res[:limited][:message], { "Retry-After" => res[:limited][:retry_after].to_s }) if res[:limited]
-    { stored: res[:stored], future: res[:future] }
+    res.slice(:stored, :future, :replaced)
   end
 
   # about is what a batch says of the computer it comes from: the helios

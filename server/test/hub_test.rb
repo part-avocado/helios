@@ -79,4 +79,30 @@ class HubTest < ActiveSupport::TestCase
     Hub.flush_due(Helios.now_ms + Hub::FLUSH)
     assert_equal %w[a b], stored
   end
+
+  test "a forced sync replaces what records say, keeps when they arrived, and removes none" do
+    computer = "td-0123456789ab"
+    t = @noon - 9 * Hub::DAY
+    day = Helios.day_of(t)
+    kept = ->(session, min, event, project) { { t: t + min * 60_000, arrived: t + min * 60_000, tool: "codex", session: session, event: event, human: event == "prompt", project: project, computer: computer, offset: 0 } }
+    # Seen as they happened, and sealed in storage since. This computer can no longer rebuild "gone".
+    Store.put_text(Hub.day_key(@user, day), [kept.("a", 0, "prompt", "old"), kept.("a", 20, "turn_end", "old"), kept.("gone", 30, "prompt", "p"), kept.("gone", 35, "turn_end", "p")].map { |r| JSON.generate(r) }.join("\n") + "\n")
+    sent = ->(session, min, event, project = "new") { JSON.generate(t: Time.at((t + min * 60_000) / 1000.0).utc.iso8601(3), tool: "codex", event: event, session: session, project: project, human: event == "prompt") }
+    lines = [sent.("a", 0, "prompt"), sent.("a", 20, "turn_end"), sent.("b", 120, "prompt", "late")]
+
+    res = Hub.for(@user).add(computer, 0, lines, nil, {}, force: true)
+    assert_equal [1, 2], [res[:stored], res[:replaced]]
+    Hub.for(@user).flush
+    recs = Store.get_text(Hub.day_key(@user, day)).split("\n").map { |l| JSON.parse(l) }
+    assert_equal [%w[a new], %w[a new], %w[gone p], %w[gone p], %w[b late]], recs.map { |r| [r["session"], r["project"]] }
+    assert_equal [t, t + 20 * 60_000], recs.first(2).map { |r| r["arrived"] }
+    totals = DB.first("SELECT witnessed_seconds, unwitnessed_seconds, projects FROM prompt_days WHERE user_id = ? AND computer_id = '' AND day = ?", @user, day)
+    witnessed, unwitnessed = JSON.parse(totals[:projects])["new"]
+    assert_operator witnessed, :>, 0
+    assert_equal 0, unwitnessed, "the replaced turn is still witnessed"
+    refute_includes JSON.parse(totals[:projects]).keys, "old"
+
+    again = Hub.for(@user).add(computer, 0, lines, nil, {}, force: true)
+    assert_equal [0, 0], [again[:stored], again[:replaced]]
+  end
 end

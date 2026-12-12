@@ -70,6 +70,25 @@ helios setup -auto-sync off
 
 If the server asks for your sync key, it was revoked. Run `helios login` again.
 
+<a id="force"></a>
+## Refresh everything
+
+```
+helios sync -force
+```
+
+A forced sync rebuilds this computer's records from its logs and hook journal and sends the past year again, as the first sync did. `--force` works too. The site replaces each record it already has with the one sent, then works out every day they fall on again. Your dashboard shows the result within about 10 minutes.
+
+Use it after a helios update that counts something differently, such as how sessions map to projects, to apply it to past days.
+
+A forced sync can't count time twice or lose any:
+
+- **Each record keeps when it first reached the site**, so time it saw as it happened stays witnessed.
+- **A record replaces the one with the same time and session**, so nothing counts twice.
+- **Records this computer can no longer rebuild stay.** These include sessions whose logs were deleted and other computers' records.
+
+A forced sync of a year can take several minutes. A site from before forced syncs only adds missing records, and `helios sync -force` says so. `helios sync -force -dry-run` prints everything it would send.
+
 ## Who sees your stats
 
 - **You.** Everything.

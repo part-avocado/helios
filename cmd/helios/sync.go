@@ -104,6 +104,7 @@ func runSync(args []string) {
 	codexDir := fs.String("codex-dir", "", txtFlagCodexDirs)
 	dryRun := fs.Bool("dry-run", false, txtFlagDryRun)
 	auto := fs.String("auto", "", txtFlagSyncAuto)
+	force := fs.Bool("force", false, txtFlagForce)
 	fs.Parse(args)
 	// Hooks' syncs, which pass -quiet, write errors only.
 	plainProgress = !*quiet
@@ -118,7 +119,7 @@ func runSync(args []string) {
 	}
 	if *dryRun {
 		// Before serverURL and syncKey, which remember -server and -key.
-		_, _, body, n, err := pendingRecords(*claudeDir, *codexDir, false)
+		_, _, body, n, err := pendingRecords(*claudeDir, *codexDir, false, *force)
 		check(err)
 		os.Stdout.Write(body)
 		details, _ := url.QueryUnescape(thisDevice().encode())
@@ -130,11 +131,12 @@ func runSync(args []string) {
 	k, err := syncKey(*key, srv)
 	check(err)
 
-	sent, total, future := 0, 0, 0
+	var reply eventsReply
+	total := 0
 	once := func() error {
 		now := time.Now()
 		stamp := filepath.Join(dataDir(), "last-records")
-		transcripts, journal, body, n, err := pendingRecords(*claudeDir, *codexDir, true)
+		transcripts, journal, body, n, err := pendingRecords(*claudeDir, *codexDir, true, *force)
 		if err != nil {
 			return err
 		}
@@ -143,8 +145,11 @@ func runSync(args []string) {
 			return err
 		}
 		header.Set(deviceHeader, thisDevice().encode())
+		if *force {
+			header.Set("X-Helios-Force", "1")
+		}
 		total = n
-		sent, future, err = sendRecords(&http.Client{Timeout: 2 * time.Minute}, srv, k, body, header)
+		reply, err = sendRecords(&http.Client{Timeout: 2 * time.Minute}, srv, k, body, header)
 		if e := (*serverError)(nil); errors.As(err, &e) && e.Status == http.StatusNotFound {
 			return fmt.Errorf(txtSyncNotFound, srv, err) // such as an old address of a site that moved
 		}
@@ -183,9 +188,17 @@ func runSync(args []string) {
 		check(whoErr)
 	}
 	id, _ := thisComputer()
-	fmt.Printf(txtSyncSent, plural(total, txtNounRecord), id, sent)
-	if future > 0 {
-		fmt.Printf(txtSyncFuture, plural(future, txtNounRecord))
+	switch {
+	case !*force:
+		fmt.Printf(txtSyncSent, plural(total, txtNounRecord), id, reply.Records)
+	case reply.Replaced != nil:
+		fmt.Printf(txtSyncForced, plural(total, txtNounRecord), id, reply.Records, *reply.Replaced)
+	default:
+		fmt.Printf(txtSyncSent, plural(total, txtNounRecord), id, reply.Records)
+		fmt.Print(txtSyncForceOld)
+	}
+	if reply.Future > 0 {
+		fmt.Printf(txtSyncFuture, plural(reply.Future, txtNounRecord))
 	}
 	if whoErr == nil {
 		if w := clockWarning(who.Skew); w != "" {
@@ -197,12 +210,13 @@ func runSync(args []string) {
 
 // pendingRecords is what the next sync sends, as JSON lines: after the
 // first run, only what changed since the last one, with an hour to spare.
-// The site drops a record it already has. With saveWords, it first saves the
+// The site drops a record it already has. With force, it is everything
+// since syncWindow, as on the first run. With saveWords, it first saves the
 // words of recent projects' files (vocab.go), which a dry run leaves alone.
-func pendingRecords(claudeDir, codexDir string, saveWords bool) (transcripts []sources.Raw, journal []sources.JournalEvent, body []byte, n int, err error) {
+func pendingRecords(claudeDir, codexDir string, saveWords, force bool) (transcripts []sources.Raw, journal []sources.JournalEvent, body []byte, n int, err error) {
 	window, _ := parseSince(syncWindow)
 	cutoff := time.Now().Add(-window)
-	if info, err := os.Stat(filepath.Join(dataDir(), "last-records")); err == nil && info.ModTime().After(cutoff) {
+	if info, err := os.Stat(filepath.Join(dataDir(), "last-records")); err == nil && info.ModTime().After(cutoff) && !force {
 		cutoff = info.ModTime().Add(-time.Hour)
 	}
 	transcripts, _, _ = load(locations(claudeDir, codexDir), cutoff)

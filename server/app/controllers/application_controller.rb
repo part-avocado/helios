@@ -103,7 +103,10 @@ class ApplicationController < ActionController::API
       cloud = (request.headers["X-Helios-Computer"] || "cloud") == "cloud"
       records = Records.relay(user, request, body)
       stored = cloud ? Events.hold(user, body) : 0
-      return json({ stored: stored, records: records[:stored] }.merge(records[:future] > 0 ? { dropped_future: records[:future] } : {}))
+      reply = { stored: stored, records: records[:stored] }
+      reply[:dropped_future] = records[:future] if records[:future] > 0
+      reply[:replaced] = records[:replaced] if records[:replaced]
+      return json(reply)
     end
     return json(Connect.start(request, read_text(4 << 10), client_ip, place)) if call == "POST /api/v1/login"
     return json(Connect.poll(path.delete_prefix("/api/v1/login/"))) if method == "GET" && path.start_with?("/api/v1/login/")

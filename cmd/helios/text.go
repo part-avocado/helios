@@ -409,7 +409,7 @@ const (
 
 // helios sync (sync.go, records.go).
 const (
-	txtSyncUsage = "Usage: helios sync [-dry-run]\n" +
+	txtSyncUsage = "Usage: helios sync [-dry-run] [-force]\n" +
 		"       helios sync -server URL -key KEY   the first time, without helios login\n" +
 		"       helios sync -auto on|off\n" +
 		"       Sends this computer's records to your site: time, prompts, tokens, and lines. Never text.\n" +
@@ -419,6 +419,7 @@ const (
 	txtFlagQuiet      = "errors only (used by hooks)"
 	txtFlagBackground = "skip if a background sync is running; sync again if a turn ended meanwhile (used by hooks)"
 	txtFlagDryRun     = "print records as JSON lines; send nothing"
+	txtFlagForce      = "send the past year's records again, rebuilt from this computer's logs, and have the site replace the ones it has. It keeps when each arrived and removes none"
 	txtFlagSyncAuto   = "whether hooks sync in the background once this computer is logged in: `on|off` (default on). Off, records from transcripts wait for helios sync"
 
 	txtAutoSyncOn  = "Auto-sync on. Once this computer is logged in, helios syncs in the background when a turn ends, and every 15 minutes while you work. Turn off with `helios sync -auto off`.\n"
@@ -430,6 +431,8 @@ const (
 	txtSyncNotFound  = "no helios site answered at %s (%w). If your site moved, run `helios login -server` with its new address"
 	txtDryRunSummary = "Would send %s, and these computer details: %s\nDry run: nothing sent.\n"
 	txtSyncSent      = "Sent %s from this computer (%s); %d new.\n"
+	txtSyncForced    = "Sent %s from this computer (%s); %d new, %d replaced. The site works out those days again within about 10 minutes.\n"
+	txtSyncForceOld  = "This site can't replace records yet: it kept the ones it had and added only the missing ones.\n"
 	txtSyncFuture    = "The site rejected %s dated more than 5 minutes ahead of its clock.\n"
 	txtSeeDashboard  = "Dashboard: %s/dashboard\n"
 

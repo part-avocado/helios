@@ -335,6 +335,17 @@ helios setup -auto-sync off</code></pre>
 	<pre><code>helios setup -auto-sync off</code></pre>
 	<p><code>helios sync -auto off</code> does the same. Hooks still send each prompt and turn end to the site as it happens, so the site can count it. Tokens, lines, and commits wait until you run <code>helios sync</code>. <code>-auto-sync on</code> turns it back on. <code>helios doctor</code> shows whether it's on.</p>
 	<p>If the server asks for your sync key, it was revoked. Run <code>helios login</code> again.</p>
+	<h3 id="force">Refresh everything</h3>
+	<pre><code>helios sync -force</code></pre>
+	<p>A forced sync rebuilds this computer's records from its logs and hook journal and sends the past year again, as the first sync did. <code>--force</code> works too. The site replaces each record it already has with the one sent, then works out every day they fall on again. Your dashboard shows the result within about 10 minutes.</p>
+	<p>Use it after a helios update that counts something differently, such as how sessions map to projects, to apply it to past days.</p>
+	<p>A forced sync can't count time twice or lose any:</p>
+	<ul>
+		<li><strong>Each record keeps when it first reached the site</strong>, so time it saw as it happened stays witnessed.</li>
+		<li><strong>A record replaces the one with the same time and session</strong>, so nothing counts twice.</li>
+		<li><strong>Records this computer can no longer rebuild stay.</strong> These include sessions whose logs were deleted and other computers' records.</li>
+	</ul>
+	<p>A forced sync of a year can take several minutes. A site from before forced syncs only adds missing records, and <code>helios sync -force</code> says so. <code>helios sync -force -dry-run</code> prints everything it would send.</p>
 	<h3>Who sees your stats</h3>
 	<ul>
 		<li><strong>You.</strong> Everything.</li>
@@ -856,7 +867,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios login</code></td><td>Connect this computer by typing a code on the site. Pass <code>-server URL</code> the first time. <code>-no-open</code> prints the address instead of opening a browser.</td></tr>
-		<tr><td><code>helios sync</code></td><td>Send your records to your account. Pass <code>-server URL -key KEY</code> the first time; both are remembered. <code>-dry-run</code> prints the records without sending. Hooks sync on their own after you log in; <code>-auto off</code> stops that, <code>-auto on</code> restarts it.</td></tr>
+		<tr><td><code>helios sync</code></td><td>Send your records to your account. Pass <code>-server URL -key KEY</code> the first time; both are remembered. <code>-dry-run</code> prints the records without sending. <code>-force</code> sends the past year again and has the site <a href="#force">replace</a> the records it has. Hooks sync on their own after you log in; <code>-auto off</code> stops that, <code>-auto on</code> restarts it.</td></tr>
 		<tr><td><code>helios export</code></td><td>Write a signed report to upload under Settings, Data. Takes <code>-o file</code> and <code>-since</code> (default <code>365d</code>).</td></tr>
 	</table>
 	<h3>Update and uninstall</h3>

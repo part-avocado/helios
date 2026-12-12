@@ -223,7 +223,7 @@ func TestUpgradeIfRefused(t *testing.T) {
 
 	// Looked today already: only the site's answer makes it look again.
 	os.WriteFile(filepath.Join(data, "update-checked"), nil, 0o600)
-	_, _, err := sendRecords(site.Client(), site.URL, "tdk_x", []byte("{}\n"), nil)
+	_, err := sendRecords(site.Client(), site.URL, "tdk_x", []byte("{}\n"), nil)
 	if !upgradeRequired(err) {
 		t.Fatalf("sendRecords: %v, want the site's 426", err)
 	}

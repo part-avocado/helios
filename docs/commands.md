@@ -39,7 +39,7 @@ Flags for `helios`:
 | Command | Action |
 | --- | --- |
 | `helios login` | Connect this computer by typing a code on the site. Pass `-server URL` the first time. `-no-open` prints the address instead of opening a browser. |
-| `helios sync` | Send your records to your account. Pass `-server URL -key KEY` the first time; both are remembered. `-dry-run` prints the records without sending. Hooks sync on their own after you log in; `-auto off` stops that, `-auto on` restarts it. |
+| `helios sync` | Send your records to your account. Pass `-server URL -key KEY` the first time; both are remembered. `-dry-run` prints the records without sending. `-force` sends the past year again and has the site [replace](sync.md#force) the records it has. Hooks sync on their own after you log in; `-auto off` stops that, `-auto on` restarts it. |
 | `helios export` | Write a signed report to upload under Settings, Data. Takes `-o file` and `-since` (default `365d`). |
 
 ## Update and uninstall

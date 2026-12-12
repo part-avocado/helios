@@ -137,30 +137,38 @@ func syncRecords(transcripts []sources.Raw, journal []sources.JournalEvent, reso
 	return out
 }
 
-// eventsReply is the site's answer to records: how many were new, and how
-// many it refused because they say they happened in its future.
+// eventsReply is the site's answer to records: how many were new, how
+// many it refused because they say they happened in its future, and, for a
+// forced sync, how many replaced a record it had. A site from before forced
+// syncs leaves Replaced out.
 type eventsReply struct {
-	Records int `json:"records"`
-	Future  int `json:"dropped_future"`
+	Records  int  `json:"records"`
+	Future   int  `json:"dropped_future"`
+	Replaced *int `json:"replaced"`
 }
 
 // sendRecords posts records to the site's events API in batches, as from
-// this computer. It returns how many the site took as new, and how many it
-// refused as dated in the future.
-func sendRecords(client *http.Client, server, key string, lines []byte, header http.Header) (stored, future int, err error) {
+// this computer, and adds up the site's answers.
+func sendRecords(client *http.Client, server, key string, lines []byte, header http.Header) (sum eventsReply, err error) {
 	bar := newBar(txtBarSending, int64(bytes.Count(lines, []byte("\n"))), txtBarRecords)
 	defer bar.done()
 	done := int64(0)
 	err = sendLines(lines, func(batch []byte) (int, error) {
 		var r eventsReply
 		status, err := relayRequestWith(client, "POST", server+"/api/v1/events", key, batch, &r, header)
-		stored += r.Records
-		future += r.Future
+		sum.Records += r.Records
+		sum.Future += r.Future
+		if r.Replaced != nil {
+			if sum.Replaced == nil {
+				sum.Replaced = new(int)
+			}
+			*sum.Replaced += *r.Replaced
+		}
 		done += int64(bytes.Count(batch, []byte("\n")))
 		bar.set(done)
 		return status, err
 	})
-	return stored, future, err
+	return sum, err
 }
 
 // account is who a sync key belongs to, as the site's whoami answers.
