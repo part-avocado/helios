@@ -289,6 +289,12 @@ footer a { color: var(--text); }
 @media (max-width: 1023px) {
 	html[data-hosted] .account :is(.who, .chev) { display: none; }
 }
+/* Japanese page names run wider: until the window is wide, the pages sit closer so the bar fits in it. */
+@media (min-width: 861px) and (max-width: 1100px) {
+	html[lang="ja"]:not([data-look]) .nav .links { gap: 0; }
+	html[lang="ja"]:not([data-look]) .nav .links a { padding: 0 8px; }
+	html[lang="ja"]:not([data-look]) .nav .links a::after { left: 8px; right: 8px; }
+}
 @media (max-width: 860px) {
 	.nav .links a.opt, .account .who, .account .chev { display: none; }
 	/* Someone signed in keeps their pages and Profile in the bar: the theme

@@ -105,7 +105,8 @@ html[data-look="product"] img.logo { filter: none; }
 html[data-look="product"]:not([data-theme="light"]) img.logo { filter: invert(1); }
 
 /* ---------- The menu bar: one row of pages, each its own address ---------- */
-html[data-look="product"] .nav { height: 48px; gap: 4px; padding: 0 max(28px, calc(50% - 532px)); background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid var(--line); }
+/* The bar still spans the window, so the page scrolls out of sight under it, but its line runs only under its contents, the page's width. */
+html[data-look="product"] .nav { height: 48px; gap: 4px; padding: 0 max(28px, calc(50% - 532px)); background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat content-box var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; }
 html[data-look="product"] .nav .brand { gap: 8px; margin-right: 16px; font: 500 15px/1 var(--sans); letter-spacing: -0.01em; }
 html[data-look="product"] .nav .brand img { width: 18px; height: 18px; }
 html[data-look="product"] .nav .links { align-self: center; align-items: center; gap: 2px; margin-right: auto; }
@@ -390,6 +391,15 @@ html[data-look="product"] body.home .hand { font-family: var(--sans); font-size:
 html[data-look="product"] body.home :is(.card, .frame, .install) { border-radius: 10px; box-shadow: none; }
 html[data-look="product"] body.home .hero .scene { opacity: 0.35; }
 html[data-look="product"] body.home .eyebrow { font: 500 12px var(--sans); }
+/* The home page's bar stays the floating pill, padded as a pill. The flat bar's padding grows with the window,
+   which squeezed the pill's contents into its middle and, on a wide screen, past its ends. Phones keep the flat bar's. */
+html[data-look="product"] body.home .nav { background: var(--bg); border-bottom: 1px solid var(--line); }
+@media (min-width: 521px) {
+	html[data-look="product"] body.home .nav { padding: 0 8px 0 20px; }
+}
+@media (min-width: 521px) and (max-width: 860px) {
+	html[data-look="product"] body.home .nav { padding-left: 16px; }
+}
 html[data-look="product"] .day-total { font: 500 34px/1.1 var(--sans); letter-spacing: -0.02em; }
 
 /* ---------- The review app ---------- */

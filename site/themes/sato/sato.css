@@ -97,7 +97,8 @@ html[data-look="sato"] :is(.nav, .chip, .appnav, .side, .docs aside, .rv-side, .
 html[data-look="sato"] h1 { font-weight: 300; letter-spacing: -0.02em; }
 
 /* The menu bar: thin, flat, the open page underlined in ink. */
-html[data-look="sato"] .nav { height: 52px; background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* The bar still spans the window, so the page scrolls out of sight under it, but its line runs only under its contents, the page's width. */
+html[data-look="sato"] .nav { height: 52px; border-bottom: 0; background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat content-box var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
 html[data-look="sato"] .nav .brand { font: 400 15px/1 var(--sans); letter-spacing: 0; }
 html[data-look="sato"] .nav .brand img { width: 18px; height: 18px; }
 /* On a phone the logo stands alone, as on the site as it is, so the pages fit beside it. */
@@ -106,7 +107,7 @@ html[data-look="sato"] .nav .brand img { width: 18px; height: 18px; }
 	html[data-look="sato"] body.home .nav { padding: 0 14px; }
 }
 html[data-look="sato"] .nav .links a { font-size: 13px; font-weight: 400; }
-html[data-look="sato"] .nav .links a::after { height: 1.5px; border-radius: 0; background: var(--ink); }
+html[data-look="sato"] .nav .links a::after { bottom: 0; height: 1.5px; border-radius: 0; background: var(--ink); }
 html[data-look="sato"] .theme { height: 30px; background: none; }
 html[data-look="sato"] .theme:not(.lang) { width: 30px; }
 html[data-look="sato"] .theme:hover { background: var(--soft); }
@@ -346,7 +347,7 @@ html[data-look="sato"] body.home :is(h1, h2, h3) { font-family: var(--sans); fon
 html[data-look="sato"] body.home :is(h1, h2) i { font-style: normal; color: var(--muted); }
 /* The home page's hills and handwritten notes go: the page's one picture is the day it shows. */
 html[data-look="sato"] body.home :is(.scene, .hand) { display: none; }
-html[data-look="sato"] .home .nav { top: 0; width: auto; height: 52px; margin: 0; padding: 0 max(32px, calc(50% - 544px)); border-radius: 0; border-bottom: 1px solid var(--line); box-shadow: none; }
+html[data-look="sato"] .home .nav { top: 0; width: auto; height: 52px; margin: 0; padding: 0 max(32px, calc(50% - 544px)); border-radius: 0; border-bottom: 0; box-shadow: none; }
 html[data-look="sato"] body.home :is(.card, .day, .install, .eyebrow) { border-radius: var(--r-md); background: none; box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* The sample day is one box: its frame goes. */
 html[data-look="sato"] body.home .frame { padding: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
