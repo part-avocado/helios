@@ -309,6 +309,9 @@ helios setup -auto-sync off</code></pre>
 		<li>copy a README badge of your hours.</li>
 	</ul>
 	<p>A private profile answers "no such profile", like a banned or deleted account.</p>
+	<h4 id="project-cards">Project cards</h4>
+	<p>A card shares one project as a link and an image: its name, its time, the days you worked on it over the last 30 weeks, and a caption if you add one. It works with a private profile, and shows your handle only when your profile is public.</p>
+	<p>On a project's page, choose <strong>Make card</strong>. Copy the link, or the Markdown to put the image in a README. <strong>Remove card</strong> turns the link off; making it again gives a new link.</p>
 	<h3 id="verification-keys">Verification keys</h3>
 	<p>Every sync and export is signed with your account's key (Ed25519). The signature covers the numbers, when they were made, and when they expire.</p>
 	<p>The site refuses a report that:</p>
@@ -1141,6 +1144,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 		<tr><td><code>GET /api/public/v1/days?since=2026-01-01</code></td><td><code>days</code>: each date with its <code>engaged_seconds</code>. <code>since</code> is optional.</td></tr>
 		<tr><td><code>GET /api/public/v1/users/{handle}</code></td><td>No key. Anyone's <a href="#profile">public profile</a>: <code>handle</code>, <code>avatar</code> (the picture's path on this site, or <code>null</code> if there is none or its owner hid it), <code>joined</code> (YYYY-MM), <code>engaged_seconds</code> in the past year, <code>days</code>, <code>projects</code> (each with <code>name</code>, <code>repo</code>, and <code>engaged_seconds</code>), and <code>other_projects</code> (<code>count</code> and <code>engaged_seconds</code>). A private, banned, or unknown profile answers 404. May be cached for a minute.</td></tr>
 		<tr><td><code>GET /api/public/v1/users/{handle}/badge.svg</code></td><td>No key. A README badge of the profile's hours. Add <code>?project=</code> with a repository or project name the profile names for that project's hours. A private, banned, or unknown profile, or a project the profile doesn't name, answers 404. May be cached for 5 minutes.</td></tr>
+		<tr><td><code>GET /api/public/v1/cards/{id}.svg</code></td><td>No key. A <a href="#project-cards">project card</a> as an image. Its page is <code>/c/{id}</code>. A removed card, or one whose owner is banned or deleted, answers 404. May be cached for 5 minutes.</td></tr>
 	</table>
 	<p>Notes:</p>
 	<ul>

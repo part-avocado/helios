@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<!-- The server names the card's project here (ProjectCard.title). -->
+	<title id="card-title">helios</title>
+	<meta name="robots" content="noindex">
+	<link rel="icon" href="/favicon.svg">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Caveat:wght@500&family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap">
+	<link rel="stylesheet" href="/base.css">
+	<link rel="stylesheet" href="/style.css">
+	<link rel="preload" href="/strings.json" as="fetch" crossorigin>
+	<script src="/theme.js"></script>
+	<script src="/i18n.js" data-scripts="/card.js"></script>
+</head>
+<body>
+<nav class="nav" aria-label="Main" data-i18n-attr="aria-label:nav.main">
+	<a class="brand" href="/"><img class="logo" src="/logo.png" alt="">helios</a>
+</nav>
+<!-- One project card (ProjectCard): the image, and ways to keep it. -->
+<main class="wrap card-page">
+	<img id="card" class="share-card" alt="" width="457" height="200">
+	<p class="actions" id="card-actions">
+		<button class="btn small primary" type="button" id="card-save" data-i18n="card.saveImage">Save image</button>
+		<button class="btn small" type="button" id="card-copy" data-i18n="card.copyLink">Copy link</button>
+	</p>
+	<p class="muted" id="card-gone" hidden data-i18n="card.gone">No such card</p>
+</main>
+</body>
+</html>

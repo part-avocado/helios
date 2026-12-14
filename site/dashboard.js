@@ -416,7 +416,60 @@ async function showProjectSettings() {
 			<div class="grow"><a href="https://${esc(r)}" rel="nofollow noopener">${esc(r)}</a></div>
 			<button class="btn small danger" type="button" data-remove="${esc(r)}">${t('project.repos.remove')}</button>
 		</div>`).join('') || `<div class="item"><div class="grow muted">${t('project.repos.none')}</div></div>`
+	showCard(p.card)
 }
+
+// The project's card (ProjectCard on the server): a button to make it, or
+// its image, caption, link, and the Markdown for a README.
+let cardDrawn = 0 // bumped on each change, so the image shows the card as saved, not as cached
+function showCard(card) {
+	const box = $('ps-card')
+	if (!card) {
+		delete box.dataset.id
+		return void (box.innerHTML = `<button class="btn small primary" type="button" data-card-make>${t('card.make')}</button>`)
+	}
+	if (box.dataset.id === card.id && box.dataset.drawn === String(cardDrawn)) return
+	box.dataset.id = card.id
+	box.dataset.drawn = String(cardDrawn)
+	const page = `${location.origin}/c/${card.id}`
+	const image = `${location.origin}/api/public/v1/cards/${card.id}.svg`
+	box.innerHTML = `<a href="${esc(page)}"><img class="share-card" src="${esc(image)}?v=${cardDrawn}" alt="${esc(t('card.alt'))}" width="457" height="200"></a>
+		<form class="key-form" data-card-caption>
+			<input name="caption" maxlength="40" autocomplete="off" value="${esc(card.caption)}" placeholder="${esc(t('card.captionExample'))}" aria-label="${esc(t('card.caption'))}">
+			<button class="btn small">${t('card.saveCaption')}</button>
+		</form>
+		<div class="cmdbox"><div class="cmd plain"><code>${esc(page)}</code><button class="copy" type="button">${t('common.copy')}</button></div></div>
+		<div class="cmdbox"><div class="cmd plain"><code>${esc(`[![${t('card.alt')}](${image})](${page})`)}</code><button class="copy" type="button">${t('common.copy')}</button></div></div>
+		<button class="btn small danger" type="button" data-card-remove="${esc(card.id)}">${t('card.remove')}</button>`
+}
+
+// saveCard sends a change to the project's card, then shows what is saved.
+async function saveCard(path, init, done) {
+	try {
+		owned = (await api(path, init)).projects
+		cardDrawn++
+		if (done) psSay(done, true)
+		else $('ps-msg').hidden = true
+	} catch (e) {
+		psSay(e.message, false)
+	} finally {
+		showProjectSettings()
+	}
+}
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+$('ps-card').addEventListener('click', (e) => {
+	if (e.target.closest('[data-card-make]')) {
+		e.target.disabled = true
+		saveCard('/api/cards', { method: 'POST', body: JSON.stringify({ key: only, zone: zone() }) })
+	}
+	const id = e.target.closest('[data-card-remove]')?.dataset.cardRemove
+	if (id) saveCard(`/api/cards/${encodeURIComponent(id)}`, { method: 'DELETE' }, t('card.removed'))
+})
+$('ps-card').addEventListener('submit', (e) => {
+	e.preventDefault()
+	const caption = e.target.elements.caption.value
+	saveCard('/api/cards', { method: 'POST', body: JSON.stringify({ key: only, caption, zone: zone() }) }, t('card.captionSaved'))
+})
 
 function psSay(text, ok) {
 	$('ps-msg').textContent = text

@@ -116,12 +116,14 @@ module Profile
   # own is what the owner sees of their profile in Settings.
   def own(user) = { look: user.look, handle: user.handle, public: user.profile_public, avatar: Avatar.path(user), avatar_public: user.avatar_public, projects: own_projects(user) }
 
-  # own_projects is each of the owner's projects, with whether their profile shows it and the repositories linked to it.
+  # own_projects is each of the owner's projects, with whether their profile shows it, the repositories linked to it, and its card (ProjectCard), if made.
   def own_projects(user)
-    ch, projects = DB.prefetch([choices_query(user.id), *Reports.person_totals_queries(user.id)]) { [choices(user.id), Reports.person_projects(user.id)] }
+    ch, projects, cards = DB.prefetch([choices_query(user.id), *Reports.person_totals_queries(user.id), ProjectCard.mine_query(user.id)]) do
+      [choices(user.id), Reports.person_projects(user.id), ProjectCard.mine(user.id)]
+    end
     projects.map do |p|
       { key: p[:key], name: p[:name], repo: repos_of(p[:key], ch)[0], repos: repos_of(p[:key], ch), engaged_seconds: p[:engaged_seconds], shown: shown?(p[:key], ch),
-        goal: ch.dig(p[:key], :goal) }
+        goal: ch.dig(p[:key], :goal), card: cards[p[:key]] }
     end
   end
 

@@ -82,6 +82,13 @@ Under Settings, Profile, you can:
 
 A private profile answers "no such profile", like a banned or deleted account.
 
+<a id="project-cards"></a>
+### Project cards
+
+A card shares one project as a link and an image: its name, its time, the days you worked on it over the last 30 weeks, and a caption if you add one. It works with a private profile, and shows your handle only when your profile is public.
+
+On a project's page, choose **Make card**. Copy the link, or the Markdown to put the image in a README. **Remove card** turns the link off; making it again gives a new link.
+
 <a id="verification-keys"></a>
 ## Verification keys
 

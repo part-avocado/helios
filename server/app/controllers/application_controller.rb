@@ -67,6 +67,14 @@ class ApplicationController < ActionController::API
       status, headers, body = Pages.serve("/profile", visitor)
       return reply(owner ? status : 404, headers, body.join)
     end
+    # Project cards, which work whether their owner's profile is public or not.
+    if view && (m = %r{\A/c/([^/]+)\z}.match(path))
+      title = ProjectCard.title(m[1])
+      status, headers, body = Pages.serve("/card", visitor)
+      html = body.join
+      html = Pages.fill(html, "card-title", SignIn.esc(title)) if title
+      return reply(title ? status : 404, headers, html)
+    end
 
     missing = %w[SESSION_SECRET HCA_CLIENT_ID HCA_CLIENT_SECRET ADMINS].select { |n| Helios.env(n).empty? }
     if missing.any? && Helios.env("DEV_LOGIN").empty?
@@ -251,6 +259,9 @@ class ApplicationController < ActionController::API
     when "POST /api/projects"
       Profile.update_project(user, loose_body(64 << 10, "Expected a JSON object."))
       return json(projects: Profile.own_projects(user))
+    when "POST /api/cards"
+      ProjectCard.save(user, loose_body(16 << 10, "Expected a JSON object."))
+      return json(projects: Profile.own_projects(user))
     when "GET /api/profile" then return json(Profile.own(user))
     when "POST /api/profile"
       Profile.update(user, loose_body(64 << 10, "Expected a JSON object."))
@@ -263,6 +274,10 @@ class ApplicationController < ActionController::API
     if method == "DELETE" && path.start_with?("/api/sync-keys/")
       Auth.revoke_sync_key(user, path.delete_prefix("/api/sync-keys/"))
       return json({})
+    end
+    if method == "DELETE" && path.start_with?("/api/cards/")
+      ProjectCard.remove(user, path.delete_prefix("/api/cards/"))
+      return json(projects: Profile.own_projects(user))
     end
     if method == "DELETE" && path.start_with?("/api/keys/")
       PublicApi.revoke_key(user, path.delete_prefix("/api/keys/"))
@@ -341,6 +356,8 @@ class ApplicationController < ActionController::API
         elsif call == "POST /token" then [200, { "content-type" => "application/json", "cache-control" => "no-store" }, Helios.json(SignIn.trade_code(read_text(16 << 10)))]
         elsif call =~ %r{\AGET /users/([^/]+)/badge\.svg\z}
           [200, { "content-type" => "image/svg+xml; charset=utf-8", "cache-control" => "public, max-age=300" }, Profile.badge($1, request.query_parameters["project"])]
+        elsif call =~ %r{\AGET /cards/([^/]+)\.svg\z}
+          [200, { "content-type" => "image/svg+xml; charset=utf-8", "cache-control" => "public, max-age=300" }, ProjectCard.svg($1)]
         elsif call =~ %r{\AGET /users/([^/]+)\z}
           [200, { "content-type" => "application/json", "cache-control" => "public, max-age=60" }, Helios.json(Profile.json($1))]
         else [200, { "content-type" => "application/json", "cache-control" => "no-store" }, Helios.json(PublicApi.answer(request))]

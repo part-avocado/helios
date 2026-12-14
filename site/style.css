@@ -226,6 +226,14 @@ a.link { font-size: 13px; }
 	.g-days { grid-column: 1 / -1; order: 3; }
 	.goal .g-today { display: none; }
 }
+/* Project cards: the owner's controls on a project's page, and the card's own page at /c/{id}. */
+.share-card { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+.ps-card { display: grid; gap: 10px; justify-items: start; }
+.ps-card .key-form input { font-family: inherit; }
+.ps-card .cmdbox { width: 100%; max-width: 560px; margin: 0; }
+.card-page { display: grid; justify-items: center; gap: 16px; padding-top: 72px; padding-bottom: 72px; }
+.card-page .share-card { width: 640px; box-shadow: var(--card-shadow); }
+.card-page .actions { display: flex; gap: 8px; margin: 0; }
 /* The dashboard's filters. While any is on, the bar stays under the nav and
    the viewport has an accent border, so a narrowed page never passes for the
    whole range. Both are plain borders, cheap to draw on any computer. */

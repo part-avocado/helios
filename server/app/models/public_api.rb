@@ -58,7 +58,7 @@ module PublicApi
       since = request.query_parameters["since"].to_s
       { days: per_day.keys.sort.select { |d| d >= since }.map { |d| { date: d, engaged_seconds: per_day[d] } } }
     else
-      raise Refusal.new(404, "Not found. Available: GET /me, /projects, /days, /users/{handle}, /users/{handle}/badge.svg; POST /token.")
+      raise Refusal.new(404, "Not found. Available: GET /me, /projects, /days, /users/{handle}, /users/{handle}/badge.svg, /cards/{id}.svg; POST /token.")
     end
   end
 end

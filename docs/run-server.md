@@ -254,6 +254,7 @@ curl -H "Authorization: Bearer tdp_..." "https://your-site/api/public/v1/project
 | `GET /api/public/v1/days?since=2026-01-01` | `days`: each date with its `engaged_seconds`. `since` is optional. |
 | `GET /api/public/v1/users/{handle}` | No key. Anyone's [public profile](dashboard.md#profile): `handle`, `avatar` (the picture's path on this site, or `null` if there is none or its owner hid it), `joined` (YYYY-MM), `engaged_seconds` in the past year, `days`, `projects` (each with `name`, `repo`, and `engaged_seconds`), and `other_projects` (`count` and `engaged_seconds`). A private, banned, or unknown profile answers 404. May be cached for a minute. |
 | `GET /api/public/v1/users/{handle}/badge.svg` | No key. A README badge of the profile's hours. Add `?project=` with a repository or project name the profile names for that project's hours. A private, banned, or unknown profile, or a project the profile doesn't name, answers 404. May be cached for 5 minutes. |
+| `GET /api/public/v1/cards/{id}.svg` | No key. A [project card](dashboard.md#project-cards) as an image. Its page is `/c/{id}`. A removed card, or one whose owner is banned or deleted, answers 404. May be cached for 5 minutes. |
 
 Notes:
 
