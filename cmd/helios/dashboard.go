@@ -56,7 +56,7 @@ func runDashboard(args []string) {
 			}
 			var body struct{ Look string }
 			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&body) != nil || !slices.Contains(looks, body.Look) {
-				http.Error(w, "Set look to one of: \"\", sato, product.", http.StatusBadRequest)
+				http.Error(w, "Set look to one of: \"\", current, sato, product.", http.StatusBadRequest)
 				return
 			}
 			if os.MkdirAll(dataDir(), 0o755) != nil || os.WriteFile(lookFile(), []byte(body.Look), 0o644) != nil {
@@ -100,8 +100,9 @@ func runDashboard(args []string) {
 }
 
 // looks are the theme experiments, as the site names them (Profile::LOOKS):
-// "" is the site as it is, and each other one is a folder in site/themes.
-var looks = []string{"", "sato", "product"}
+// "" is none picked, which shows sato (site/theme.js), "current" is the
+// site's own look, and each other one is a folder in site/themes.
+var looks = []string{"", "current", "sato", "product"}
 
 func lookFile() string { return filepath.Join(dataDir(), "look") }
 

@@ -41,8 +41,10 @@ const heliosErrors = []
 // (site.js draws the choice) and kept per account. The server marks each page
 // with the one picked, as <html data-look="sato">: the site from the signed-in
 // account (server/app/models/pages.rb), `helios dashboard` from this
-// computer's choice (cmd/helios/dashboard.go). With none, nothing here loads
-// and the site is as it always was.
+// computer's choice (cmd/helios/dashboard.go). A page with none, such as one
+// for someone who has not picked or is signed out, gets sato, the default.
+// data-look="current" is the site's own look ("b2b saas" in the picker), for
+// which nothing here loads.
 //
 // A look is a folder in themes/ with <look>.css and <look>.js, loaded after
 // the page's own CSS and themes/shared.css, the layout both looks share. Its
@@ -59,9 +61,10 @@ const heliosErrors = []
 //                   view transition when a look is on and motion is allowed.
 //                   Moving between pages uses @view-transition (shared.css).
 const HELIOS_LOOKS = ['sato', 'product']
-const heliosLook = HELIOS_LOOKS.includes(document.documentElement.dataset.look) ? document.documentElement.dataset.look : ''
+const heliosLook = (({ look = 'sato' }) => (HELIOS_LOOKS.includes(look) ? look : ''))(document.documentElement.dataset)
 {
 	if (heliosLook) {
+		document.documentElement.dataset.look = heliosLook
 		const base = new URL('themes/', document.currentScript.src).href
 		// Written while the head is parsed, so they hold the first paint as the page's own stylesheets do.
 		document.write(`<link rel="stylesheet" href="${base}shared.css"><link rel="stylesheet" href="${base}${heliosLook}/${heliosLook}.css">`)

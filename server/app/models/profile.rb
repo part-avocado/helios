@@ -4,9 +4,10 @@
 # show it. Folders on a person's computer are never shown.
 module Profile
   # A handle: 3 to 30 lowercase letters, digits, and hyphens, starting and ending with a letter or digit.
-  # The theme experiments a person can pick in Settings: '' is the site as it
-  # is, and each other one names its folder in site/themes.
-  LOOKS = ["", "sato", "product"].freeze
+  # The theme experiments a person can pick in Settings: '' is none picked,
+  # which shows sato (site/theme.js), "current" is the site's own look, and
+  # each other one names its folder in site/themes.
+  LOOKS = ["", "current", "sato", "product"].freeze
   HANDLE = /\A[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]\z/
   MAX_REPOS = 10
 
