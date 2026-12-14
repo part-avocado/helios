@@ -1,0 +1,100 @@
+[
+	{
+		"name": "30 unrelated prompts 8 minutes apart, each answered in 3, nothing committed: 30 minutes in full and the rest at a quarter",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 480, "reply": 180, "count": 30}],
+		"commits": [],
+		"engaged": 4875
+	},
+	{
+		"name": "the same prompts with a commit after each answer count in full",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 480, "reply": 180, "count": 30}],
+		"commits": [["a", 240], ["a", 720], ["a", 1200], ["a", 1680], ["a", 2160], ["a", 2640], ["a", 3120], ["a", 3600], ["a", 4080], ["a", 4560],
+			["a", 5040], ["a", 5520], ["a", 6000], ["a", 6480], ["a", 6960], ["a", 7440], ["a", 7920], ["a", 8400], ["a", 8880], ["a", 9360],
+			["a", 9840], ["a", 10320], ["a", 10800], ["a", 11280], ["a", 11760], ["a", 12240], ["a", 12720], ["a", 13200], ["a", 13680], ["a", 14160]],
+		"engaged": 14100
+	},
+	{
+		"name": "one commit at the end proves the 2 hours before it, not the whole afternoon",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 480, "reply": 180, "count": 30}],
+		"commits": [["a", 14160]],
+		"engaged": 10275
+	},
+	{
+		"name": "re-asking the same bug every 2 minutes for 4 hours, nothing committed",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 120, "reply": 60, "count": 120}],
+		"commits": [],
+		"engaged": 4935
+	},
+	{
+		"name": "a commit proves the work before it and the 30 minutes after",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 120, "reply": 60, "count": 61}],
+		"commits": [["a", 3600]],
+		"engaged": 5865
+	},
+	{
+		"name": "a 90-minute hunt for one bug that ends in a commit counts in full",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 300, "reply": 120, "count": 19}],
+		"commits": [["a", 5600]],
+		"engaged": 5520
+	},
+	{
+		"name": "intense flow: a prompt every minute and a commit every 20 counts in full",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 60, "reply": 30, "count": 120}],
+		"commits": [["a", 1200], ["a", 2400], ["a", 3600], ["a", 4800], ["a", 6000], ["a", 7200]],
+		"engaged": 7170
+	},
+	{
+		"name": "slow work, reading 13 minutes between prompts, counts in full once committed",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 900, "reply": 120, "count": 10}],
+		"commits": [["a", 8300]],
+		"engaged": 3900
+	},
+	{
+		"name": "the same slow work before the commit: 30 minutes in full, the rest at a quarter until it is committed",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 900, "reply": 120, "count": 10}],
+		"commits": [],
+		"engaged": 2325
+	},
+	{
+		"name": "25-minute sessions 2 hours apart, never committed, each count in full",
+		"runs": [
+			{"project": "a", "session": "s1", "from": 0, "every": 120, "reply": 60, "count": 13},
+			{"project": "a", "session": "s2", "from": 9000, "every": 120, "reply": 60, "count": 13},
+			{"project": "a", "session": "s3", "from": 18000, "every": 120, "reply": 60, "count": 13}
+		],
+		"commits": [],
+		"engaged": 4500
+	},
+	{
+		"name": "switching projects every 20 minutes and committing in each before leaving counts in full",
+		"runs": [
+			{"project": "a", "session": "a1", "from": 0, "every": 120, "reply": 60, "count": 10},
+			{"project": "b", "session": "b1", "from": 1200, "every": 120, "reply": 60, "count": 10},
+			{"project": "a", "session": "a2", "from": 2400, "every": 120, "reply": 60, "count": 10},
+			{"project": "b", "session": "b2", "from": 3600, "every": 120, "reply": 60, "count": 10},
+			{"project": "a", "session": "a3", "from": 4800, "every": 120, "reply": 60, "count": 10},
+			{"project": "b", "session": "b3", "from": 6000, "every": 120, "reply": 60, "count": 10}
+		],
+		"commits": [["a", 1150], ["b", 2350], ["a", 3550], ["b", 4750], ["a", 5950], ["b", 7150]],
+		"engaged": 6840
+	},
+	{
+		"name": "switching projects without committing buys no extra grace: each project gets its own 30 minutes",
+		"runs": [
+			{"project": "a", "session": "a1", "from": 0, "every": 120, "reply": 60, "count": 10},
+			{"project": "b", "session": "b1", "from": 1200, "every": 120, "reply": 60, "count": 10},
+			{"project": "a", "session": "a2", "from": 2400, "every": 120, "reply": 60, "count": 10},
+			{"project": "b", "session": "b2", "from": 3600, "every": 120, "reply": 60, "count": 10},
+			{"project": "a", "session": "a3", "from": 4800, "every": 120, "reply": 60, "count": 10},
+			{"project": "b", "session": "b3", "from": 6000, "every": 120, "reply": 60, "count": 10}
+		],
+		"commits": [],
+		"engaged": 4410
+	},
+	{
+		"name": "a commit in another project proves nothing here",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 120, "reply": 60, "count": 120}],
+		"commits": [["b", 3600], ["b", 7200], ["b", 10800], ["b", 14400]],
+		"engaged": 4935
+	}
+]

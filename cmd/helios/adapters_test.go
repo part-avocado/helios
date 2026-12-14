@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -186,6 +187,45 @@ func TestListCommits(t *testing.T) {
 	// Newest first: the second commit changed one line and dropped one; the first added three.
 	if got[0].Added != 1 || got[0].Removed != 2 || got[1].Added != 3 || got[1].Removed != 0 {
 		t.Errorf("line counts: %+v", got)
+	}
+}
+
+// readCommits gives the time of each commit that changed a line, which
+// proves the time before it (docs/time.md): one that only removes lines
+// counts, and an empty one doesn't.
+func TestReadCommitTimes(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	dir := t.TempDir()
+	git := func(at string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_DATE="+at, "GIT_COMMITTER_DATE="+at)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("", "init", "-q")
+	git("", "config", "user.email", "kid@example.com")
+	git("", "config", "user.name", "Kid")
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one\ntwo\n"), 0o600)
+	git("", "add", ".")
+	git("2026-11-20T10:00:00Z", "commit", "-qm", "add")
+	git("2026-11-20T11:00:00Z", "commit", "-q", "--allow-empty", "-m", "empty")
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one\n"), 0o600)
+	git("2026-11-20T12:30:00Z", "commit", "-qam", "remove")
+	c := readCommits(dir, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+	var got []string
+	for _, at := range c.times {
+		got = append(got, at.UTC().Format("15:04"))
+	}
+	slices.Sort(got)
+	if want := []string{"10:00", "12:30"}; !slices.Equal(got, want) {
+		t.Errorf("commit times = %v, want %v", got, want)
+	}
+	if c.added != 2 {
+		t.Errorf("added = %d, want 2", c.added)
 	}
 }
 

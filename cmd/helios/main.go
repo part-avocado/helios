@@ -352,7 +352,7 @@ func buildSessions(raws []sources.Raw, cutoff time.Time, look *lookups) ([]timel
 			ev = append(ev, e)
 		}
 		if len(ev) > 0 {
-			sessions = append(sessions, timeline.Session{Tool: r.Tool, ID: r.ID, Path: r.Path, Project: p.project, Events: ev})
+			sessions = append(sessions, timeline.Session{Tool: r.Tool, ID: r.ID, Path: r.Path, Project: p.project, Events: ev, Commits: repos[p.root].times})
 		}
 	}
 	return sessions, committed

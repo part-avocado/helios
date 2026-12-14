@@ -22,6 +22,8 @@ result =
   when "cap_day"
     t = sym.(args[0].except("projects")).merge(projects: args[0]["projects"].transform_values { |p| sym.(p) })
     Timeline.cap_day(t, args[1])
+  when "totals" then Timeline.totals(args[0], args[1], args[2])
+  when "blocks" then Timeline.blocks(args[0], args[1], args[2])
   when "constants" then { RULES: Timeline::RULES, DAY_CAP: Timeline::DAY_CAP }
   else raise "no such rule: #{call["fn"]}"
   end

@@ -389,8 +389,9 @@ class Hub
 
   # live works out what a dashboard shows from the working copy.
   def live(now = Helios.now_ms)
-    recs = DB.all("SELECT rec FROM hub_recs WHERE user_id = ? AND t >= ? ORDER BY t", user_id, now - 2 * DAY).map { |r| JSON.parse(r[:rec]) }.select { |r| Timeline.timed?(r) }
-    last = recs.last
+    # Commits stay in, since they prove the time before them.
+    recs = DB.all("SELECT rec FROM hub_recs WHERE user_id = ? AND t >= ? ORDER BY t", user_id, now - 2 * DAY).map { |r| JSON.parse(r[:rec]) }.select { |r| Timeline.timed?(r) || Timeline.progress?(r) }
+    last = recs.reverse.find { |r| Timeline.timed?(r) }
     offset = last&.dig("offset") || 0
     day = Helios.day_of(now, offset)
     from = Helios.parse_time(day) - offset * 60_000

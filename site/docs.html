@@ -65,6 +65,7 @@
 	<a href="#setup">helios setup</a>
 	<div class="group">Using helios</div>
 	<a href="#report">The report</a>
+	<a href="#time">How time is counted</a>
 	<a href="#dashboard">The dashboard</a>
 	<a href="#account">Your account</a>
 	<a href="#profile">Public profile</a>
@@ -224,7 +225,7 @@ helios setup -auto-sync off</code></pre>
 	<p>It shows two tables: work blocks, then project totals.</p>
 	<table>
 		<tr><th>Column</th><th>Meaning</th></tr>
-		<tr><td>ACTIVE</td><td>Time you spent working with your AI tools. The number that matters.</td></tr>
+		<tr><td>ACTIVE</td><td>Time you spent working with your AI tools. The number that matters. See <a href="#time">How time is counted</a>.</td></tr>
 		<tr><td>SPAN / SESSION TIME</td><td>Clock time from first to last activity.</td></tr>
 		<tr><td>PROMPTS</td><td>Prompts you sent.</td></tr>
 		<tr><td>TOKENS IN/OUT</td><td>Uncached input tokens and output tokens. Prompt-cache reads and writes are left out because they dwarf the rest; <code>-json</code> gives them as <code>tokens_cached</code>.</td></tr>
@@ -245,6 +246,55 @@ helios setup -auto-sync off</code></pre>
 	<p>So one repository adds up across tools and clones.</p>
 	<p>Folders in your home folder show as <code>~/code/app</code>, and the home folder as <code>home</code>, so project names never include your username.</p>
 	<p>Older versions named projects by full folder path, so some projects show twice on your site: the old name before the change, the new name after. Nothing is counted twice.</p>
+
+	<h2 id="time">How time is counted</h2>
+	<p>Helios counts time you spend working on a project with an AI tool, and gives full credit to time that leads to progress. Going in circles and leaving an agent running earn little. Your computer and the site use the same rules, and both run the cases on this page as tests.</p>
+	<h3>Time around each prompt</h3>
+	<p>Helios reads when each prompt was sent and when the agent replied, never what they said. Between them it counts:</p>
+	<ul>
+		<li><strong>Watching the agent work:</strong> the first 3 minutes after a prompt in full, then up to 2 more minutes at half.</li>
+		<li><strong>Reading the reply and writing the next prompt:</strong> up to 5 minutes before each prompt.</li>
+		<li><strong>A prompt sent before the agent replied:</strong> up to 3 minutes.</li>
+	</ul>
+	<p>A session's first prompt gets no writing time, and gaps longer than these limits count only up to them. A day counts at most 16 hours.</p>
+	<h3>Prompts that earn nothing</h3>
+	<ul>
+		<li>A prompt that is mostly words that aren't in a dictionary or in your project's files.</li>
+		<li>A third near-copy of one of your last 5 prompts.</li>
+		<li>A third short nudge in a row, such as "continue", "try again", or "still broken".</li>
+	</ul>
+	<p>Asking twice is normal, so the first two copies or nudges still count.</p>
+	<h3>Progress</h3>
+	<p>Commits are progress. On your computer, an agent edit counts as progress too once its lines are committed. Each project counts its own progress:</p>
+	<ul>
+		<li><strong>A commit proves the 2 hours before it.</strong> Time you spent on the project in the 2 counted hours before a commit counts in full.</li>
+		<li><strong>The first 30 minutes count anyway.</strong> That is the first 30 counted minutes after a commit, after an hour away from the project, or when you start on it. Short bursts, new problems, and trying something out always count.</li>
+		<li><strong>Everything else counts at a quarter</strong>, until a commit proves it. Your time goes up when you commit.</li>
+	</ul>
+	<p>A commit that changes no lines proves nothing. Commits are counted by the time git gives them. Reviewers see each commit and whether GitHub has it.</p>
+	<h3>Examples</h3>
+	<table>
+		<tr><th>What you did</th><th>Clock time</th><th>Counted</th></tr>
+		<tr><td>Re-asked the same bug every 2 minutes for 4 hours; committed nothing</td><td>4h</td><td>1h22m</td></tr>
+		<tr><td>Sent 30 unrelated prompts 8 minutes apart; committed nothing</td><td>3h55m</td><td>1h21m</td></tr>
+		<tr><td>The same 30 prompts, with a commit after each</td><td>3h55m</td><td>3h55m</td></tr>
+		<tr><td>The same 30 prompts, with one commit at the end</td><td>3h55m</td><td>2h51m</td></tr>
+		<tr><td>Hunted one bug for 90 minutes, then committed the fix</td><td>1h32m</td><td>1h32m</td></tr>
+		<tr><td>A prompt every minute, a commit every 20</td><td>1h59m</td><td>1h59m</td></tr>
+		<tr><td>Read for 13 minutes between prompts, then committed</td><td>2h17m</td><td>1h05m (all the time counted)</td></tr>
+		<tr><td>Three 25-minute sessions, 2 hours apart, never committed</td><td>1h15m</td><td>1h15m</td></tr>
+		<tr><td>Switched projects every 20 minutes, committing before each switch</td><td>2h</td><td>1h54m (all the time counted)</td></tr>
+		<tr><td>The same switching, never committing</td><td>2h</td><td>1h13m</td></tr>
+	</table>
+	<p>The cases are in <a href="https://github.com/part-avocado/helios/blob/main/internal/timeline/testdata/progress.json"><code>internal/timeline/testdata/progress.json</code></a>, with the exact seconds.</p>
+	<h3>What stays on your computer</h3>
+	<p>Progress needs nothing new to leave your computer. Helios matches an agent's edits to your commits on your computer and sends only the commit's ID, time, and line counts, as it already did. Prompts never leave it.</p>
+	<h3>Where your computer and the site differ</h3>
+	<ul>
+		<li>The site counts commits only in projects with a remote on GitHub or another host, since those are the commits it is sent. Your computer counts commits in any git folder.</li>
+		<li>The site works out each day on its own, so a commit made after midnight doesn't prove the evening before on the site. Your computer looks across days.</li>
+		<li>Only your computer can tell which agent edits were committed. The site goes by commits alone.</li>
+	</ul>
 
 	<h2 id="dashboard">The dashboard</h2>
 	<p>Your day by tool, an activity heatmap, daily totals, projects, tools, and recent work blocks. Use it <a href="#account">on the site</a> with an account, or <a href="#local">on your computer</a> without one.</p>

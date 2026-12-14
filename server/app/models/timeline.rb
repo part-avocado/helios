@@ -10,6 +10,9 @@
 # that follows a prompt (an interrupted turn), the first WATCH_FULL of the gap.
 # Here each credited stretch is also marked witnessed when the site received
 # the records at both of its ends within WITNESS of the time they claim.
+# Then progress proves it (docs/time.md): within a project, a commit proves up
+# to LEAD of credited time before it, and the first GRACE of credited time
+# after a commit or a gap of REST counts too. The rest counts at 1/UNPROVEN.
 #
 # A record is a Hash with string keys, as the hub keeps it: t and arrived
 # (Unix milliseconds), tool, session, project, human, and optionally judged,
@@ -17,8 +20,9 @@
 module Timeline
   # The version of these rules, stamped on what they compute (prompt_days.rules).
   # 3: time on two projects at once is shared between them, and a day is held
-  # to DAY_CAP. A sealed day keeps the version it was last worked out under.
-  RULES = 3
+  # to DAY_CAP. 4: time no commit proves counts at 1/UNPROVEN. A sealed day
+  # keeps the version it was last worked out under.
+  RULES = 4
   COMPOSE = 5 * 60_000
   WATCH_FULL = 3 * 60_000
   WATCH = 5 * 60_000
@@ -33,6 +37,10 @@ module Timeline
   DAY_CAP = 16 * 3_600_000
   # Engaged stretches closer than this are shown as one work block.
   BLOCK_GAP = 15 * 60_000
+  LEAD = 2 * 3_600_000
+  GRACE = 30 * 60_000
+  REST = 3_600_000
+  UNPROVEN = 4
 
   module_function
 
@@ -135,6 +143,71 @@ module Timeline
     out
   end
 
+  # progress? says whether a record is a commit that changed lines, which proves the time around it.
+  def progress?(r) = !!r["sha"] && (r["added"] || 0) + (r["removed"] || 0) > 0
+
+  # commit_times lists the times of the progress records of each project.
+  def commit_times(recs)
+    out = {}
+    recs.each { |r| (out[r["project"].to_s] ||= []) << r["t"] if progress?(r) }
+    out
+  end
+
+  # unproven returns the parts of a project's merged stretches that no
+  # progress proves, as unproven does in Go: not within LEAD of credited time
+  # before a commit, nor within GRACE of credited time after one, after the
+  # first stretch, or after a gap of REST. Each part lies within one stretch.
+  def unproven(iv, progress)
+    return [] if iv.empty?
+    cum = [0]
+    iv.each { |x| cum << cum.last + x[:end] - x[:start] }
+    pos = lambda do |t|
+      i = iv.index { |x| x[:end] > t }
+      i.nil? ? cum.last : cum[i] + [0, t - iv[i][:start]].max
+    end
+    full = [[0, GRACE]]
+    (1...iv.length).each { |i| full << [cum[i], cum[i] + GRACE] if iv[i][:start] - iv[i - 1][:end] >= REST }
+    progress.each { |p| full << [pos.call(p) - LEAD, pos.call(p) + GRACE] }
+    gaps = []
+    at = 0
+    full.sort_by(&:first).each do |from, to|
+      gaps << [at, from] if from > at
+      at = [at, to].max
+    end
+    gaps << [at, cum.last] if at < cum.last
+    iv.each_with_index.flat_map do |x, i|
+      gaps.filter_map do |g_from, g_to|
+        from = [g_from, cum[i]].max
+        to = [g_to, cum[i + 1]].min
+        { start: x[:start] + from - cum[i], end: x[:start] + to - cum[i] } if to > from
+      end
+    end
+  end
+
+  # squeeze cuts a stretch where it crosses an unproven region and shrinks
+  # each piece inside one toward the region's start, to 1/UNPROVEN of its
+  # length, keeping the stretch's other keys.
+  def squeeze(x, regions)
+    out = []
+    at = x[:start]
+    regions.each do |g|
+      next if g[:end] <= at || g[:start] >= x[:end]
+      out << x.merge(start: at, end: g[:start]) if g[:start] > at
+      from = [at, g[:start]].max
+      to = [x[:end], g[:end]].min
+      out << x.merge(start: g[:start] + (from - g[:start]) / UNPROVEN, end: g[:start] + (to - g[:start]) / UNPROVEN)
+      at = to
+    end
+    out << x.merge(start: at, end: x[:end]) if x[:end] > at
+    out.select { |s| s[:end] > s[:start] }
+  end
+
+  # prove cuts one project's stretches down where no progress proves them.
+  def prove(stretches, progress)
+    regions = unproven(merge(stretches), progress)
+    regions.empty? ? stretches : stretches.flat_map { |s| squeeze(s, regions) }
+  end
+
   # union merges stretches, with witnessed time winning where they overlap.
   def union(stretches)
     total = ->(l) { l.sum { |x| x[:end] - x[:start] } }
@@ -202,7 +275,6 @@ module Timeline
       k = kinds(sorted)
       project = sorted.find { |r| r["project"].to_s != "" }&.dig("project") || ""
       clipped = credit(sorted).map { |s| s.merge(start: [s[:start], from].max, end: [s[:end], to].min) }.select { |s| s[:end] > s[:start] }
-      all.concat(clipped)
       (by_project[project] ||= []).concat(clipped)
       p = (t[:projects][project] ||= { witnessed: 0, unwitnessed: 0, prompts: 0 })
       sorted.each_with_index do |r, i|
@@ -218,6 +290,8 @@ module Timeline
         t[:lines_removed] += r["removed"] || 0
       end
     end
+    commits = commit_times(all_recs)
+    by_project.each_key { |project| all.concat(by_project[project] = prove(by_project[project], commits[project] || [])) }
     t.merge!(union(all))
     split_projects(by_project).each { |project, share| t[:projects][project].merge!(share) }
     cap_day(t, to - from)
@@ -354,6 +428,7 @@ module Timeline
   # tokens, and lines in the block it falls in.
   def blocks(all_recs, from, to)
     recs = all_recs.reject { |r| r["sha"] }
+    commits = commit_times(all_recs)
     by_project = {}
     sessions_of(recs).each_value do |list|
       sorted = stable_sort(list) { |r| r["t"] }
@@ -373,18 +448,21 @@ module Timeline
     by_project.each do |project, v|
       s = stable_sort(v[:s]) { |x| x[:start] }
       mine = []
-      covered = 0
       s.each do |x|
         b = mine.last
         if b && x[:start] - b[:end] < BLOCK_GAP
-          b[:engaged] += x[:end] - [x[:start], covered].max if x[:end] > covered
           b[:end] = [b[:end], x[:end]].max
           b[:tools] << x[:tool] unless b[:tools].include?(x[:tool])
-          b[:spans] << x
         else
-          mine << { project: project, start: x[:start], end: x[:end], engaged: x[:end] - x[:start], prompts: 0, in: 0, out: 0, cached: 0, added: 0, removed: 0, tools: [x[:tool]], spans: [x] }
+          mine << { project: project, start: x[:start], end: x[:end], engaged: 0, prompts: 0, in: 0, out: 0, cached: 0, added: 0, removed: 0, tools: [x[:tool]] }
         end
-        covered = [covered, x[:end]].max
+      end
+      # A block spans the clock time worked; engaged is what of it progress proved.
+      proved = prove(s, commits[project] || [])
+      mine.each do |b|
+        spans = proved.select { |x| x[:start] >= b[:start] && x[:end] <= b[:end] }
+        b[:engaged] = merge(spans).sum { |x| x[:end] - x[:start] }
+        b[:tool_ms] = tool_ms(spans)
       end
       v[:recs].each do |r, kind|
         b = mine.find { |bl| r["t"] >= bl[:start] && r["t"] <= bl[:end] + BLOCK_GAP } || mine.reverse.find { |bl| bl[:start] <= r["t"] }
@@ -396,7 +474,6 @@ module Timeline
         b[:added] += r["added"] || 0
         b[:removed] += r["removed"] || 0
       end
-      mine.each { |b| b[:tool_ms] = tool_ms(b.delete(:spans)) }
       out.concat(mine)
     end
     stable_sort(out) { |b| b[:start] }

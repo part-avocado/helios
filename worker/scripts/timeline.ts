@@ -78,6 +78,8 @@ export const { RULES, DAY_CAP } = rule<{ RULES: number; DAY_CAP: number }>('cons
 export const credit = (recs: Rec[]) => rule<Stretch[]>('credit', recs)
 export const union = (stretches: Stretch[]) => rule<{ witnessed: number; unwitnessed: number }>('union', stretches)
 export const flags = (all: Rec[], dayTotals: { day: string; witnessed_seconds: number; uncapped_seconds?: number | null }[]) => rule<Flag[]>('flags', all, dayTotals)
+export const totals = (recs: Rec[], from: number, to: number) => rule<Totals>('totals', recs, from, to)
+export const blocks = (recs: Rec[], from: number, to: number) => rule<{ project: string; start: number; end: number; engaged: number }[]>('blocks', recs, from, to)
 export const nextClock = (clock: Clock | null, reading: number | null, now: number) => rule<Clock | null>('next_clock', clock, reading, now)
 export const nextOffset = (was: OffsetPin | null, offset: number, now: number) => rule<OffsetPin>('next_offset', was, offset, now)
 export const splitProjects = (byProject: Map<string, Stretch[]>) =>

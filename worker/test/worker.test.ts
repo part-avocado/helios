@@ -2007,17 +2007,19 @@ test('a day past 16 hours is cut to them, and reviewers still see what its recor
 	const { line, send, as, person } = recordKit()
 	const admin = await signIn('admin')
 	const key = await newSyncKey(await signIn('marathon'))
-	// 240 turns, five minutes apart, from one in the morning three days ago: 18 hours of credit in one UTC day.
+	// 240 turns, five minutes apart, from one in the morning three days ago: 18 hours of credit in one UTC day,
+	// with a commit every hour, so progress proves all of it.
 	const start = Math.floor(Date.now() / DAY) * DAY - 3 * DAY + 3600_000
 	const lines = Array.from({ length: 240 }, (_, i) => [line(start + i * 300_000, 'UserPromptSubmit', { human: true, judged: 6, real: 6 }), line(start + i * 300_000 + 240_000, 'Stop')]).flat()
-	assert.deepEqual(await (await send(key, lines, as('td-0000000000b1'))).json(), { stored: 0, records: 480 })
+	lines.push(...Array.from({ length: 20 }, (_, h) => line(start + (h + 1) * 3600_000, 'commit', { session: 'git', sha: (h + 10).toString(16).repeat(40).slice(0, 40), added: 5, removed: 1 })))
+	assert.deepEqual(await (await send(key, lines, as('td-0000000000b1'))).json(), { stored: 0, records: 500 })
 	const { env, id, flush } = await person('UMARATHON')
 	await flush()
 	const day = new Date(start).toISOString().slice(0, 10)
 	const { results } = await env.DB.prepare(`SELECT computer_id, witnessed_seconds + unwitnessed_seconds AS s, uncapped_seconds, rules FROM prompt_days WHERE user_id = ? AND day = ? ORDER BY computer_id`).bind(id, day).all<{ computer_id: string; s: number; uncapped_seconds: number; rules: number }>()
 	// Each turn earns 3 minutes 30 of watching and, but for the first, a minute of writing the next prompt.
 	const held = 240 * 210 + 239 * 60
-	assert.deepEqual(results, [{ computer_id: '', s: 16 * 3600, uncapped_seconds: held, rules: 3 }, { computer_id: 'td-0000000000b1', s: 16 * 3600, uncapped_seconds: held, rules: 3 }])
+	assert.deepEqual(results, [{ computer_id: '', s: 16 * 3600, uncapped_seconds: held, rules: 4 }, { computer_id: 'td-0000000000b1', s: 16 * 3600, uncapped_seconds: held, rules: 4 }])
 	const stats = (await (await call('/api/review/stats?slack=UMARATHON&flags=true', { cookie: admin })).json()) as { days: { date: string; witnessed_seconds: number; unwitnessed_seconds: number; uncapped_seconds?: number }[]; flags: { kind: string; text: string }[] }
 	assert.deepEqual(stats.days.map((d) => [d.date, d.witnessed_seconds + d.unwitnessed_seconds, d.uncapped_seconds]), [[day, 16 * 3600, held]])
 	const long = stats.flags.find((f) => f.kind === 'long-day')

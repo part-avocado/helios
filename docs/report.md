@@ -6,7 +6,7 @@ It shows two tables: work blocks, then project totals.
 
 | Column | Meaning |
 | --- | --- |
-| ACTIVE | Time you spent working with your AI tools. The number that matters. |
+| ACTIVE | Time you spent working with your AI tools. The number that matters. See [How time is counted](time.md). |
 | SPAN / SESSION TIME | Clock time from first to last activity. |
 | PROMPTS | Prompts you sent. |
 | TOKENS IN/OUT | Uncached input tokens and output tokens. Prompt-cache reads and writes are left out because they dwarf the rest; `-json` gives them as `tokens_cached`. |

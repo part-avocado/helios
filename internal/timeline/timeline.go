@@ -37,6 +37,9 @@ type Session struct {
 	Path    string
 	Project Project
 	Events  []Event
+	// Commits are when the person committed to the project's repository,
+	// which prove the credited time around them (Rules.Lead).
+	Commits []time.Time
 }
 
 type Rules struct {
@@ -44,6 +47,16 @@ type Rules struct {
 	WatchFull  time.Duration
 	WatchCap   time.Duration
 	BlockGap   time.Duration
+
+	// Progress (docs/time.md). A commit, or an agent edit whose lines were
+	// committed, proves up to Lead of a project's credited time before it.
+	// The first Grace of credited time after progress, or after a gap of
+	// Break in the project, counts without proof. The rest counts at
+	// 1/Unproven; an Unproven of 0 or 1 turns this off.
+	Lead     time.Duration
+	Grace    time.Duration
+	Break    time.Duration
+	Unproven int
 }
 
 func (r Rules) watched(a, b time.Duration) time.Duration {
@@ -63,6 +76,88 @@ var DefaultRules = Rules{
 	WatchFull:  3 * time.Minute,
 	WatchCap:   5 * time.Minute,
 	BlockGap:   15 * time.Minute,
+	Lead:       2 * time.Hour,
+	Grace:      30 * time.Minute,
+	Break:      time.Hour,
+	Unproven:   4,
+}
+
+// unproven returns the parts of a project's credited time (iv, merged) that
+// no progress proves: not within r.Lead of credited time before a progress
+// event, and not within r.Grace of credited time after one or after a gap of
+// r.Break. Each part lies within one interval of iv.
+func unproven(iv []Interval, progress []time.Time, r Rules) []Interval {
+	if r.Unproven <= 1 || len(iv) == 0 {
+		return nil
+	}
+	// Positions are credited time since the project's first interval.
+	cum := make([]time.Duration, len(iv)+1)
+	for i, x := range iv {
+		cum[i+1] = cum[i] + x.End.Sub(x.Start)
+	}
+	pos := func(t time.Time) time.Duration {
+		i := sort.Search(len(iv), func(i int) bool { return iv[i].End.After(t) })
+		if i == len(iv) {
+			return cum[i]
+		}
+		return cum[i] + max(0, t.Sub(iv[i].Start))
+	}
+	type span struct{ from, to time.Duration }
+	full := []span{{0, r.Grace}}
+	for i := 1; i < len(iv); i++ {
+		if iv[i].Start.Sub(iv[i-1].End) >= r.Break {
+			full = append(full, span{cum[i], cum[i] + r.Grace})
+		}
+	}
+	for _, p := range progress {
+		c := pos(p)
+		full = append(full, span{c - r.Lead, c + r.Grace})
+	}
+	slices.SortFunc(full, func(a, b span) int { return int(a.from - b.from) })
+	var gaps []span
+	at := time.Duration(0)
+	for _, f := range full {
+		if f.from > at {
+			gaps = append(gaps, span{at, f.from})
+		}
+		at = max(at, f.to)
+	}
+	if at < cum[len(iv)] {
+		gaps = append(gaps, span{at, cum[len(iv)]})
+	}
+	var out []Interval
+	for i, x := range iv {
+		for _, g := range gaps {
+			from, to := max(g.from, cum[i]), min(g.to, cum[i+1])
+			if to > from {
+				out = append(out, Interval{x.Start.Add(from - cum[i]), x.Start.Add(to - cum[i])})
+			}
+		}
+	}
+	return out
+}
+
+// squeeze cuts x where it crosses an unproven region and shrinks each piece
+// inside one toward the region's start, to 1/n of its length, so stretches
+// that overlapped still overlap and their union shrinks by the same share.
+func squeeze(x Interval, regions []Interval, n int) []Interval {
+	var out []Interval
+	at := x.Start
+	for _, g := range regions {
+		if !g.End.After(at) || !g.Start.Before(x.End) {
+			continue
+		}
+		if g.Start.After(at) {
+			out = append(out, Interval{at, g.Start})
+		}
+		from, to := later(at, g.Start), earlier(x.End, g.End)
+		out = append(out, Interval{g.Start.Add(from.Sub(g.Start) / time.Duration(n)), g.Start.Add(to.Sub(g.Start) / time.Duration(n))})
+		at = to
+	}
+	if x.End.After(at) {
+		out = append(out, Interval{at, x.End})
+	}
+	return slices.DeleteFunc(out, func(i Interval) bool { return !i.End.After(i.Start) })
 }
 
 type Interval struct {
@@ -183,6 +278,7 @@ func (l *Lines) add(e Event) {
 type ProjectTotal struct {
 	Project          Project `json:"project"`
 	Engaged          Seconds `json:"engaged_seconds"`
+	Unproven         Seconds `json:"unproven_seconds"` // credited time no progress proved, before Engaged cut it to 1/Rules.Unproven
 	SessionTime      Seconds `json:"session_seconds"`
 	Prompts          int     `json:"prompts"`
 	NoisePrompts     int     `json:"noise_prompts"`
@@ -229,6 +325,7 @@ func Build(sessions []Session, r Rules) Report {
 	type acc struct {
 		project  Project
 		credited []tagged
+		progress []time.Time
 		spans    []Interval
 		prompts  []time.Time
 		skipped  [3]int
@@ -249,9 +346,13 @@ func Build(sessions []Session, r Rules) Report {
 		for _, iv := range Credit(s.Events, r) {
 			a.credited = append(a.credited, tagged{iv, s.Tool})
 		}
+		a.progress = append(a.progress, s.Commits...)
 		first, last := s.Events[0].Time, s.Events[0].Time
 		for _, e := range s.Events {
 			first, last = earlier(first, e.Time), later(last, e.Time)
+			if e.Kept > 0 {
+				a.progress = append(a.progress, e.Time)
+			}
 			switch e.Kind {
 			case Human:
 				a.prompts = append(a.prompts, e.Time)
@@ -273,11 +374,26 @@ func Build(sessions []Session, r Rules) Report {
 		for _, t := range a.credited {
 			plain = append(plain, t.Interval)
 		}
+		clock := merge(plain, 0)
+		regions := unproven(clock, a.progress, r)
+		if len(regions) > 0 {
+			var proven []tagged
+			for _, t := range a.credited {
+				for _, iv := range squeeze(t.Interval, regions, r.Unproven) {
+					proven = append(proven, tagged{iv, t.tool})
+				}
+			}
+			a.credited, plain = proven, nil
+			for _, t := range a.credited {
+				plain = append(plain, t.Interval)
+			}
+		}
 		engaged := merge(plain, 0)
 		everything = append(everything, engaged...)
 		pt := ProjectTotal{
 			Project:          a.project,
 			Engaged:          Seconds(total(engaged)),
+			Unproven:         Seconds(total(regions)),
 			SessionTime:      Seconds(total(merge(a.spans, 0))),
 			Prompts:          len(a.prompts),
 			NoisePrompts:     a.skipped[0],
@@ -289,7 +405,8 @@ func Build(sessions []Session, r Rules) Report {
 			pt.Lines.add(e)
 		}
 		rep.Projects = append(rep.Projects, pt)
-		for _, span := range merge(engaged, r.BlockGap) {
+		// Blocks span the clock time worked; Engaged is what of it was credited.
+		for _, span := range merge(clock, r.BlockGap) {
 			b := Block{Project: a.project, Start: span.Start, End: span.End}
 			for _, iv := range engaged {
 				if !iv.Start.Before(span.Start) && !iv.End.After(span.End) {

@@ -55,6 +55,30 @@ func TestBuild(t *testing.T) {
 	}
 }
 
+// On a computer, an agent edit whose lines were later committed proves the
+// time before it as a commit does, and Unproven reports what was cut.
+func TestKeptLinesProve(t *testing.T) {
+	a := Project{Key: "a", Name: "a"}
+	sec := func(s int, k Kind) Event { return Event{Time: t0.Add(time.Duration(s) * time.Second), Kind: k} }
+	// Re-asking every 2 minutes for 4 hours: 14340s credited, one stretch.
+	var ev []Event
+	for i := range 120 {
+		ev = append(ev, sec(i*120, Human), sec(i*120+60, Agent))
+	}
+	rep := Build([]Session{{Tool: "x", Project: a, Events: ev}}, DefaultRules)
+	if got, want := time.Duration(rep.Engaged), (1800+12540/4)*time.Second; got != want {
+		t.Errorf("nothing kept: %v, want %v", got, want)
+	}
+	if got := time.Duration(rep.Projects[0].Unproven); got != 12540*time.Second {
+		t.Errorf("unproven = %v, want 3h29m", got)
+	}
+	ev[len(ev)-1].Kept = 5
+	// The last 2 hours are proved, the first 30 minutes are grace, and the rest counts at a quarter.
+	if got, want := time.Duration(Build([]Session{{Tool: "x", Project: a, Events: ev}}, DefaultRules).Engaged), (1800+(14340-7200-1800)/4+7200)*time.Second; got != want {
+		t.Errorf("last edit kept: %v, want %v", got, want)
+	}
+}
+
 func TestOverlap(t *testing.T) {
 	at := func(m int) time.Time { return time.Date(2026, 11, 20, 10, m, 0, 0, time.UTC) }
 	a := []Interval{{at(20), at(30)}, {at(0), at(10)}, {at(2), at(4)}}

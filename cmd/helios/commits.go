@@ -19,6 +19,7 @@ import (
 type commitLines struct {
 	added  int            // every added line, blank ones excluded
 	hashes map[uint64]int // added lines not yet matched to an agent's edit
+	times  []time.Time    // when each commit that changed a line was made
 }
 
 // readCommits reads the lines added by commits since t on any branch,
@@ -30,7 +31,7 @@ func readCommits(root string, since time.Time) *commitLines {
 		return c
 	}
 	args := []string{"-C", root, "log", "--all", "--no-merges", "--no-color", "--no-ext-diff", "--no-renames",
-		"--since=" + strconv.FormatInt(since.Unix(), 10), "--format=", "-p", "--unified=0"}
+		"--since=" + strconv.FormatInt(since.Unix(), 10), "--format=%x00%at", "-p", "--unified=0"}
 	if email := gitOut(root, "config", "user.email"); email != "" {
 		args = append(args, "--author=<"+email+">")
 	}
@@ -41,8 +42,18 @@ func readCommits(root string, since time.Time) *commitLines {
 	}
 	sc := bufio.NewScanner(out)
 	sc.Buffer(make([]byte, 64<<10), 16<<20)
+	var at time.Time // the author time of the commit being read, until a line it changes is seen
 	for sc.Scan() {
 		l := sc.Text()
+		if t, ok := strings.CutPrefix(l, "\x00"); ok {
+			n, _ := strconv.ParseInt(t, 10, 64)
+			at = time.Unix(n, 0)
+			continue
+		}
+		if (strings.HasPrefix(l, "+") || strings.HasPrefix(l, "-")) && !strings.HasPrefix(l, "+++") && !strings.HasPrefix(l, "---") && !at.IsZero() {
+			c.times = append(c.times, at)
+			at = time.Time{}
+		}
 		if !strings.HasPrefix(l, "+") || strings.HasPrefix(l, "+++") || strings.TrimSpace(l[1:]) == "" {
 			continue
 		}
@@ -56,7 +67,7 @@ func readCommits(root string, since time.Time) *commitLines {
 }
 
 func (c *commitLines) clone() *commitLines {
-	return &commitLines{added: c.added, hashes: maps.Clone(c.hashes)}
+	return &commitLines{added: c.added, hashes: maps.Clone(c.hashes), times: c.times}
 }
 
 // claim counts the hashes found among the committed lines, matching each

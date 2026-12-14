@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { honest, SCRIPTS } from '../scripts/simulate.ts'
-import { credit, flags, nextClock, nextOffset, type OffsetPin, splitProjects, capDay, DAY_CAP, type Rec, RULES, union } from '../scripts/timeline.ts'
+import { blocks, credit, flags, nextClock, nextOffset, type OffsetPin, splitProjects, capDay, DAY_CAP, type Rec, RULES, totals, union } from '../scripts/timeline.ts'
 
 const cases = JSON.parse(readFileSync(new URL('../../internal/timeline/testdata/credit.json', import.meta.url), 'utf8')) as { name: string; events: [number, string][]; engaged: number }[]
 
@@ -13,6 +13,34 @@ test('the shared crediting cases give the same engaged time as in Go', () => {
 		const { witnessed, unwitnessed } = union(credit(recs))
 		assert.deepEqual([witnessed / 1000, unwitnessed], [c.engaged, 0], c.name)
 	}
+})
+
+type Run = { project: string; session: string; from: number; every: number; reply: number; count: number }
+const progressCases = JSON.parse(readFileSync(new URL('../../internal/timeline/testdata/progress.json', import.meta.url), 'utf8')) as { name: string; runs: Run[]; commits: [string, number][]; engaged: number }[]
+
+test('the shared progress cases give the same engaged time as in Go, in the day and in its blocks', () => {
+	for (const c of progressCases) {
+		const rec = (s: number, extra: Partial<Rec>): Rec => ({ t: s * 1000, arrived: s * 1000, tool: 'x', session: '', project: '', human: false, ...extra })
+		const recs: Rec[] = c.runs.flatMap((r) =>
+			Array.from({ length: r.count }, (_, i) => r.from + i * r.every).flatMap((p) => [
+				rec(p, { session: r.session, project: r.project, human: true }),
+				rec(p + r.reply, { session: r.session, project: r.project }),
+			]),
+		)
+		recs.push(...c.commits.map(([project, s], i) => rec(s, { project, sha: `c${i}`, added: 3, removed: 1 })))
+		const day = totals(recs, 0, 86_400_000)
+		assert.deepEqual([day.witnessed / 1000, day.unwitnessed], [c.engaged, 0], c.name)
+		assert.equal(blocks(recs, 0, 86_400_000).reduce((n, b) => n + b.engaged, 0) / 1000, c.engaged, `${c.name}: blocks`)
+	}
+})
+
+test('an empty commit proves nothing', () => {
+	const recs: Rec[] = Array.from({ length: 120 }, (_, i) => [
+		{ t: i * 120_000, arrived: i * 120_000, tool: 'x', session: 's', project: 'p', human: true },
+		{ t: i * 120_000 + 60_000, arrived: i * 120_000 + 60_000, tool: 'x', session: 's', project: 'p', human: false },
+	]).flat()
+	recs.push({ t: 14_400_000, arrived: 14_400_000, tool: 'x', session: '', project: 'p', human: false, sha: 'e', added: 0, removed: 0 })
+	assert.equal(totals(recs, 0, 86_400_000).witnessed, 4_935_000)
 })
 
 test('a stretch is witnessed only when both of its records arrived on time', () => {
@@ -166,7 +194,7 @@ test('capDay keeps what a cut day held, and a cut day is flagged as a long one',
 	const cut = flags([], [{ day: '2026-11-20', witnessed_seconds: 3 * 3600, uncapped_seconds: 18 * 3600 }, { day: '2026-11-21', witnessed_seconds: 16 * 3600 }, { day: '2026-11-22', witnessed_seconds: 15 * 3600, uncapped_seconds: null }])
 	assert.deepEqual(cut.map((f) => f.kind), ['long-day'])
 	assert.match(cut[0]!.text, /on 2026-11-20 \(18 hours recorded\), 2026-11-21\.$/)
-	assert.equal(RULES, 3)
+	assert.equal(RULES, 4)
 })
 
 test('an interrupted turn earns its gap as watching, up to 3 minutes, and silent prompts can\'t be padded', () => {
