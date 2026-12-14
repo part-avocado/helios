@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/part-avocado/helios/internal/sources"
 	"github.com/part-avocado/helios/internal/timeline"
 )
 
@@ -39,12 +40,13 @@ func runLive(claudeDir, codexDir, since string, window time.Duration, rules time
 
 	var look *lookups
 	var lookRead time.Time
+	cache := &sources.Cache{}
 	for {
 		began := time.Now()
 		if look == nil || began.Sub(lookRead) > lookupLife {
 			look, lookRead = newLookups(localProjects()), began
 		}
-		status, report := liveFrame(look, claudeDir, codexDir, since, began.Add(-window), rules)
+		status, report := liveFrame(look, cache, claudeDir, codexDir, since, began.Add(-window), rules)
 		wait := max(every, liveRest*time.Since(began)).Round(time.Second)
 		head := fmt.Sprintf(txtLiveHead, since, began.Format(txtLiveTimeFormat), wait)
 		lines := append(append([]string{head}, status...), "")
@@ -69,9 +71,9 @@ func runLive(claudeDir, codexDir, since string, window time.Duration, rules time
 
 // liveFrame reads the logs and returns live mode's status lines and the
 // report's lines.
-func liveFrame(look *lookups, claudeDir, codexDir, since string, cutoff time.Time, rules timeline.Rules) (status, report []string) {
+func liveFrame(look *lookups, cache *sources.Cache, claudeDir, codexDir, since string, cutoff time.Time, rules timeline.Rules) (status, report []string) {
 	now := time.Now()
-	raws, warnings := loadSince(claudeDir, codexDir, cutoff.Add(-liveSlack))
+	raws, warnings := loadSince(claudeDir, codexDir, cutoff.Add(-liveSlack), cache)
 	rep, sessions := buildReportWith(look, raws, cutoff, rules)
 
 	if last, project := lastActivity(sessions); !last.IsZero() {

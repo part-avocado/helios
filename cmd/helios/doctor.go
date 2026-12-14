@@ -464,7 +464,7 @@ func codexUntrusted(codexDir string) bool {
 			locs = append(locs, l)
 		}
 	}
-	raws, _, _ := load(locs, since)
+	raws, _, _ := load(locs, since, nil)
 	if len(raws) == 0 {
 		return false
 	}

@@ -13,8 +13,10 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/part-avocado/helios/internal/sources"
 	"github.com/part-avocado/helios/internal/timeline"
 	"github.com/part-avocado/helios/site"
 )
@@ -70,11 +72,27 @@ func runDashboard(args []string) {
 	})
 	// Every number the dashboard and projects pages show, for what they
 	// picked, added up here as the site adds up synced reports.
+	// The desktop app asks again a few seconds after each hook event, so
+	// answers reuse what earlier ones read, as live mode does: the files
+	// that haven't changed, and for lookupLife, what git and the projects'
+	// files said. Only a year's files are read, with the slack live mode
+	// gives them; older ones hold no time the dashboard shows. One answer is
+	// worked out at a time, which also keeps an old laptop from doing it twice.
+	var mu sync.Mutex
+	cache := &sources.Cache{}
+	var look *lookups
+	var lookRead time.Time
 	mux.HandleFunc("/api/dashboard", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
+		mu.Lock()
 		now := time.Now()
-		raws, _ := loadAll(*claudeDir, *codexDir)
-		rep, _ := buildReport(raws, now.AddDate(0, 0, -timelineYear), timeline.DefaultRules)
+		if look == nil || now.Sub(lookRead) > lookupLife {
+			look, lookRead = newLookups(localProjects()), now
+		}
+		cutoff := now.AddDate(0, 0, -timelineYear)
+		raws, _ := loadSince(*claudeDir, *codexDir, cutoff.Add(-liveSlack), cache)
+		rep, _ := buildReportWith(look, raws, cutoff, timeline.DefaultRules)
+		mu.Unlock()
 		totals := map[string]int64{}
 		for _, d := range rep.Days {
 			totals[d.Date] = int64(time.Duration(d.Engaged) / time.Second)

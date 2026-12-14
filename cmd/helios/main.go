@@ -202,13 +202,15 @@ func printEmpty(out io.Writer, since string, anyLogs bool) {
 
 // loadAll reads every transcript plus the hook journal.
 func loadAll(claudeDir, codexDir string) ([]sources.Raw, []string) {
-	return loadSince(claudeDir, codexDir, time.Time{})
+	return loadSince(claudeDir, codexDir, time.Time{}, nil)
 }
 
-// loadSince is loadAll without the transcripts last written before since.
-func loadSince(claudeDir, codexDir string, since time.Time) ([]sources.Raw, []string) {
-	raws, _, warnings := load(locations(claudeDir, codexDir), since)
-	journal, jw := sources.ReadJournal(dataDir())
+// loadSince is loadAll without the transcripts last written before since,
+// and the transcripts and journal files that have not changed since cache
+// saw them, if not nil, taken from it.
+func loadSince(claudeDir, codexDir string, since time.Time, cache *sources.Cache) ([]sources.Raw, []string) {
+	raws, _, warnings := load(locations(claudeDir, codexDir), since, cache)
+	journal, jw := sources.ReadJournalCached(dataDir(), cache)
 	return mergeJournal(raws, journal), append(warnings, jw...)
 }
 

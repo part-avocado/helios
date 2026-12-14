@@ -77,21 +77,78 @@ func LastJournalEvent(dir string, at time.Time, tool, session string) (JournalEv
 }
 
 func ReadJournal(dir string) (out []Raw, warnings []string) {
+	return ReadJournalCached(dir, nil)
+}
+
+// ReadJournalCached is ReadJournal, reading again only the files that
+// changed since cache saw them, if cache is not nil: a month's file stops
+// changing once the month is over.
+func ReadJournalCached(dir string, cache *Cache) (out []Raw, warnings []string) {
 	files, _ := filepath.Glob(filepath.Join(dir, "events-*.jsonl"))
 	j := journal{byKey: map[string]*Raw{}}
 	for _, path := range files {
-		f, err := os.Open(path)
-		if err != nil {
-			warnings = append(warnings, fmt.Sprintf("skipped %s: %v", path, err))
-			continue
+		evs, warning := cache.journalFile(path)
+		if warning != "" {
+			warnings = append(warnings, warning)
 		}
-		err = j.read(f, path)
-		f.Close()
-		if err != nil {
-			warnings = append(warnings, fmt.Sprintf("skipped part of %s: %v", path, err))
+		for _, ev := range evs {
+			j.add(ev, path)
 		}
 	}
 	return j.raws(), warnings
+}
+
+// journalFile is readJournalFile, from c when path is unchanged since c
+// saved it. A nil c saves nothing.
+func (c *Cache) journalFile(path string) ([]JournalEvent, string) {
+	if c == nil {
+		return readJournalFile(path)
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		return readJournalFile(path)
+	}
+	c.mu.Lock()
+	f, ok := c.journals[path]
+	c.mu.Unlock()
+	if ok && f.size == st.Size() && f.mod.Equal(st.ModTime()) {
+		return f.events, f.warning
+	}
+	evs, warning := readJournalFile(path)
+	c.mu.Lock()
+	if c.journals == nil {
+		c.journals = map[string]cachedJournal{}
+	}
+	c.journals[path] = cachedJournal{st.Size(), st.ModTime(), evs, warning}
+	c.mu.Unlock()
+	return evs, warning
+}
+
+type cachedJournal struct {
+	size    int64
+	mod     time.Time
+	events  []JournalEvent // never changed after reading
+	warning string
+}
+
+// readJournalFile returns the events of one journal file that name a
+// session and a time, and a warning when it could not read all of it.
+func readJournalFile(path string) (evs []JournalEvent, warning string) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Sprintf("skipped %s: %v", path, err)
+	}
+	defer f.Close()
+	err = lines(f, func(b []byte) {
+		var ev JournalEvent
+		if json.Unmarshal(b, &ev) == nil && ev.Session != "" && !ev.Time.IsZero() {
+			evs = append(evs, ev)
+		}
+	})
+	if err != nil {
+		warning = fmt.Sprintf("skipped part of %s: %v", path, err)
+	}
+	return evs, warning
 }
 
 func ReadJournalEvents(dir string, since time.Time) []JournalEvent {
@@ -129,47 +186,43 @@ type journal struct {
 	seen  map[string]bool
 }
 
-func (j *journal) read(f io.Reader, path string) error {
-	return lines(f, func(b []byte) {
-		var ev JournalEvent
-		if json.Unmarshal(b, &ev) != nil || ev.Session == "" || ev.Time.IsZero() {
-			return
-		}
-		key := ev.Tool + "\x00" + ev.Session
-		once := key + "\x00" + ev.Event + "\x00" + ev.Time.UTC().Format(time.RFC3339Nano)
-		if j.seen[once] {
-			return
-		}
-		if j.seen == nil {
-			j.seen = map[string]bool{}
-		}
-		j.seen[once] = true
-		r := j.byKey[key]
-		if r == nil {
-			r = &Raw{Tool: ev.Tool, ID: ev.Session, Path: path + "#" + ev.Session}
-			j.byKey[key] = r
-			j.order = append(j.order, key)
-		}
-		if r.Cwd == "" {
-			r.Cwd = ev.Cwd
-		}
-		if r.GitURL == "" {
-			r.GitURL = ev.Git
-		}
-		e := timeline.Event{Time: ev.Time, Kind: timeline.Agent}
-		if !ev.Human {
-			e.In, e.Out, e.Cached = max(0, ev.In), max(0, ev.Out), max(0, ev.Cached)
-			e.Added, e.Removed = max(0, ev.Added), max(0, ev.Removed)
-			r.Events = append(r.Events, e)
-			return
-		}
-		e.Kind = timeline.Human
-		if r.Scores == nil {
-			r.Scores = map[int]textscore.Score{}
-		}
-		r.Scores[len(r.Events)] = textscore.Score{Judged: ev.Judged, Real: ev.Real, Sim: textscore.Fingerprint(ev.Sim), Low: ev.Low}
+// add puts ev, read from the file at path, in its session, unless the
+// journal holds it already.
+func (j *journal) add(ev JournalEvent, path string) {
+	key := ev.Tool + "\x00" + ev.Session
+	once := key + "\x00" + ev.Event + "\x00" + ev.Time.UTC().Format(time.RFC3339Nano)
+	if j.seen[once] {
+		return
+	}
+	if j.seen == nil {
+		j.seen = map[string]bool{}
+	}
+	j.seen[once] = true
+	r := j.byKey[key]
+	if r == nil {
+		r = &Raw{Tool: ev.Tool, ID: ev.Session, Path: path + "#" + ev.Session}
+		j.byKey[key] = r
+		j.order = append(j.order, key)
+	}
+	if r.Cwd == "" {
+		r.Cwd = ev.Cwd
+	}
+	if r.GitURL == "" {
+		r.GitURL = ev.Git
+	}
+	e := timeline.Event{Time: ev.Time, Kind: timeline.Agent}
+	if !ev.Human {
+		e.In, e.Out, e.Cached = max(0, ev.In), max(0, ev.Out), max(0, ev.Cached)
+		e.Added, e.Removed = max(0, ev.Added), max(0, ev.Removed)
 		r.Events = append(r.Events, e)
-	})
+		return
+	}
+	e.Kind = timeline.Human
+	if r.Scores == nil {
+		r.Scores = map[int]textscore.Score{}
+	}
+	r.Scores[len(r.Events)] = textscore.Score{Judged: ev.Judged, Real: ev.Real, Sim: textscore.Fingerprint(ev.Sim), Low: ev.Low}
+	r.Events = append(r.Events, e)
 }
 
 func (j *journal) raws() []Raw {

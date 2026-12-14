@@ -219,7 +219,7 @@ func pendingRecords(claudeDir, codexDir string, saveWords, force bool) (transcri
 	if info, err := os.Stat(filepath.Join(dataDir(), "last-records")); err == nil && info.ModTime().After(cutoff) && !force {
 		cutoff = info.ModTime().Add(-time.Hour)
 	}
-	transcripts, _, _ = load(locations(claudeDir, codexDir), cutoff)
+	transcripts, _, _ = load(locations(claudeDir, codexDir), cutoff, nil)
 	journal = sources.ReadJournalEvents(dataDir(), cutoff.Add(-24*time.Hour))
 	resolve := localProjects()
 	if saveWords {

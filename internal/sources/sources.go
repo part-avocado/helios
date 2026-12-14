@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -141,7 +143,7 @@ func ParseFile(path string, parse Parser) (r Raw, warning string) {
 
 func Walk(root string, parse Parser, since time.Time) (out []Raw, warnings []string) {
 	paths, warnings := List(root, since)
-	all := ParseAll(paths, func(int) Parser { return parse }, nil)
+	all := ParseAll(paths, func(int) Parser { return parse }, nil, nil)
 	for i, r := range all {
 		if r.Warning != "" {
 			warnings = append(warnings, r.Warning)
@@ -159,10 +161,82 @@ type Parsed struct {
 	Warning string
 }
 
+// Cache keeps each file's parse between calls of ParseAll, so a program
+// that reads the logs again and again, such as the dashboard, reads only the
+// files written since. It keeps journal files too (ReadJournalCached). A
+// file counts as unchanged while its size and modification time are. The
+// zero Cache is empty and ready to use.
+type Cache struct {
+	mu       sync.Mutex
+	files    map[string]cachedFile
+	journals map[string]cachedJournal
+}
+
+type cachedFile struct {
+	size    int64
+	mod     time.Time
+	raw     Raw // as parsed, before Dedupe
+	warning string
+}
+
+// parse is ParseFile, from c when path is unchanged since c saved it. A nil
+// c saves nothing.
+func (c *Cache) parse(path string, parse Parser) (Raw, string) {
+	if c == nil {
+		return ParseFile(path, parse)
+	}
+	st, err := os.Stat(path) // before the read, so a write during it reads again next time
+	if err != nil {
+		return ParseFile(path, parse)
+	}
+	c.mu.Lock()
+	f, ok := c.files[path]
+	c.mu.Unlock()
+	if ok && f.size == st.Size() && f.mod.Equal(st.ModTime()) {
+		return f.raw.clone(), f.warning
+	}
+	r, warning := ParseFile(path, parse)
+	c.mu.Lock()
+	if c.files == nil {
+		c.files = map[string]cachedFile{}
+	}
+	c.files[path] = cachedFile{st.Size(), st.ModTime(), r.clone(), warning}
+	c.mu.Unlock()
+	return r, warning
+}
+
+// keepOnly forgets the files not in paths, such as deleted ones.
+func (c *Cache) keepOnly(paths []string) {
+	if c == nil {
+		return
+	}
+	keep := make(map[string]bool, len(paths))
+	for _, p := range paths {
+		keep[p] = true
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for p := range c.files {
+		if !keep[p] {
+			delete(c.files, p)
+		}
+	}
+}
+
+// clone copies what Dedupe and the reports change, so a cached Raw stays as parsed.
+func (r Raw) clone() Raw {
+	r.Events = slices.Clone(r.Events)
+	r.Edits = maps.Clone(r.Edits)
+	r.Scores = maps.Clone(r.Scores)
+	return r
+}
+
 // ParseAll parses paths on every CPU, with parser(i) for paths[i], and
 // returns the results in the order of paths, already passed through Dedupe.
 // progress, if not nil, is called once per finished file from one goroutine.
-func ParseAll(paths []string, parser func(i int) Parser, progress func()) []Parsed {
+// cache, if not nil, holds the files parsed before, and keeps these.
+func ParseAll(paths []string, parser func(i int) Parser, progress func(), cache *Cache) []Parsed {
+	cache.keepOnly(paths)
 	out := make([]Parsed, len(paths))
 	next := make(chan int)
 	finished := make(chan struct{})
@@ -172,7 +246,7 @@ func ParseAll(paths []string, parser func(i int) Parser, progress func()) []Pars
 		go func() {
 			defer wg.Done()
 			for i := range next {
-				out[i].Raw, out[i].Warning = ParseFile(paths[i], parser(i))
+				out[i].Raw, out[i].Warning = cache.parse(paths[i], parser(i))
 				finished <- struct{}{}
 			}
 		}()

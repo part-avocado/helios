@@ -104,7 +104,7 @@ func runSetup(args []string) {
 		// means it is wanted, so make the default folder for the hooks.
 		makeDefaultDir(locs, "Claude Code")
 	}
-	_, stats, warnings := load(locs, time.Time{})
+	_, stats, warnings := load(locs, time.Time{}, nil)
 	journal, _ := sources.ReadJournal(dataDir())
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	found := map[string]bool{} // tools present on this machine

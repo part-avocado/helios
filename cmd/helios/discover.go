@@ -89,8 +89,9 @@ func pick(flag, env string, defaults ...string) []string {
 // load parses every location. A file reached through two locations, such as
 // a symlinked config dir, is read once. Files last written before since are
 // skipped; the zero time reads every file. When this is a terminal, a
-// progress bar shows how far along the reading is.
-func load(locs []location, since time.Time) (raws []sources.Raw, stats []found, warnings []string) {
+// progress bar shows how far along the reading is. cache, if not nil, keeps
+// the files parsed before (sources.Cache).
+func load(locs []location, since time.Time, cache *sources.Cache) (raws []sources.Raw, stats []found, warnings []string) {
 	type file struct {
 		loc  int
 		path string
@@ -123,7 +124,7 @@ func load(locs []location, since time.Time) (raws []sources.Raw, stats []found, 
 	parsed := sources.ParseAll(paths, func(i int) sources.Parser { return locs[files[i].loc].Parser }, func() {
 		done++
 		bar.set(done)
-	})
+	}, cache)
 	for n, r := range parsed {
 		if r.Warning != "" {
 			warnings = append(warnings, r.Warning)

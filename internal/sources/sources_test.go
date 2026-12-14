@@ -185,6 +185,35 @@ func TestTokens(t *testing.T) {
 	}
 }
 
+// A cached file gives what reading it gives, however often it is asked for:
+// Dedupe takes a resumed session's copied tokens out of the copy each time,
+// never out of the cache. A file that grows is read again.
+func TestParseAllCache(t *testing.T) {
+	resp := `{"type":"assistant","timestamp":"2026-11-20T15:00:05.000Z","requestId":"r1","message":{"id":"m1","content":"x","usage":{"input_tokens":10,"output_tokens":7}}}` + "\n"
+	dir := t.TempDir()
+	first, resumed := filepath.Join(dir, "a.jsonl"), filepath.Join(dir, "b.jsonl")
+	os.WriteFile(first, []byte(resp), 0o600)
+	os.WriteFile(resumed, []byte(resp+`{"type":"assistant","timestamp":"2026-11-20T15:01:00.000Z","requestId":"r2","message":{"id":"m2","content":"y","usage":{"input_tokens":5,"output_tokens":3}}}`+"\n"), 0o600)
+	paths := []string{first, resumed}
+	parser := func(int) Parser { return ClaudeParser() }
+	var cache Cache
+	for i := range 3 {
+		got := ParseAll(paths, parser, nil, &cache)
+		if a, _ := sum(got[0].Raw); a != 10 {
+			t.Errorf("read %d: first file has %d tokens in, want 10", i, a)
+		}
+		if b, _ := sum(got[1].Raw); b != 5 {
+			t.Errorf("read %d: resumed copy has %d tokens in, want 5, its own response only", i, b)
+		}
+	}
+	f, _ := os.OpenFile(resumed, os.O_APPEND|os.O_WRONLY, 0)
+	f.WriteString(`{"type":"assistant","timestamp":"2026-11-20T15:02:00.000Z","requestId":"r3","message":{"id":"m3","content":"z","usage":{"input_tokens":100,"output_tokens":1}}}` + "\n")
+	f.Close()
+	if b, _ := sum(ParseAll(paths, parser, nil, &cache)[1].Raw); b != 105 {
+		t.Errorf("after a response was added, the resumed copy has %d tokens in, want 105", b)
+	}
+}
+
 func TestPromptText(t *testing.T) {
 	log := `{"type":"user","timestamp":"2026-11-20T15:00:00.000Z","origin":"weird","message":{"content":"fsdhfhfd fafkigsfak"}}
 {"type":"user","timestamp":"2026-11-20T15:00:01.000Z","message":{"content":[{"type":"text","text":"move it more leftwards"},{"type":"tool_result"}]}}
