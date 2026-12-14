@@ -1,5 +1,5 @@
 // The review app. What it shows depends on the visitor's level: a reviewer
-// (2) looks a person up and reads their total for each project; a neoadmin
+// (2) looks a person up and reads the hours they submitted; a neoadmin
 // (1) and a superadmin (0) read everything and manage reviewers and bans.
 // The server decides what each may do. This page only leaves out what the
 // server would refuse.
@@ -40,7 +40,7 @@ const LEVELS = ['Superadmin', 'Neoadmin', 'Reviewer']
 const CAN = [
 	'view all accounts, add or remove neoadmins and reviewers, and ban anyone except superadmins',
 	'view all accounts, add or remove reviewers, and ban members and reviewers',
-	'look up project totals and work blocks by Slack ID',
+	'look up the hours a person submitted, by Slack ID or submission link',
 ]
 // Who is signed in: {name, slack_id, level}.
 let me = null
@@ -777,29 +777,87 @@ function personCrop(b) {
 	return { c, engaged, projects: kept.length, days, bar: span ? cropBar(open.base, c, ...span, note, dayButtons('their work'), 'Everything') : '' }
 }
 
-// What a reviewer sees of a person: who they are and each project's total.
+// submittedTable lists submissions, the newest first, each opening its page.
+function submittedTable(list) {
+	if (!list.length) return '<p class="muted">Nothing submitted yet.</p>'
+	return `<div class="table-scroll"><table class="data left stack">
+		<tr><th>Project</th><th>Submitted</th><th>Witnessed</th><th>Imported</th><th>Prompts</th></tr>
+		${list.map((s) => `<tr><td><a href="#/submission/${esc(s.id)}">${esc(s.project)}</a></td><td title="${esc(exact(s.submitted_at))}">${esc(when(s.submitted_at))}</td>
+			<td>${dur(s.witnessed_seconds)}</td><td>${dur(s.unwitnessed_seconds)}</td><td>${num(s.prompts)}</td></tr>`).join('')}
+	</table></div>`
+}
+const submittedSection = (list) => `<h2 class="section">Submitted hours <small>${list.length}</small></h2><div class="panel">${submittedTable(list)}</div>`
+
+// What a reviewer sees of a person: who they are, whether they are banned or flagged, and the hours they submitted.
 function summaryView(b) {
 	const p = b.person
 	const name = personName(p)
-	const k = personCrop(b)
+	const subs = b.submissions
 	return `<div class="review">
 		<a class="back" href="#/"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Find someone else</a>
 		${head(esc(name), `<span class="status"><button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button></span>${b.ban ? '<span class="badge banned">Banned</span>' : ''}`)}
 		${b.ban ? banBanner(b.ban) : ''}
-		${k.bar}
 		<div class="stats">
-			<div class="stat"><div class="label">Synced active time</div><div class="value">${dur(k.c.cropped ? k.engaged : b.engaged_seconds)}</div><div class="hint">${k.c.cropped ? 'from work blocks in this date range' : 'past year'}</div></div>
-			<div class="stat"><div class="label">Projects</div><div class="value">${k.c.cropped ? k.projects : b.projects.length}</div><div class="hint">${k.c.cropped ? 'active in this date range' : 'active in the past year'}</div></div>
-			<div class="stat"><div class="label">Last sync</div><div class="value">${b.synced_at ? esc(ago(b.synced_at)) : 'never'}</div><div class="hint">joined ${esc(longDate(p.created_at))}</div></div>
+			<div class="stat"><div class="label">Witnessed, submitted</div><div class="value">${dur(subs.reduce((n, s) => n + s.witnessed_seconds, 0))}</div><div class="hint">reached the site as it happened</div></div>
+			<div class="stat"><div class="label">Imported, submitted</div><div class="value">${dur(subs.reduce((n, s) => n + s.unwitnessed_seconds, 0))}</div><div class="hint">reached the site later</div></div>
+			<div class="stat"><div class="label">Joined</div><div class="value">${esc(new Date(p.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' }))}</div><div class="hint"></div></div>
 			<div class="stat"><div class="label">Flagged reports</div><div class="value${b.flagged_reports ? ' bad' : ''}">${b.flagged_reports}</div><div class="hint">${b.flagged_reports ? 'ask a neoadmin to review them' : ''}</div></div>
 		</div>
-		${projectsSection(b)}
-		<p class="muted fine">Totals are self-reported. Overlapping time on different computers may count twice.${p.deleted_at ? ' Account deleted.' : ''}${b.deleted_accounts ? ` Neoadmins can view ${plural(b.deleted_accounts, 'other deleted account')} for this Slack ID.` : ''}</p>
+		${submittedSection(subs)}
+		<p class="muted fine">You see only the hours this person submitted.${p.deleted_at ? ' Account deleted.' : ''}${b.deleted_accounts ? ` Neoadmins can view ${plural(b.deleted_accounts, 'other deleted account')} for this Slack ID.` : ''}</p>
+	</div>`
+}
+
+// submission draws #/submission/<id>: one project's hours as the person
+// submitted them, frozen, with witnessed and imported time apart.
+async function submission(id) {
+	let b
+	try {
+		b = await api('/submissions/' + encodeURIComponent(id))
+	} catch (e) {
+		return head('No such submission', lookup()) + notice('No such submission', e.message)
+	}
+	const { submission: s, person: p } = b
+	const back = p.id != null ? `#/person/id:${p.id}` : `#/person/${encodeURIComponent(p.slack_id)}`
+	const span = s.first_day === s.last_day ? dayName(s.first_day) : `${dayName(s.first_day)} – ${dayName(s.last_day)}`
+	const facts = [
+		['Person', `<a href="${back}">${esc(personName(p))}</a> <button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button>`],
+		['Submitted', `<time title="${esc(new Date(s.submitted_at).toISOString())}">${esc(exact(s.submitted_at))}</time>`],
+		['Covers', s.from ? `From the submission of ${esc(exact(s.from))}` : 'Everything before it: the first submission of this project'],
+		...(s.project_key ? [['Project key', `<code>${esc(s.project_key)}</code>`]] : []),
+		['Records', `${num(s.records)}${me.level < 2 ? ` · <a href="/api/review/submissions/${esc(s.id)}/records">Download</a>` : ''}`],
+		['Records SHA-256', `<code class="hash">${esc(s.records_sha256)}</code>`],
+	]
+	return `<div class="review">
+		<a class="back" href="${back}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>${esc(personName(p))}</a>
+		${head(esc(s.project), `<span class="status">Submitted hours</span>${b.ban ? '<span class="badge banned">Banned</span>' : ''}`)}
+		${b.ban ? banBanner(b.ban) : ''}
+		<div class="stats">
+			<div class="stat"><div class="label">Witnessed</div><div class="value">${dur(s.witnessed_seconds)}</div><div class="hint">reached the site as it happened</div></div>
+			<div class="stat"><div class="label">Imported</div><div class="value">${dur(s.unwitnessed_seconds)}</div><div class="hint">reached the site later, such as a first sync</div></div>
+			<div class="stat"><div class="label">Prompts</div><div class="value">${num(s.prompts)}</div><div class="hint">that earned time</div></div>
+			<div class="stat"><div class="label">Days</div><div class="value">${num(s.days.length)}</div><div class="hint">${esc(span)}</div></div>
+		</div>
+		<div class="panels">
+			<div class="panel">
+				<h2>By day</h2>
+				<div class="table-scroll"><table class="data stack">
+					<tr><th>Day</th><th>Witnessed</th><th>Imported</th><th>Prompts</th></tr>
+					${s.days.map((d) => `<tr><td>${esc(dayName(d.date))}</td><td>${dur(d.witnessed_seconds)}</td><td>${dur(d.unwitnessed_seconds)}</td><td>${num(d.prompts)}</td></tr>`).join('')}
+				</table></div>
+			</div>
+			<div class="panel">
+				<h2>Submission</h2>
+				<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+			</div>
+			${b.earlier.length ? `<div class="panel wide"><h2>Earlier submissions of this project <small>${b.earlier.length}</small></h2>${submittedTable(b.earlier)}</div>` : ''}
+		</div>
+		<p class="muted fine">Frozen when submitted: later syncs don't change these hours. Days are on the person's clock.</p>
 	</div>`
 }
 
 const X = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
-const EVENTS = { sync: 'Sync', upload: 'File upload', remove: 'Computer removed', delete: 'Account deleted' }
+const EVENTS = { sync: 'Sync', upload: 'File upload', remove: 'Computer removed', delete: 'Account deleted', rewrite: 'Forced sync' }
 const size = (bytes) => (bytes < 1024 ? `${bytes} bytes` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`)
 const signed = (seconds) => `${seconds < 0 ? '-' : '+'}${dur(Math.abs(seconds))}`
 // A date as the person's computer wrote it, which is in that computer's time zone.
@@ -822,6 +880,7 @@ function changes(title, first, rows, full, more = 0) {
 // to the report itself when it is kept, and under Details what the server
 // noted about it.
 function entry(e) {
+	if (e.event === 'rewrite') return rewriteEntry(e)
 	const gone = e.event === 'remove' || e.event === 'delete'
 	const state = e.refusal ? 'refused' : e.flagged ? 'flagged' : gone ? 'removed' : 'stored'
 	const label = e.event === 'delete' ? 'Deleted' : { refused: 'Refused', flagged: 'Flagged', removed: 'Removed', stored: 'Stored' }[state]
@@ -875,6 +934,29 @@ function entry(e) {
 			${d ? changes(d.full ? 'All projects' : 'Changed projects', 'Project', d.projects, d.full, d.more_projects) : ''}
 			${d && !d.full && d.days && !d.days.length ? '<p class="remark">No days changed since last report</p>' : ''}
 		</details>
+	</li>`
+}
+
+// rewriteEntry draws a forced sync that changed records the site already
+// held: flagged when it moved time from one project to another.
+function rewriteEntry(e) {
+	const d = e.detail ?? {}
+	const iso = new Date(e.at).toISOString()
+	return `<li class="${e.flagged ? 'flagged' : 'stored'}">
+		<div class="line">
+			<span class="mark">${e.flagged ? 'Flagged' : d.replaced ? 'Changed' : 'Kept'}</span>
+			<b>${EVENTS.rewrite}</b>
+			<button type="button" class="link" data-computer="${esc(e.computer_id)}" title="Filter by this computer"><code>${esc(e.computer_id)}</code></button>
+			<span class="num">${plural(d.replaced ?? 0, 'record')} replaced</span>
+			<time datetime="${iso}" title="${esc(ago(e.at))}">${esc(exact(e.at))}</time>
+		</div>
+		${e.findings.map((f) => `<p class="finding">${esc(f)}</p>`).join('')}
+		${e.remarks.map((r) => `<p class="remark">${esc(r)}</p>`).join('')}
+		${d.days?.length ? `<details><summary>Details</summary><dl>
+			<div><dt>received</dt><dd>${esc(iso)}</dd></div>
+			<div><dt>helios</dt><dd>${esc(e.helios_version || 'unknown')}</dd></div>
+			<div><dt>days changed</dt><dd>${esc(d.days.join(', '))}</dd></div>
+		</dl></details>` : ''}
 	</li>`
 }
 
@@ -995,6 +1077,7 @@ function fullView(b) {
 			<div class="stat"><div class="label">Refused reports</div><div class="value">${counts.refused}</div><div class="hint">of ${counts.entries} log entries</div></div>
 		</div>
 		${days.length ? `<div class="panel attention"><h2>Days over the time limit <small>${num(days.length)}</small></h2><ul>${days.slice(0, 5).map((d) => `<li>${esc(d)}</li>`).join('')}</ul>${days.length > 5 ? `<details><summary>${plural(days.length - 5, 'more day')}</summary><ul>${days.slice(5).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></details>` : ''}</div>` : ''}
+		${submittedSection(b.submissions)}
 		${projectsSection(b)}
 		<h2 class="section">Account and log</h2>
 		<div class="panels">
@@ -1138,7 +1221,7 @@ async function keyList() {
 
 // ---- Getting around
 
-const ROUTES = { home, people, person, team, bans: banList, keys: keyList }
+const ROUTES = { home, people, person, submission, team, bans: banList, keys: keyList }
 let turn = 0
 // What a page draws once it is on screen, such as a project's chart.
 let afterDraw = null
@@ -1149,9 +1232,9 @@ async function route() {
 	const mine = ++turn
 	const [name = '', ...rest] = location.hash.replace(/^#\/?/, '').split('/')
 	const arg = decodeURIComponent(rest.join('/'))
-	const page = !(name in ROUTES) || (name === 'people' && me.level === 2) || (name === 'person' && !arg) ? 'home' : name
-	// A person is under People for those who have the list, and under Home for a reviewer.
-	const marked = page !== 'person' ? page : me.level === 2 ? 'home' : 'people'
+	const page = !(name in ROUTES) || (name === 'people' && me.level === 2) || ((name === 'person' || name === 'submission') && !arg) ? 'home' : name
+	// A person and a submission are under People for those who have the list, and under Home for a reviewer.
+	const marked = page !== 'person' && page !== 'submission' ? page : me.level === 2 ? 'home' : 'people'
 	for (const a of document.querySelectorAll('.rv-nav a')) {
 		if (a.dataset.page === marked) a.setAttribute('aria-current', 'page')
 		else a.removeAttribute('aria-current')

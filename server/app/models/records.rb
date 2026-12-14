@@ -11,7 +11,8 @@ module Records
   # relay hands a batch of records to the account's hub and returns how many
   # were new, and how many it refused as dated in the future. A batch from
   # `helios sync -force` (X-Helios-Force: 1) replaces the records the hub
-  # already has, and replaced says how many it did.
+  # already has, and replaced says how many it did. locked says how many it
+  # kept as they were, dated before the account's latest submission.
   def relay(user, request, body)
     header = request.headers["X-Helios-UTC-Offset"]
     n = header.nil? || header == "" ? nil : Helios.js_number(header)
@@ -20,7 +21,7 @@ module Records
     reading = sent_at.nil? ? nil : (Helios.now_ms - sent_at).to_f
     res = Hub.for(user.id).add(computer_of(request), offset, body.split("\n"), reading, about(request), force: request.headers["X-Helios-Force"] == "1")
     raise Refusal.new(429, res[:limited][:message], { "Retry-After" => res[:limited][:retry_after].to_s }) if res[:limited]
-    res.slice(:stored, :future, :replaced)
+    res.slice(:stored, :future, :replaced, :locked)
   end
 
   # about is what a batch says of the computer it comes from: the helios

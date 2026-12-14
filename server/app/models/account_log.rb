@@ -1,5 +1,6 @@
-# The account log: every report a person's computers sent and every computer
-# they removed, with what the server noticed about each. Reviewers read it.
+# The account log: every report a person's computers sent, every computer
+# they removed, and every forced sync that changed records the site already
+# held, with what the server noticed about each. Reviewers read it.
 #
 # The numbers in a report come from the person's own computer, so the server
 # can't prove them. What it can do is compare each report with the one before
@@ -139,6 +140,7 @@ module AccountLog
 
   # findings lists what is wrong with a stored report, in words for a reviewer.
   def findings(e)
+    return rewrite_findings(Helios.parse_stored(e["detail"]).to_h) if e["event"] == "rewrite"
     out = []
     out << "Added #{dur(e["past_added_seconds"])} to days that had already ended." if (e["past_added_seconds"] || 0) > SLACK
     if comparable?(e) && !Helios.parse_stored(e["detail"]).to_h["cloud"]
@@ -149,9 +151,24 @@ module AccountLog
     out
   end
 
+  # rewrite_findings lists the records a forced sync moved from one project to another.
+  def rewrite_findings(d)
+    out = list(d["moved"]).map { |day, from, to, n| "#{day}: moved #{n} #{n == 1 ? "record" : "records"} from #{from.to_s.empty? ? "no project" : from} to #{to.to_s.empty? ? "no project" : to}." }
+    out << "#{d["more_moved"]} more moves not listed." if d["more_moved"].to_i > 0
+    out
+  end
+
   # remarks lists what else a reviewer should know about a log row. None of it is a fault.
   def remarks(e)
     return [] if e["refusal"].to_s != ""
+    if e["event"] == "rewrite"
+      d = Helios.parse_stored(e["detail"]).to_h
+      days = list(d["days"])
+      out = []
+      out << "Forced sync replaced #{d["replaced"]} #{d["replaced"] == 1 ? "record" : "records"} on #{days.length == 1 ? days[0] : "#{days.length} days (#{days.first} to #{days.last})"}." if d["replaced"].to_i > 0
+      out << "Kept #{d["locked"]} #{d["locked"] == 1 ? "record" : "records"} unchanged: dated before the latest submission (#{Helios.iso(d["locked_before"])})." if d["locked"].to_i > 0
+      return out
+    end
     return ["Removed in Settings (#{dur(e["engaged_seconds"])})."] if e["event"] == "remove"
     return ["Account deleted in Settings (#{dur(e["engaged_seconds"])} total)."] if e["event"] == "delete"
     out = []

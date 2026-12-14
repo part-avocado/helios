@@ -131,7 +131,7 @@ Reviewers use the app at `/review/` (API under `/api/review/`), linked as Review
 | --- | --- | --- |
 | Superadmin | The Slack IDs in `ADMINS`. | Everything below. Add or remove neoadmins. |
 | Neoadmin | Added by a superadmin. | Read every account: computers, projects, and a log of every report sent, with what each held, which days and projects changed, and the original report. Add and remove reviewers. Ban people. |
-| Reviewer | Added by a neoadmin or superadmin. | Look up a person by Slack ID and read their total and graphs per project, and their time through the [Stats API](#stats-api). Nothing else. |
+| Reviewer | Added by a neoadmin or superadmin. | Look up a person by Slack ID, or open a submission link, and read the hours they [submitted](dashboard.md#submit), also through the [Submissions API](#submissions-api). Nothing else. |
 
 ### Add or ban someone
 
@@ -196,12 +196,36 @@ Send it as a bearer token:
 curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/person?slack=U012ABCDEF"
 ```
 
+<a id="submissions-api"></a>
+## Submissions API
+
+Programs that credit hours, such as a You Ship, We Ship, read the hours people [submit](dashboard.md#submit). A person submits a project on the site and pastes its link, such as `https://your-site/review/#/submission/rzNPxYE1modL8ngG`, into the program's form.
+
+Use a review app API key. A reviewer's key sees project names only; a neoadmin's or superadmin's also sees each project's key, such as `github.com/you/site`.
+
+```
+curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/submissions/rzNPxYE1modL8ngG"
+curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/submissions?slack=U012ABCDEF"
+```
+
+| Call | Returns |
+| --- | --- |
+| `GET /api/review/submissions/{id}` | `person` (`slack_id`, `name`, `created_at`, `deleted_at`), `ban` (`reason` and `at`, or `null`), `submission`, and `earlier`: the same project's earlier submissions. |
+| `GET /api/review/submissions?slack=` | `person`, `ban`, and `submissions`, newest first. Neoadmins and superadmins may send `id`, the account number, instead. |
+| `GET /api/review/submissions/{id}/records` | Neoadmins and superadmins only. The records the submission counted, one JSON object per line, whose SHA-256 is `records_sha256`. |
+
+A submission has `id`, `link`, `project`, `submitted_at`, `from` (the previous submission of the project, or `null` for the first), `first_day`, `last_day`, `witnessed_seconds`, `unwitnessed_seconds`, `prompts`, `days` (each `date` with the three counts and `rules`, the version of the counting rules that worked it out), `records`, and `records_sha256`.
+
+Notes:
+
+- A submission never changes, and is never counted again under newer rules. Records dated before a person's latest submission can't be changed by a forced sync, and each submission covers only the time after the project's previous one, so no time is submitted twice.
+- Unwitnessed time reached the site more than 5 minutes after it happened, such as a first sync's history. The program decides whether it counts.
+- Times are Unix milliseconds. Days are on the person's own clock.
+
 <a id="stats-api"></a>
 ## Stats API
 
-Programs that credit hours, such as a You Ship, We Ship, read people's time here instead of taking submissions.
-
-Use a review app API key. A reviewer's key sees project names only; a neoadmin's or superadmin's also sees each project's key, such as `github.com/you/site`.
+Neoadmins and superadmins read everyone's logged time here, submitted or not, such as to check a submission. A reviewer's key is refused: reviewers read [submissions](#submissions-api).
 
 ```
 curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/stats?slack=U012ABCDEF&start=2026-01-01&end=2026-03-31"
@@ -209,9 +233,9 @@ curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/stats?slac
 
 | Parameter | Meaning |
 | --- | --- |
-| `slack` | The person's Slack ID. It answers for the account the Slack ID has now, or without one, the latest deleted account that had it. Neoadmins and superadmins may send `id`, the account number, instead, which also reaches a deleted account. |
+| `slack` | The person's Slack ID. It answers for the account the Slack ID has now, or without one, the latest deleted account that had it. Or `id`, the account number, which also reaches a deleted account. |
 | `start`, `end` | Optional. Days, such as `2026-01-31`, on the person's own clock, inclusive. Default: all time. |
-| `project` | Optional. Project names, comma-separated, or keys for neoadmins and superadmins. Default: every project. |
+| `project` | Optional. Project names or keys, comma-separated. Default: every project. |
 | `flags` | Optional. `true` reads the records behind the answer, at most 400 days, and lists flags to look at. |
 
 Answer:
@@ -229,7 +253,7 @@ Notes:
 
 - Time on two projects at once counts once, split equally between them, so projects add up to the total.
 - Answers are up to date.
-- The API only reports. The program decides what to credit, whether unwitnessed time counts, and how to treat bans and flags.
+- The API only reports. Credit [submitted hours](#submissions-api), which don't change; logged time can.
 
 <a id="public-api"></a>
 ## Public API

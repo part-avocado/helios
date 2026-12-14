@@ -1,6 +1,6 @@
-# What reviewers read. A reviewer gets a person's totals per project and no
-# more. Neoadmins and superadmins get everyone with an account, and one
-# person's computers and log. Who is which is in Staff.
+# What reviewers read. A reviewer gets the hours a person submitted
+# (Submissions) and no more. Neoadmins and superadmins get everyone with an
+# account, and one person's logged time, computers, and log. Who is which is in Staff.
 module Review
   PEOPLE_LIMIT = 1000
   LOG_PAGE = 200
@@ -135,7 +135,7 @@ module Review
       	AND computer_id IN (SELECT id FROM computers WHERE user_id = ?1)
     SQL
     # Everything below reads in this one trip.
-    reads = [log_sql, counts_sql, unchecked_sql, *person_reads(who), Reports.capped_days_query(who[:id]), AccountLog.archives_query(who[:id]), AccountLog.logged_computers_query(who[:id])]
+    reads = [log_sql, counts_sql, unchecked_sql, *person_reads(who), Reports.capped_days_query(who[:id]), AccountLog.archives_query(who[:id]), AccountLog.logged_computers_query(who[:id]), submitted_query(who[:id])]
     reads.push(Staff.rank_query(who[:slack_id]), accounts_query(who)) if who[:slack_id] != ""
     DB.prefetch(reads) do
       log = AccountLog.page(who[:id], f, limit)
@@ -168,6 +168,7 @@ module Review
         removed_computers: (AccountLog.logged_computers(who[:id]) - their_computers.map { |c| c[:id] }).sort,
         projects: totals[:projects],
         activity: activity,
+        submissions: submitted(who[:id], true),
         bans: their_bans,
         counts: { entries: counts[:entries] + archived[:entries], flagged: counts[:flagged] + archived[:flagged], refused: counts[:refused] + archived[:refused] },
         unchecked_seconds: unchecked[:seconds] + archived_unchecked,
@@ -183,47 +184,71 @@ module Review
       Git.project_commits_query(who[:id]), *Reports.project_blocks_queries(who[:id]), Staff.bans_query(who[:slack_id])]
   end
 
-  # summary returns what a reviewer may see of one person: who they are and each project's total.
+  # summary returns what a reviewer may see of one person: who they are, whether they are banned or flagged, and the hours they submitted.
   def summary(params)
     who = lookup(params, false)
     flagged_sql = ["SELECT (SELECT COUNT(*) FROM account_log WHERE user_id = ?1 AND flagged = 1) + (SELECT COALESCE(SUM(flagged), 0) FROM log_archives WHERE user_id = ?1) AS n", who[:id]]
-    DB.prefetch([flagged_sql, accounts_query(who), *person_reads(who)]) { summary_of(who, flagged_sql) }
+    DB.prefetch([flagged_sql, accounts_query(who), Staff.bans_query(who[:slack_id]), submitted_query(who[:id])]) do
+      ban = Staff.bans(who[:slack_id]).find { |b| b[:active] }
+      {
+        limited: true,
+        person: who.slice(:name, :slack_id, :created_at, :deleted_at),
+        flagged_reports: DB.first(*flagged_sql)[:n],
+        # How many other accounts with this Slack ID were deleted, which a neoadmin can read.
+        deleted_accounts: DB.all(*accounts_query(who)).count { |a| a[:deleted_at] },
+        ban: ban && { reason: ban[:reason], at: ban[:at] },
+        submissions: submitted(who[:id], false)
+      }
+    end
   end
 
-  def summary_of(who, flagged_sql)
-    deleted = DB.all(*accounts_query(who)).count { |a| a[:deleted_at] }
-    their_computers = Reports.computers(who[:id])
-    totals = Reports.person_totals(who[:id])
-    flagged = DB.first(*flagged_sql)
-    ban = Staff.bans(who[:slack_id]).find { |b| b[:active] }
+  def submitted_query(user_id) = ["SELECT * FROM submitted_hours WHERE user_id = ? ORDER BY submitted_at DESC", user_id]
+  def submitted(user_id, full) = DB.all(*submitted_query(user_id)).map { |r| Submissions.shown(r, full).except(:days) }
+
+  # submissions lists the hours one person submitted, the newest first, with what a reviewer needs to trust them.
+  def submissions(level, params)
+    who = lookup(params, level < 2)
+    ban = who[:slack_id] != "" ? Staff.bans(who[:slack_id]).find { |b| b[:active] } : nil
+    { person: who.slice(:slack_id, :name, :created_at, :deleted_at), ban: ban && { reason: ban[:reason], at: ban[:at] }, submissions: submitted(who[:id], level < 2) }
+  end
+
+  # submission is one submission, as a program reads it from the link the
+  # person handed in, with the person, any ban, and the project's earlier submissions.
+  def submission(level, id)
+    r = Submissions.find(id) or raise Refusal.new(404, "No such submission.")
+    who = DB.first("SELECT u.id, u.name, #{SLACK} AS slack_id, u.created_at, u.deleted_at FROM users u WHERE u.id = ?", r[:user_id])
+    ban = who[:slack_id] != "" ? Staff.bans(who[:slack_id]).find { |b| b[:active] } : nil
+    earlier = DB.all("SELECT * FROM submitted_hours WHERE user_id = ? AND project_key = ? AND submitted_at < ? ORDER BY submitted_at DESC", r[:user_id], r[:project_key], r[:submitted_at])
     {
-      limited: true,
-      person: who.slice(:name, :slack_id, :created_at, :deleted_at),
-      engaged_seconds: totals[:engaged_seconds],
-      synced_at: their_computers.first&.dig(:synced_at),
-      flagged_reports: flagged[:n],
-      # How many other accounts with this Slack ID were deleted, which a neoadmin can read.
-      deleted_accounts: deleted,
+      person: level < 2 ? who : who.except(:id),
       ban: ban && { reason: ban[:reason], at: ban[:at] },
-      projects: totals[:projects].map { |p| p.slice(:name, :engaged_seconds) },
-      activity: with_commits(who[:id], false).map { |p| p.slice(:name, :engaged_seconds, :blocks, :commits, :commit_checks) }
+      submission: Submissions.shown(r, level < 2),
+      earlier: earlier.map { |e| Submissions.shown(e, level < 2).except(:days) }
     }
+  end
+
+  # submission_records is the copy of the records a submission counted, for neoadmins.
+  def submission_records(id)
+    r = Submissions.find(id) or raise Refusal.new(404, "No such submission.")
+    Store.get_text(r[:records_key]) or raise Refusal.new(404, "The records of this submission are missing.")
   end
 
   def day?(s) = s.match?(/\A\d{4}-\d{2}-\d{2}\z/) && !Helios.parse_time(s).nil?
 
   def project_name(key) = key.split(%r{[\\/]}).reject(&:empty?).last || key
 
-  # stats is what programs read through the protected API: one person's
-  # witnessed and unwitnessed time from start to end, per project and per day.
+  # stats is what neoadmins read through the protected API: one person's
+  # logged time, witnessed and unwitnessed, from start to end, per project
+  # and per day. Reviewers and the programs they run read submissions instead.
   def stats(level, params)
-    who = lookup(params, level < 2)
+    raise Refusal.new(403, "Reviewers read submitted hours: GET /api/review/submissions?slack=<Slack ID>, or the submission link the person handed in.") if level > 1
+    who = lookup(params)
     start = params["start"].presence || "0000-01-01"
     finish = params["end"].presence || "9999-12-31"
     { "start" => start, "end" => finish }.each { |name, v| raise Refusal.new(400, "Invalid #{name} date (use YYYY-MM-DD).") unless day?(v) }
     raise Refusal.new(400, "start is after end.") if start > finish
     wanted = params["project"].to_s.split(",").map(&:strip).reject(&:empty?)
-    picked = ->(key) { wanted.empty? || wanted.include?(project_name(key)) || (level < 2 && wanted.include?(key)) }
+    picked = ->(key) { wanted.empty? || wanted.include?(project_name(key)) || wanted.include?(key) }
     # The person's hub writes what it holds first, so the answer is up to the moment.
     Hub.for(who[:id]).flush
     rows = DB.all("SELECT day, witnessed_seconds, unwitnessed_seconds, prompts, projects, uncapped_seconds FROM prompt_days WHERE user_id = ? AND computer_id = '' AND day BETWEEN ? AND ? ORDER BY day", who[:id], start, finish)
@@ -255,7 +280,7 @@ module Review
       witnessed_seconds: total.call(:witnessed_seconds),
       unwitnessed_seconds: total.call(:unwitnessed_seconds),
       prompts: total.call(:prompts),
-      projects: Timeline.stable_sort(projects.values) { |p| -p[:witnessed_seconds] }.map { |p| level == 2 ? p.except(:key) : p },
+      projects: Timeline.stable_sort(projects.values) { |p| -p[:witnessed_seconds] },
       days: days
     }
     out[:flags] = record_flags(who[:id], days, picked) if params["flags"] == "true"

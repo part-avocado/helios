@@ -456,6 +456,15 @@ td > .tag:first-child { margin-left: 0; }
 .project-card .tools { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 0; }
 .project-card .tools:empty { display: none; }
 .project-card .tools .tag { margin: 0; }
+.project-card .submit { position: relative; z-index: 1; align-self: flex-start; margin-top: 14px; }
+.submitted-list { margin-top: 36px; }
+.submitted-list h2 { margin: 0 0 4px; font: 400 22px/1.25 var(--display); }
+.submitted-list > p { margin: 0 0 14px; }
+.submitted { padding: 16px 20px; margin-bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.submitted.fresh { border-color: var(--accent); }
+.submitted-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+.submitted .msg { margin: 12px 0 0; }
+.submitted .cmd { margin-top: 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); }
 @media (max-width: 520px) {
 	.project-search { flex-basis: 100%; }
 	.project-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }

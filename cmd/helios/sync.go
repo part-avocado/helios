@@ -197,6 +197,9 @@ func runSync(args []string) {
 		fmt.Printf(txtSyncSent, plural(total, txtNounRecord), id, reply.Records)
 		fmt.Print(txtSyncForceOld)
 	}
+	if reply.Locked > 0 {
+		fmt.Printf(txtSyncLocked, plural(reply.Locked, txtNounRecord))
+	}
 	if reply.Future > 0 {
 		fmt.Printf(txtSyncFuture, plural(reply.Future, txtNounRecord))
 	}

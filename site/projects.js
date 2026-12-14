@@ -16,6 +16,8 @@ let query = params.get('q') || ''
 let linked = new Map()
 // The visitor's own projects from /api/projects, by key: their repositories and whether their profile shows them.
 let owned = new Map()
+// The hours the visitor submitted (/api/submissions), the newest first, once loaded.
+let submitted = []
 
 // A project named by its repository, such as github.com/owner/name, links to it.
 const REPO = /^(github\.com|gitlab\.com|codeberg\.org|bitbucket\.org)\/[\w.-]+\/[\w.-]+$/
@@ -61,6 +63,7 @@ function card(p, max) {
 			<div><dt>${t('projects.lastActive')}</dt><dd title="${esc(new Date(p.last_active).toLocaleString(LANG))}">${esc(ago(p.last_active))}</dd></div>
 		</dl>
 		<p class="tools">${tools}</p>
+		${hosted && !viewing ? `<button class="btn small submit" type="button" data-submit="${esc(p.key)}">${t('submit.button')}</button>` : ''}
 	</article>`
 }
 
@@ -77,7 +80,42 @@ function render() {
 	$('count').textContent = shown.length || !words.length ? tn('projects.count', shown.length) : ''
 	$('none').hidden = shown.length > 0
 	$('none').textContent = inRange.length ? t('projects.noMatch', { q: query.trim() }) : t('projects.noneInRange')
-	heliosRendered('projects', { data, shown, linked, owned })
+	renderSubmitted()
+	heliosRendered('projects', { data, shown, linked, owned, submitted })
+}
+
+// renderSubmitted lists the hours the visitor submitted, each with the link to hand a program.
+function renderSubmitted(fresh = '') {
+	$('submitted').hidden = !submitted.length
+	$('submitted-list').innerHTML = submitted.map((s) => `<article class="submitted${s.id === fresh ? ' fresh' : ''}">
+		<div class="submitted-head"><b>${esc(s.project)}</b><span class="muted">${esc(t('submit.on', { date: new Date(s.submitted_at).toLocaleDateString(LANG, { dateStyle: 'medium' }) }))}</span></div>
+		<dl class="facts-row">
+			<div><dt>${t('submit.witnessed')}</dt><dd>${dur(s.witnessed_seconds)}</dd></div>
+			<div><dt title="${esc(t('submit.importedHint'))}">${t('submit.imported')}</dt><dd>${dur(s.unwitnessed_seconds)}</dd></div>
+			<div><dt>${t('dash.col.prompts')}</dt><dd>${count(s.prompts)}</dd></div>
+		</dl>
+		${s.id === fresh ? `<p class="msg ok">${t('submit.done')}</p>` : ''}
+		${cmd(location.origin + s.link, 'plain')}
+	</article>`).join('')
+}
+
+// submit submits one project's hours, after the visitor confirms what they are.
+async function submit(btn) {
+	const key = btn.dataset.submit
+	btn.disabled = true
+	try {
+		const p = await api('/api/submissions/preview?project=' + encodeURIComponent(key))
+		const since = p.from ? t('submit.sinceLast', { date: new Date(p.from).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' }) }) : t('submit.sinceStart')
+		if (!confirm(t('submit.confirm', { name: p.project, witnessed: dur(p.witnessed_seconds), imported: dur(p.unwitnessed_seconds), since }))) return
+		const made = await api('/api/submissions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ project: key }) })
+		submitted = [made, ...submitted]
+		renderSubmitted(made.id)
+		$('submitted').scrollIntoView({ behavior: 'smooth', block: 'start' })
+	} catch (e) {
+		alert(e.message)
+	} finally {
+		btn.disabled = false
+	}
 }
 
 function showEmpty() {
@@ -110,6 +148,7 @@ async function load() {
 	let body
 	// Asked for alongside the numbers, not after them, so the page waits for one call.
 	const mine = hosted && !viewing ? api('/api/projects').catch(() => null) : null
+	const subs = hosted && !viewing ? api('/api/submissions').catch(() => null) : null
 	try {
 		body = await summary({ days, user: viewing })
 		if (!body) return // overtaken by a newer range, whose answer is on its way
@@ -129,7 +168,8 @@ async function load() {
 			document.querySelector('.nav .links .active')?.classList.remove('active')
 		} else {
 			showBan(body.ban)
-			const own = await mine
+			const [own, sent] = await Promise.all([mine, subs])
+			if (sent) submitted = sent.submissions
 			if (own) {
 				linked = new Map(own.projects.map((p) => [p.key, p.repos]))
 				owned = new Map(own.projects.map((p) => [p.key, p]))
@@ -176,5 +216,9 @@ $('search').addEventListener('keydown', (e) => {
 	}
 })
 $('notice-retry').addEventListener('click', () => load())
+$('cards').addEventListener('click', (e) => {
+	const btn = e.target.closest('[data-submit]')
+	if (btn) submit(btn)
+})
 
 load().finally(ready)

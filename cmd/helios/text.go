@@ -428,6 +428,7 @@ const (
 	txtSyncSent      = "Sent %s from this computer (%s); %d new.\n"
 	txtSyncForced    = "Sent %s from this computer (%s); %d new, %d replaced.\n"
 	txtSyncForceOld  = "This site can't replace records yet; only missing ones were added.\n"
+	txtSyncLocked    = "Kept %s as they were: hours you submitted cover them.\n"
 	txtSyncFuture    = "The site rejected %s dated more than 5 minutes ahead of its clock.\n"
 	txtSeeDashboard  = "Dashboard: %s/dashboard\n"
 

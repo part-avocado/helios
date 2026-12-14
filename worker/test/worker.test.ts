@@ -874,7 +874,7 @@ test('reviewers have levels, which decide what they read, whom they add and ban,
 	assert.deepEqual(team.superadmins.map((s) => s.slack_id), ['UADMIN', 'UOTHER'])
 	assert.deepEqual(team.reviewers.map((r) => `${r.slack_id} ${r.level}`).sort(), ['UNEO 1', 'UOTHERNEO 1', 'UREV 2'])
 
-	// A reviewer reads a person's total for each project and nothing else. A neoadmin reads everything.
+	// A reviewer reads the hours a person submitted and nothing else. A neoadmin reads everything.
 	const laptop = computer()
 	const report = (engaged_seconds: number) => ({
 		engaged_seconds,
@@ -883,15 +883,15 @@ test('reviewers have levels, which decide what they read, whom they add and ban,
 	})
 	const sync = async (engaged: number) => (await call('/api/v1/reports', { method: 'POST', body: laptop(report(engaged)), key: memberKey })).status
 	assert.equal(await sync(5400), 200)
-	const seen = (await (await review('/person?slack=uplain', rev)).json()) as { limited: boolean; projects: object[]; activity: { name: string; blocks: number[][] }[]; ban: { reason: string } | null }
-	assert.deepEqual(Object.keys(seen).sort(), ['activity', 'ban', 'deleted_accounts', 'engaged_seconds', 'flagged_reports', 'limited', 'person', 'projects', 'synced_at'])
-	// The graphs get each work block as numbers: its times, engaged seconds, prompts, tokens, and lines, and which computer sent it.
-	const [drawn] = seen.activity
-	assert.deepEqual([seen.activity.length, drawn!.name, drawn!.blocks.map((b) => [b[1]! - b[0]!, ...b.slice(2)])], [1, 'site', [[600_000, 600, 3, 0, 0, 40, 5, 0, 0]]])
-	assert.deepEqual([seen.limited, seen.projects], [true, [{ name: 'site', engaged_seconds: 3600 }, { name: 'game', engaged_seconds: 1800 }]])
-	assert.doesNotMatch(JSON.stringify(seen), /home\/kid|td-[0-9a-f]|"id"/)
-	const full = (await (await review('/person?slack=UPLAIN', neo)).json()) as Review & { projects: { key: string }[]; bans: object[] }
+	const seen = (await (await review('/person?slack=uplain', rev)).json()) as { limited: boolean; submissions: object[]; ban: { reason: string } | null }
+	assert.deepEqual(Object.keys(seen).sort(), ['ban', 'deleted_accounts', 'flagged_reports', 'limited', 'person', 'submissions'])
+	assert.deepEqual([seen.limited, seen.submissions], [true, []])
+	assert.doesNotMatch(JSON.stringify(seen), /home\/kid|td-[0-9a-f]|"id"|site|game/)
+	const full = (await (await review('/person?slack=UPLAIN', neo)).json()) as Review & { projects: { key: string }[]; bans: object[]; activity: { name: string; blocks: number[][] }[] }
 	assert.deepEqual([full.log.length, full.computers.length, full.projects[0]!.key, full.bans], [1, 1, '/home/kid/site', []])
+	// The graphs get each work block as numbers: its times, engaged seconds, prompts, tokens, and lines, and which computer sent it.
+	const [drawn] = full.activity
+	assert.deepEqual([full.activity.length, drawn!.name, drawn!.blocks.map((b) => [b[1]! - b[0]!, ...b.slice(2)])], [1, 'site', [[600_000, 600, 3, 0, 0, 40, 5, 0, 0]]])
 	// Account numbers count up, so a reviewer can't go through people by them.
 	assert.deepEqual([await status(`/person?id=${full.person.id}`, rev), await status(`/person?id=${full.person.id}`, neo)], [404, 200])
 	for (const path of ['/people', '/team', '/bans', '/log?slack=UPLAIN', `/report?computer=${full.computers[0]!.id}`]) {
@@ -1263,7 +1263,7 @@ test('another site gets a read key when a person signs in there with helios', as
 	assert.equal((await allow(cookie, 'allow')).status, 403)
 })
 
-test('programs read a person\'s witnessed time through the review API, with a review key', async () => {
+test('programs read the hours a person submitted through the review API, with a review key', async () => {
 	const cookie = await signIn('learner')
 	const key = await newSyncKey(cookie)
 	const now = Date.now()
@@ -1280,37 +1280,53 @@ test('programs read a person\'s witnessed time through the review API, with a re
 	assert.equal((await call('/api/review/team', { method: 'POST', cookie: admin, origin: SITE, body: JSON.stringify({ slack_id: 'UPROGRAM', level: 2 }) })).status, 200)
 	const program = await signIn('program')
 	const made = (await (await call('/api/review/keys', { method: 'POST', cookie: program, origin: SITE, body: JSON.stringify({ name: 'YSWS payouts' }) })).json()) as { key: string }
-	type Stats = { person: { slack_id: string }; ban: { reason: string } | null; witnessed_seconds: number; unwitnessed_seconds: number; prompts: number; projects: { name: string; key?: string; witnessed_seconds: number; unwitnessed_seconds: number }[]; days: { date: string; witnessed_seconds: number }[]; flags?: unknown[] }
-	const stats = async (query: string, as = made.key) => {
-		const res = await call(`/api/review/stats?${query}`, { key: as })
+	type Submission = { id: string; link: string; project: string; project_key?: string; witnessed_seconds: number; unwitnessed_seconds: number; prompts: number; days: { date: string; witnessed_seconds: number }[] }
+	type Submitted = { person: { slack_id: string }; ban: { reason: string } | null; submissions: Submission[] }
+	const submitted = async (as = made.key) => (await (await call('/api/review/submissions?slack=ULEARNER', { key: as })).json()) as Submitted
+	// Until the person submits, a reviewer's key sees nothing of their time.
+	assert.deepEqual((await submitted()).submissions, [])
+	assert.equal((await call('/api/review/stats?slack=ULEARNER', { key: made.key })).status, 403)
+
+	// The person submits game. Its time on two projects at once is shared: the minute both ran is split, 30 seconds each way.
+	const sent = await call('/api/submissions', { method: 'POST', cookie, origin: SITE, body: JSON.stringify({ project: 'github.com/kid/game' }) })
+	assert.equal(sent.status, 200, await sent.clone().text())
+	const mine = (await sent.json()) as Submission
+	assert.deepEqual([mine.witnessed_seconds, mine.unwitnessed_seconds, mine.prompts], [180, 240, 4])
+	// A reviewer's key sees the project's name, never its key, which can name a folder on their computer.
+	const list = await submitted()
+	assert.deepEqual(list.submissions.map((x) => [x.id, x.project, x.project_key, x.witnessed_seconds, x.unwitnessed_seconds]), [[mine.id, 'game', undefined, 180, 240]])
+	assert.doesNotMatch(JSON.stringify(list), /kid\/site|"site"/)
+	// The link the person hands in opens the same hours, per day.
+	const one = (await (await call(`/api/review/submissions/${mine.id}`, { key: made.key })).json()) as { person: { slack_id: string }; submission: Submission }
+	assert.deepEqual([one.person.slack_id, one.submission.witnessed_seconds, one.submission.days.reduce((n, d) => n + d.witnessed_seconds, 0)], ['ULEARNER', 180, 180])
+	assert.equal(mine.link, `/review/#/submission/${mine.id}`)
+	assert.equal((await call('/api/submissions', { method: 'POST', cookie, origin: SITE, body: JSON.stringify({ project: 'github.com/kid/game' }) })).status, 409, 'nothing new to submit')
+
+	// A neoadmin still reads all logged time, keys included, and filters by them. Flags read the records behind it.
+	const neoKey = ((await (await call('/api/review/keys', { method: 'POST', cookie: admin, origin: SITE, body: JSON.stringify({ name: 'fraud squad' }) })).json()) as { key: string }).key
+	type Stats = { witnessed_seconds: number; unwitnessed_seconds: number; prompts: number; projects: { name: string; key?: string; witnessed_seconds: number; unwitnessed_seconds: number }[]; days: { date: string }[]; flags?: unknown[] }
+	const stats = async (query: string) => {
+		const res = await call(`/api/review/stats?${query}`, { key: neoKey })
 		assert.equal(res.status, 200, await res.clone().text())
 		return (await res.json()) as Stats
 	}
-	// Read at once: the hub writes what it holds before the answer.
 	const all = await stats('slack=ULEARNER')
-	assert.equal(all.person.slack_id, 'ULEARNER')
-	// Time on two projects at once counts once in the total, and is shared between them.
 	assert.deepEqual([all.witnessed_seconds, all.unwitnessed_seconds, all.prompts], [240, 240, 5])
-	// A reviewer's key sees project names, never keys, which can name a folder on their computer. The minute both ran at once is split, 30 seconds each way.
-	assert.deepEqual(all.projects.map((p) => [p.name, p.key, p.witnessed_seconds, p.unwitnessed_seconds]), [['game', undefined, 180, 240], ['site', undefined, 60, 0]])
-	// Narrowed to one project, by name; and to days, which leave out the ones before.
+	assert.deepEqual(all.projects.map((p) => [p.name, p.key, p.witnessed_seconds, p.unwitnessed_seconds]), [['game', 'github.com/kid/game', 180, 240], ['site', 'github.com/kid/site', 60, 0]])
 	const game = await stats('slack=ULEARNER&project=game')
 	assert.deepEqual([game.witnessed_seconds, game.unwitnessed_seconds, game.projects.length], [180, 240, 1])
 	const tomorrow = new Date(now + 2 * DAY).toISOString().slice(0, 10)
 	assert.deepEqual((await stats(`slack=ULEARNER&start=${tomorrow}`)).days, [])
-	// A neoadmin's session sees keys too, and filters by them. Flags read the records behind it.
-	const full = (await (await call('/api/review/stats?slack=ULEARNER&project=github.com/kid/site&flags=true', { cookie: admin })).json()) as Stats
-	assert.deepEqual(full.projects.map((p) => [p.key, p.witnessed_seconds]), [['github.com/kid/site', 60]])
-	assert.deepEqual(full.flags, [])
+	assert.deepEqual((await stats('slack=ULEARNER&project=github.com/kid/site&flags=true')).flags, [])
 	// Bad dates, someone unknown, and no key are refused; a person's own sync key is no key here.
-	assert.equal((await call('/api/review/stats?slack=ULEARNER&start=jan', { key: made.key })).status, 400)
-	assert.equal((await call('/api/review/stats?slack=UNOBODY', { key: made.key })).status, 404)
-	assert.equal((await call('/api/review/stats?slack=ULEARNER')).status, 401)
-	assert.equal((await call('/api/review/stats?slack=ULEARNER', { key })).status, 401)
-	// A ban shows, with its reason, so a program can hold payment.
+	assert.equal((await call('/api/review/stats?slack=ULEARNER&start=jan', { key: neoKey })).status, 400)
+	assert.equal((await call('/api/review/stats?slack=UNOBODY', { key: neoKey })).status, 404)
+	assert.equal((await call('/api/review/submissions?slack=ULEARNER')).status, 401)
+	assert.equal((await call('/api/review/submissions?slack=ULEARNER', { key })).status, 401)
+	// A ban shows beside the submitted hours, with its reason, so a program can hold payment.
 	assert.equal((await call('/api/review/bans', { method: 'POST', cookie: admin, origin: SITE, body: JSON.stringify({ slack_id: 'ULEARNER', reason: 'test' }) })).status, 200)
-	assert.equal((await stats('slack=ULEARNER')).ban?.reason, 'test')
-	// An old `helios submit` is told submissions are gone.
+	assert.equal((await submitted()).ban?.reason, 'test')
+	// An old `helios submit` is told to submit on the site.
 	const oldSubmit = await call('/api/v1/submissions', { method: 'POST', key, body: JSON.stringify({ project: 'github.com/kid/game' }) })
 	assert.equal(oldSubmit.status, 410)
 })

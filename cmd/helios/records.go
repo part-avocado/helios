@@ -139,12 +139,14 @@ func syncRecords(transcripts []sources.Raw, journal []sources.JournalEvent, reso
 
 // eventsReply is the site's answer to records: how many were new, how
 // many it refused because they say they happened in its future, and, for a
-// forced sync, how many replaced a record it had. A site from before forced
+// forced sync, how many replaced a record it had and how many it kept as
+// they were because submitted hours cover them. A site from before forced
 // syncs leaves Replaced out.
 type eventsReply struct {
 	Records  int  `json:"records"`
 	Future   int  `json:"dropped_future"`
 	Replaced *int `json:"replaced"`
+	Locked   int  `json:"locked"`
 }
 
 // sendRecords posts records to the site's events API in batches, as from
@@ -158,6 +160,7 @@ func sendRecords(client *http.Client, server, key string, lines []byte, header h
 		status, err := relayRequestWith(client, "POST", server+"/api/v1/events", key, batch, &r, header)
 		sum.Records += r.Records
 		sum.Future += r.Future
+		sum.Locked += r.Locked
 		if r.Replaced != nil {
 			if sum.Replaced == nil {
 				sum.Replaced = new(int)

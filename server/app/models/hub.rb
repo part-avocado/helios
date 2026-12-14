@@ -77,7 +77,8 @@ class Hub
   # limited: what to say and in how many seconds to try again. about is what
   # the batch says of its computer (Records.about), kept as about:<computer>.
   # With force, from `helios sync -force`, a record already kept is replaced
-  # by the one sent, and replaced says how many were.
+  # by the one sent, and replaced says how many were; locked says how many it
+  # kept as they were, since a submission covers them.
   def add(computer, offset_sent, lines, reading = nil, about = {}, force: false)
     result = synchronize { add_locked(computer, offset_sent, lines, reading, about, force) }
     # A computer's first records are written at once, so its stats show without waiting for the flush.
@@ -212,20 +213,29 @@ class Hub
     # A forced sync replaces what a record says, in one more trip: the stored
     # records it names are read first. Each keeps when it arrived, which decides
     # whether its time was witnessed, and the day, offset, and clock correction
-    # it was filed with, so no time moves or counts twice. One the same as
-    # stored costs nothing, and none is ever removed. Every day it names is
-    # written again, with its totals worked out afresh.
+    # it was filed with, so no time counts twice. One the same as stored costs
+    # nothing, and none is ever removed. A record dated before the account's
+    # latest submission is locked: it stays as stored. The rest that change
+    # are noted in the account log, flagged when a record moves to another
+    # project. Every day it names is written again, with its totals worked out afresh.
     had = {}
+    locked_before = 0
     if force && pending.any?
       keys = pending.map { |rec, _, _| [rec["tool"], rec["session"], rec["event"], rec["t"]] }
-      DB.all(<<~SQL, user_id, computer, JSON.generate(keys)).each { |r| had[[r[:tool], r[:session], r[:event], r[:t]]] = r }
+      stored_rows, lock = DB.batch([[<<~SQL, user_id, computer, JSON.generate(keys)], Submissions.lock_query(user_id)]).map { |r| r[:rows] }
         SELECT h.tool, h.session, h.event, h.t, h.arrived, h.day, h.rec FROM json_each(?3) j JOIN hub_recs h ON h.user_id = ?1 AND h.computer = ?2
         	AND h.tool = json_extract(j.value, '$[0]') AND h.session = json_extract(j.value, '$[1]') AND h.event = json_extract(j.value, '$[2]') AND h.t = json_extract(j.value, '$[3]')
       SQL
+      stored_rows.each { |r| had[[r[:tool], r[:session], r[:event], r[:t]]] = r }
+      locked_before = lock.first&.dig(:t) || 0
     end
     writes = []
     refreshed = Set.new
-    # Where each pending record's write is in writes, or :replaced or :same.
+    locked = 0
+    # What the replaced records changed: their days, and per day each move from one project to another.
+    changed_days = Set.new
+    moves = Hash.new(0)
+    # Where each pending record's write is in writes, or :replaced, :same, or :locked.
     ways = pending.map do |rec, kind, day|
       key = [user_id, computer, rec["tool"], rec["session"], rec["event"], rec["t"]]
       if (old = had[key.drop(2)])
@@ -235,10 +245,14 @@ class Hub
         now_rec["computer"] = computer
         now_rec["offset"] = was["offset"] if was.key?("offset")
         refreshed << old[:day]
-        if now_rec == was
+        if now_rec == was || old[:t] < locked_before
           @sent[kind] -= 1
-          next :same
+          next :same if now_rec == was
+          locked += 1
+          next :locked
         end
+        changed_days << old[:day]
+        moves[[old[:day], was["project"], now_rec["project"]]] += 1 if was["project"] != now_rec["project"]
         writes << ["UPDATE hub_recs SET rec = ?7 #{row.delete_prefix("FROM hub_recs ")}", *key, Helios.json(now_rec)]
         next :replaced
       end
@@ -254,6 +268,14 @@ class Hub
       writes.length - 2
     end
     writes.concat(refreshed.map { |d| ["INSERT OR IGNORE INTO hub_dirty (user_id, day, since) VALUES (?, ?, ?)", user_id, d, now] })
+    replacing = ways.count(:replaced)
+    if replacing > 0 || locked > 0
+      moved = Timeline.stable_sort(moves.to_a) { |((d, _, _), _)| d }.map { |(d, from, to), n| [d, from, to, n] }
+      detail = { "replaced" => replacing, "locked" => locked, "locked_before" => locked_before, "days" => changed_days.sort, "moved" => moved.first(AccountLog::MAX_PROJECT_CHANGES) }
+      detail["more_moved"] = moved.length - AccountLog::MAX_PROJECT_CHANGES if moved.length > AccountLog::MAX_PROJECT_CHANGES
+      writes << AccountLog.entry(user_id, { "at" => now, "event" => "rewrite", "computer_id" => computer, "refusal" => "", "flagged" => moved.any? ? 1 : 0,
+        "helios_version" => about["version"].to_s, "since" => "", "engaged_seconds" => 0, "detail" => Helios.json(detail) })
+    end
     # The day's counts go with them as if every record were new; a batch with repeats corrects them after.
     counts = -> { %w[recent old].map { |k| ["INSERT OR REPLACE INTO hub_meta (user_id, k, v) VALUES (?, ?, ?)", user_id, "#{k}:#{today}", @sent[k].to_s] } }
     later.concat(counts.()) if pending.any?
@@ -262,7 +284,7 @@ class Hub
     repeats = false
     pending.zip(ways).each do |(rec, kind, _), way|
       case way
-      when :same then next
+      when :same, :locked then next
       when :replaced then replaced += 1
       else
         if done[way][:changes] == 0
@@ -274,12 +296,16 @@ class Hub
       end
     end
     DB.batch(counts.()) if repeats
+    AccountLog.archive(user_id) if replacing > 0 || locked > 0
     if kept.any? || replaced > 0
       @shown = nil
       broadcast
     end
     result = { stored: kept.length, future: future, records: kept, first: first && kept.any? }
-    result[:replaced] = replaced if force
+    if force
+      result[:replaced] = replaced
+      result[:locked] = locked
+    end
     result[:limited] = limited if limited
     result
   end
@@ -355,17 +381,22 @@ class Hub
     days
   end
 
+  # day_start is when a day of records begins. Records are filed in a day by
+  # the offset the account had then; the day's window is the one most were filed under.
+  def self.day_start(day, recs)
+    seen = Hash.new(0)
+    recs.each { |r| seen[r["offset"] || 0] += 1 }
+    offset = Timeline.stable_sort(seen.to_a) { |(_, n)| -n }.first&.first || 0
+    Helios.parse_time(day) - offset * 60_000
+  end
+
   # write_day writes one day's records to storage, and its totals and commits to the database.
   def write_day(day, lines)
     body = lines.join("\n") + "\n"
     Store.put_text(Hub.day_key(user_id, day), body)
     hash = Helios.sha256_hex(body)
     recs = lines.map { |l| JSON.parse(l) }
-    # Records are filed in a day by the offset the account had then; the day's window is the one most were filed under.
-    seen = Hash.new(0)
-    recs.each { |r| seen[r["offset"] || 0] += 1 }
-    offset = Timeline.stable_sort(seen.to_a) { |(_, n)| -n }.first&.first || 0
-    from = Helios.parse_time(day) - offset * 60_000
+    from = Hub.day_start(day, recs)
     rows = [["", recs]] + recs.map { |r| r["computer"] }.uniq.map { |c| [c, recs.select { |r| r["computer"] == c }] }
     now = Helios.now_ms
     DB.batch(rows.map do |computer, list|

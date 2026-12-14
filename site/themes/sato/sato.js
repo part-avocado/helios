@@ -227,7 +227,7 @@
 				<p class="s-msg${saying.bad ? ' bad' : ''}" role="status"${saying.key === p.key && saying.text ? '' : ' hidden'}>${esc(saying.key === p.key ? saying.text : '')}</p>
 				<div class="s-switch"><button type="button" class="s-tg" role="switch" aria-checked="${mine.shown}" aria-labelledby="s-pub-label" data-public></button><div><span id="s-pub-label">${t('project.public')}</span><p>${t(mine.shown ? 'sato.p.on' : 'sato.p.off')}</p></div></div>`
 		}
-		html += `</div><div class="s-acts"><a class="btn small primary" href="${esc(dashURL(p.key))}">${t('sato.p.open')}</a></div></div>`
+		html += `</div><div class="s-acts"><a class="btn small primary" href="${esc(dashURL(p.key))}">${t('sato.p.open')}</a>${mine ? `<button type="button" class="btn small" data-submit="${esc(p.key)}">${t('submit.button')}</button>` : ''}</div></div>`
 		return html
 	}
 

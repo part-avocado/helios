@@ -101,8 +101,13 @@ class HubTest < ActiveSupport::TestCase
     assert_operator witnessed, :>, 0
     assert_equal 0, unwitnessed, "the replaced turn is still witnessed"
     refute_includes JSON.parse(totals[:projects]).keys, "old"
+    log = DB.all("SELECT * FROM account_log WHERE user_id = ? AND event = 'rewrite'", @user).map { |r| Review.explain(r) }
+    assert_equal 1, log.length
+    assert_equal [1, computer], [log[0]["flagged"], log[0]["computer_id"]]
+    assert_equal ["#{day}: moved 2 records from old to new."], log[0]["findings"]
 
     again = Hub.for(@user).add(computer, 0, lines, nil, {}, force: true)
     assert_equal [0, 0], [again[:stored], again[:replaced]]
+    assert_equal 1, DB.first("SELECT COUNT(*) AS n FROM account_log WHERE user_id = ?", @user)[:n], "a forced sync that changes nothing leaves no entry"
   end
 end

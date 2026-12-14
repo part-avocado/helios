@@ -114,6 +114,7 @@ class ApplicationController < ActionController::API
       reply = { stored: stored, records: records[:stored] }
       reply[:dropped_future] = records[:future] if records[:future] > 0
       reply[:replaced] = records[:replaced] if records[:replaced]
+      reply[:locked] = records[:locked] if records[:locked].to_i > 0
       return json(reply)
     end
     # `helios report`.
@@ -129,7 +130,7 @@ class ApplicationController < ActionController::API
       return json(name: user.name, handle: user.handle, time: Helios.iso(Helios.now_ms), key: Auth.touch_key(request))
     end
     raise Refusal.new(404, "Removed. Cloud threads are counted on the server.") if call == "GET /api/v1/cloud" || call == "GET /api/v1/events"
-    raise Refusal.new(410, "Submissions are no longer supported. Use your dashboard or the review API.") if path == "/api/v1/submissions"
+    raise Refusal.new(410, "This version can’t submit. Submit hours on the site’s Projects page.") if path == "/api/v1/submissions"
 
     # Signing in and out.
     if call == "GET /auth/hca"
@@ -254,6 +255,9 @@ class ApplicationController < ActionController::API
     when "POST /api/sync-keys"
       body = json_body
       return json(Auth.create_sync_key(user, body["name"].nil? ? "" : AccountLog.js_string(body["name"]), body["replace"] == true))
+    when "GET /api/submissions" then return json(submissions: Submissions.own(user.id))
+    when "GET /api/submissions/preview" then return json(Submissions.preview(user, request.query_parameters["project"]))
+    when "POST /api/submissions" then return json(Submissions.create(user, json_body["project"]))
     when "GET /api/projects" then return json(projects: Profile.own_projects(user))
     when "POST /api/projects"
       Profile.update_project(user, loose_body(64 << 10, "Expected a JSON object."))
@@ -309,6 +313,12 @@ class ApplicationController < ActionController::API
     return json(name: actor.name, slack_id: actor.slack_id, level: level, by_key: by_key) if call == "GET /me"
     return json(Review.stats(level, params)) if call == "GET /stats"
     return json(level == 2 ? Review.summary(params) : Review.person(actor, params)) if call == "GET /person"
+    return json(Review.submissions(level, params)) if call == "GET /submissions"
+    if method == "GET" && (m = %r{\A/submissions/([\w-]{1,40})(/records)?\z}.match(path))
+      return json(Review.submission(level, m[1])) unless m[2]
+      Staff.need(actor, 1)
+      return reply(200, { "content-type" => "application/x-ndjson", "content-disposition" => %(attachment; filename="helios-submission-#{m[1]}.ndjson"), "cache-control" => "no-store" }, Review.submission_records(m[1]))
+    end
     if path == "/keys" || path.start_with?("/keys/")
       raise Refusal.new(403, "Sign in to manage keys (API keys can’t).") if by_key
       return json(keys: Staff.keys(actor)) if call == "GET /keys"

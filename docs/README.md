@@ -55,6 +55,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 - [Overview](run-server.md)
 - [Deploy to Cloudflare](run-server.md#cloudflare)
 - [The review app](run-server.md#review-app)
+- [Submissions API](run-server.md#submissions-api)
 - [Stats API](run-server.md#stats-api)
 - [Public API](run-server.md#public-api)
 

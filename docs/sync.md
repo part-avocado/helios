@@ -82,13 +82,15 @@ A forced sync can't count time twice or lose any:
 - **Records keep when they first reached the site**, so time seen as it happened stays witnessed.
 - **A record replaces the one with the same time and session**, so nothing counts twice.
 - **Records this computer can no longer rebuild stay**, such as sessions whose logs were deleted and other computers' records.
+- **Submitted hours are locked.** Records dated before your latest [submission](dashboard.md#submit) stay as they are, and `helios sync -force` says how many it kept.
+- **Every change is logged.** Your site's admins see each forced sync that changed a record, flagged when it moved time to another project.
 
 A year can take several minutes. An older site only adds missing records, and `helios sync -force` says so. `helios sync -force -dry-run` prints everything it would send.
 
 ## Who sees your stats
 
 - **You.** Everything.
-- **Reviewers.** Per project, your total and your work blocks: start, end, prompts, tokens, and lines changed.
+- **Reviewers.** The hours you [submit](dashboard.md#submit): per project and day, witnessed and imported time apart.
 - **Your site's admins** ([neoadmins and superadmins](run-server.md#review-app)). Everything you synced.
 - **Anyone.** What your [public profile](dashboard.md#profile) shows.
 
@@ -96,6 +98,6 @@ Deleting your account doesn't delete what it sent: reviewers keep it. Signing in
 
 ## Credit
 
-helios doesn't credit hours. Programs that do read your time through the [Stats API](run-server.md#stats-api) and decide what counts.
+helios doesn't credit hours. To claim them, [submit](dashboard.md#submit) a project's hours and give the program the link. Programs read submissions through the [Submissions API](run-server.md#submissions-api) and decide what counts.
 
 To host the site yourself, see [Running a server](run-server.md).

@@ -102,6 +102,7 @@
 	<a href="#run-server">Overview</a>
 	<a href="#cloudflare">Deploy to Cloudflare</a>
 	<a href="#review-app">The review app</a>
+	<a href="#submissions-api">Submissions API</a>
 	<a href="#stats-api">Stats API</a>
 	<a href="#public-api">Public API</a>
 	<!-- /docs:toc -->
@@ -320,6 +321,14 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>Public</strong>: whether your <a href="#profile">public profile</a> names it.</li>
 		<li><strong>Repositories</strong>: the GitHub repositories linked to it.</li>
 	</ul>
+	<h4 id="submit">Submit hours</h4>
+	<p>When a program asks for your hours, open the project and choose <strong>Submit hours</strong>. helios shows what you're submitting, then gives you a link to paste into the program's form.</p>
+	<ul>
+		<li><strong>What's in it:</strong> the project's time since you last submitted it, or all of it the first time, split into witnessed time (reached the site as it happened) and imported time (reached the site later, such as history from your first sync).</li>
+		<li><strong>It's frozen.</strong> Later syncs don't change submitted hours, and a <a href="#force">forced sync</a> can't move them to another project.</li>
+		<li><strong>Reviewers see only what you submit</strong>, not your other projects or logged time.</li>
+	</ul>
+	<p>Your submissions and their links are listed under <strong>Submitted hours</strong> on the Projects page.</p>
 	<h4>Settings</h4>
 	<p><a href="settings.html">Settings</a> has these panes:</p>
 	<table>
@@ -419,18 +428,20 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>Records keep when they first reached the site</strong>, so time seen as it happened stays witnessed.</li>
 		<li><strong>A record replaces the one with the same time and session</strong>, so nothing counts twice.</li>
 		<li><strong>Records this computer can no longer rebuild stay</strong>, such as sessions whose logs were deleted and other computers' records.</li>
+		<li><strong>Submitted hours are locked.</strong> Records dated before your latest <a href="#submit">submission</a> stay as they are, and <code>helios sync -force</code> says how many it kept.</li>
+		<li><strong>Every change is logged.</strong> Your site's admins see each forced sync that changed a record, flagged when it moved time to another project.</li>
 	</ul>
 	<p>A year can take several minutes. An older site only adds missing records, and <code>helios sync -force</code> says so. <code>helios sync -force -dry-run</code> prints everything it would send.</p>
 	<h3>Who sees your stats</h3>
 	<ul>
 		<li><strong>You.</strong> Everything.</li>
-		<li><strong>Reviewers.</strong> Per project, your total and your work blocks: start, end, prompts, tokens, and lines changed.</li>
+		<li><strong>Reviewers.</strong> The hours you <a href="#submit">submit</a>: per project and day, witnessed and imported time apart.</li>
 		<li><strong>Your site's admins</strong> (<a href="#review-app">neoadmins and superadmins</a>). Everything you synced.</li>
 		<li><strong>Anyone.</strong> What your <a href="#profile">public profile</a> shows.</li>
 	</ul>
 	<p>Deleting your account doesn't delete what it sent: reviewers keep it. Signing in again starts a new, empty account.</p>
 	<h3>Credit</h3>
-	<p>helios doesn't credit hours. Programs that do read your time through the <a href="#stats-api">Stats API</a> and decide what counts.</p>
+	<p>helios doesn't credit hours. To claim them, <a href="#submit">submit</a> a project's hours and give the program the link. Programs read submissions through the <a href="#submissions-api">Submissions API</a> and decide what counts.</p>
 	<p>To host the site yourself, see <a href="#run-server">Running a server</a>.</p>
 
 	<h2 id="lines">Lines of code</h2>
@@ -1183,7 +1194,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 		<tr><th>Level</th><th>Who</th><th>Access</th></tr>
 		<tr><td>Superadmin</td><td>The Slack IDs in <code>ADMINS</code>.</td><td>Everything below. Add or remove neoadmins.</td></tr>
 		<tr><td>Neoadmin</td><td>Added by a superadmin.</td><td>Read every account: computers, projects, and a log of every report sent, with what each held, which days and projects changed, and the original report. Add and remove reviewers. Ban people.</td></tr>
-		<tr><td>Reviewer</td><td>Added by a neoadmin or superadmin.</td><td>Look up a person by Slack ID and read their total and graphs per project, and their time through the <a href="#stats-api">Stats API</a>. Nothing else.</td></tr>
+		<tr><td>Reviewer</td><td>Added by a neoadmin or superadmin.</td><td>Look up a person by Slack ID, or open a submission link, and read the hours they <a href="#submit">submitted</a>, also through the <a href="#submissions-api">Submissions API</a>. Nothing else.</td></tr>
 	</table>
 	<h4>Add or ban someone</h4>
 	<p>Look up their Slack ID, then use the Access panel to set a level or the Bans panel to ban. This works even if they've never signed in.</p>
@@ -1234,15 +1245,32 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 	</ul>
 	<p>Send it as a bearer token:</p>
 	<pre><code>curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/person?slack=U012ABCDEF"</code></pre>
-	<h3 id="stats-api">Stats API</h3>
-	<p>Programs that credit hours, such as a You Ship, We Ship, read people's time here instead of taking submissions.</p>
+	<h3 id="submissions-api">Submissions API</h3>
+	<p>Programs that credit hours, such as a You Ship, We Ship, read the hours people <a href="#submit">submit</a>. A person submits a project on the site and pastes its link, such as <code>https://your-site/review/#/submission/rzNPxYE1modL8ngG</code>, into the program's form.</p>
 	<p>Use a review app API key. A reviewer's key sees project names only; a neoadmin's or superadmin's also sees each project's key, such as <code>github.com/you/site</code>.</p>
+	<pre><code>curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/submissions/rzNPxYE1modL8ngG"
+curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/submissions?slack=U012ABCDEF"</code></pre>
+	<table>
+		<tr><th>Call</th><th>Returns</th></tr>
+		<tr><td><code>GET /api/review/submissions/{id}</code></td><td><code>person</code> (<code>slack_id</code>, <code>name</code>, <code>created_at</code>, <code>deleted_at</code>), <code>ban</code> (<code>reason</code> and <code>at</code>, or <code>null</code>), <code>submission</code>, and <code>earlier</code>: the same project's earlier submissions.</td></tr>
+		<tr><td><code>GET /api/review/submissions?slack=</code></td><td><code>person</code>, <code>ban</code>, and <code>submissions</code>, newest first. Neoadmins and superadmins may send <code>id</code>, the account number, instead.</td></tr>
+		<tr><td><code>GET /api/review/submissions/{id}/records</code></td><td>Neoadmins and superadmins only. The records the submission counted, one JSON object per line, whose SHA-256 is <code>records_sha256</code>.</td></tr>
+	</table>
+	<p>A submission has <code>id</code>, <code>link</code>, <code>project</code>, <code>submitted_at</code>, <code>from</code> (the previous submission of the project, or <code>null</code> for the first), <code>first_day</code>, <code>last_day</code>, <code>witnessed_seconds</code>, <code>unwitnessed_seconds</code>, <code>prompts</code>, <code>days</code> (each <code>date</code> with the three counts and <code>rules</code>, the version of the counting rules that worked it out), <code>records</code>, and <code>records_sha256</code>.</p>
+	<p>Notes:</p>
+	<ul>
+		<li>A submission never changes, and is never counted again under newer rules. Records dated before a person's latest submission can't be changed by a forced sync, and each submission covers only the time after the project's previous one, so no time is submitted twice.</li>
+		<li>Unwitnessed time reached the site more than 5 minutes after it happened, such as a first sync's history. The program decides whether it counts.</li>
+		<li>Times are Unix milliseconds. Days are on the person's own clock.</li>
+	</ul>
+	<h3 id="stats-api">Stats API</h3>
+	<p>Neoadmins and superadmins read everyone's logged time here, submitted or not, such as to check a submission. A reviewer's key is refused: reviewers read <a href="#submissions-api">submissions</a>.</p>
 	<pre><code>curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/stats?slack=U012ABCDEF&amp;start=2026-01-01&amp;end=2026-03-31"</code></pre>
 	<table>
 		<tr><th>Parameter</th><th>Meaning</th></tr>
-		<tr><td><code>slack</code></td><td>The person's Slack ID. It answers for the account the Slack ID has now, or without one, the latest deleted account that had it. Neoadmins and superadmins may send <code>id</code>, the account number, instead, which also reaches a deleted account.</td></tr>
+		<tr><td><code>slack</code></td><td>The person's Slack ID. It answers for the account the Slack ID has now, or without one, the latest deleted account that had it. Or <code>id</code>, the account number, which also reaches a deleted account.</td></tr>
 		<tr><td><code>start</code>, <code>end</code></td><td>Optional. Days, such as <code>2026-01-31</code>, on the person's own clock, inclusive. Default: all time.</td></tr>
-		<tr><td><code>project</code></td><td>Optional. Project names, comma-separated, or keys for neoadmins and superadmins. Default: every project.</td></tr>
+		<tr><td><code>project</code></td><td>Optional. Project names or keys, comma-separated. Default: every project.</td></tr>
 		<tr><td><code>flags</code></td><td>Optional. <code>true</code> reads the records behind the answer, at most 400 days, and lists flags to look at.</td></tr>
 	</table>
 	<p>Answer:</p>
@@ -1259,7 +1287,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 	<ul>
 		<li>Time on two projects at once counts once, split equally between them, so projects add up to the total.</li>
 		<li>Answers are up to date.</li>
-		<li>The API only reports. The program decides what to credit, whether unwitnessed time counts, and how to treat bans and flags.</li>
+		<li>The API only reports. Credit <a href="#submissions-api">submitted hours</a>, which don't change; logged time can.</li>
 	</ul>
 	<h3 id="public-api">Public API</h3>
 	<p>Read your own stats from a script, or let another site read them, for example to list your projects when you sign in there.</p>

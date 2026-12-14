@@ -24,6 +24,17 @@ The [dashboard on the site](../site/dashboard.html) adds up all your sources. On
 - **Public**: whether your [public profile](#profile) names it.
 - **Repositories**: the GitHub repositories linked to it.
 
+<a id="submit"></a>
+### Submit hours
+
+When a program asks for your hours, open the project and choose **Submit hours**. helios shows what you're submitting, then gives you a link to paste into the program's form.
+
+- **What's in it:** the project's time since you last submitted it, or all of it the first time, split into witnessed time (reached the site as it happened) and imported time (reached the site later, such as history from your first sync).
+- **It's frozen.** Later syncs don't change submitted hours, and a [forced sync](sync.md#force) can't move them to another project.
+- **Reviewers see only what you submit**, not your other projects or logged time.
+
+Your submissions and their links are listed under **Submitted hours** on the Projects page.
+
 ### Settings
 
 [Settings](../site/settings.html) has these panes:

@@ -146,7 +146,7 @@ helios login -server https://your-site
 
 Then hooks sync in the background: one record per prompt and turn end, with time, word counts, tokens, and lines. Never text. The key can only upload.
 
-helios doesn't credit hours. Programs that pay or credit hours read time through the [Stats API](docs/run-server.md#stats-api) and decide what counts.
+helios doesn't credit hours. People [submit](docs/dashboard.md#submit) a project's hours on the site, and programs that pay or credit hours read them through the [Submissions API](docs/run-server.md#submissions-api) and decide what counts.
 
 More: [Sync](docs/sync.md), [The dashboard](docs/dashboard.md), [Public profile](docs/dashboard.md#profile), [Verification keys](docs/dashboard.md#verification-keys).
 
@@ -170,7 +170,7 @@ Hosting guide: [Running a server](docs/run-server.md). It covers:
 
 - [Deploy with Docker](docs/run-server.md#docker) or [to Cloudflare](docs/run-server.md#cloudflare), and [every setting and limit](docs/run-server.md#settings);
 - [The review app](docs/run-server.md#review-app): levels, bans, and API keys;
-- [Stats API](docs/run-server.md#stats-api) and [Public API](docs/run-server.md#public-api);
+- [Submissions API](docs/run-server.md#submissions-api), [Stats API](docs/run-server.md#stats-api), and [Public API](docs/run-server.md#public-api);
 - [Sign in with helios](docs/run-server.md#sign-in-with-helios);
 - [Hosting cost](docs/run-server.md#hosting-cost).
 
