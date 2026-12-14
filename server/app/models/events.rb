@@ -1,17 +1,12 @@
 # Events from Amp threads that run in Amp's cloud. The cloud plugin sends
-# them with the person's sync key, and the site keeps them for a year. No
-# computer of the person's is needed: when a cloud thread finishes a turn,
-# the helios that the plugin runs there reads all of the person's cloud
-# events back, counts them, and syncs the result as their cloud computer.
-# The server keeps the events and never works out time from them itself.
+# them with the person's sync key, and the site keeps them for a year. Time
+# is counted from the records the same upload makes (Records.relay).
 module Events
   # The largest upload of events accepted.
   MAX_EVENTS_BYTES = 512 << 10
   MAX_LINE_CHARS = 2000
   # How many events one person may send in a day.
   MAX_A_DAY = 10_000
-  # How many events one answer hands over.
-  PAGE = 2000
   CLOCK_SKEW = 5 * 60_000
   MAX_AGE = 30 * 86_400_000
   # How long events are kept: a day longer than the year a report covers.
@@ -49,24 +44,12 @@ module Events
     added[:changes]
   end
 
-  # The DER of an Ed25519 private key, up to its 32 bytes.
-  PKCS8_ED25519 = [0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20].pack("C*")
-
-  # cloud_computer returns the signing key of the computer a person's cloud
-  # threads sync as, and that computer's ID. Every cloud thread of theirs
-  # gets the same key, and it stays the same when they make a new sync key.
+  # cloud_computer returns the ID of the computer a person's cloud threads
+  # once synced as, before the server counted them. Its key was handed to
+  # every sync key, so reports signed with it are refused (Reports.store!);
+  # its last report stays as history.
   def cloud_computer(user_id)
     seed = Auth.derived("cloud computer #{user_id}")
-    public_key = OpenSSL::PKey.new_raw_private_key("ED25519", seed).raw_public_key
-    { key: Helios.b64url(seed), id: Helios.computer_id(public_key) }
-  end
-
-  # read answers a cloud thread that is about to count: the person's kept
-  # events after the one numbered `after`, oldest first, and the key to sign
-  # the result with.
-  def read(user, params)
-    after = params["after"].to_s.match?(/\A\d{1,15}\z/) ? params["after"].to_i : 0
-    rows = DB.all("SELECT id, line FROM relayed_events WHERE user_id = ? AND id > ? ORDER BY id LIMIT #{PAGE}", user.id, after)
-    { key: cloud_computer(user.id)[:key], last: rows.last&.dig(:id) || after, lines: rows.map { |r| r[:line] } }
+    { id: Helios.computer_id(OpenSSL::PKey.new_raw_private_key("ED25519", seed).raw_public_key) }
   end
 end

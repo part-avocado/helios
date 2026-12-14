@@ -439,15 +439,12 @@ const (
 	txtClockFarBehind = "Your clock is %s behind the site's; some time may not count from clocks over 5 minutes behind. Set your clock to update automatically."
 )
 
-// helios relay (relay.go, cloud.go).
+// helios relay (relay.go).
 const (
-	txtFlagCount        = "also count cloud threads and sync them"
 	txtFlagRelayVerbose = "say what was sent, or why not"
 	txtRelayNoKey       = "no sync key; set $HELIOS_KEY"
 	txtRelaySent        = "Sent.\n"
 	txtRelayFuture      = "The site rejected %s dated more than 5 minutes ahead of its clock. Run `helios sync` to compare clocks.\n"
-	txtRelayCounted     = "Cloud threads counted and synced.\n"
-	txtNoCloudKey       = "site sent no key for signing cloud threads"
 )
 
 // helios doctor and helios status (doctor.go).

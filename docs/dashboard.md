@@ -38,7 +38,7 @@ The [dashboard on the site](../site/dashboard.html) adds up all your sources. On
 | Theme | The site's look: Koichi Sato (the default), b2b saas, or Product-style. |
 | Account | Name, Slack ID, join date, and role. Sign out. Delete your account; reviewers keep its data. |
 
-A sync key lets one source send your hours. It can also read your hours and Amp cloud events, but can't sign in or change your account. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only that source.
+A sync key lets one source send your hours. It can also read your hours, but can't sign in or change your account. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only that source.
 
 A source syncs to one account. To move it to another, remove it under Sources first.
 

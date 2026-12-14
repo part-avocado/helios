@@ -332,7 +332,7 @@ helios setup -auto-sync off</code></pre>
 		<tr><td>Theme</td><td>The site's look: Koichi Sato (the default), b2b saas, or Product-style.</td></tr>
 		<tr><td>Account</td><td>Name, Slack ID, join date, and role. Sign out. Delete your account; reviewers keep its data.</td></tr>
 	</table>
-	<p>A sync key lets one source send your hours. It can also read your hours and Amp cloud events, but can't sign in or change your account. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only that source.</p>
+	<p>A sync key lets one source send your hours. It can also read your hours, but can't sign in or change your account. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only that source.</p>
 	<p>A source syncs to one account. To move it to another, remove it under Sources first.</p>
 	<h3 id="local">Local</h3>
 	<p><code>helios dashboard</code> shows the same charts with live data from this computer, refreshed every 30 seconds. No account needed. It serves <code>localhost</code> only and refuses requests from other sites.</p>
@@ -391,7 +391,7 @@ helios setup -auto-sync off</code></pre>
 	<p>A code lasts 10 minutes, works once, and must be typed. A link can't connect a computer, so nobody can send you one that connects their computer to your account.</p>
 	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Never type a code someone sent you. It would give their computer a sync key to your account. The connect page shows when and where each code was requested.</p></div>
 	<h4>Sync keys</h4>
-	<p>A sync key lets one computer send your hours. It can also read your hours and Amp cloud events, but can't sign in or change your account or settings. Each source has its own, listed by source ID under Settings, Setup, Sync keys. Revoking one doesn't affect the rest.</p>
+	<p>A sync key lets one computer send your hours. It can also read your hours, but can't sign in or change your account or settings. Each source has its own, listed by source ID under Settings, Setup, Sync keys. Revoking one doesn't affect the rest.</p>
 	<h4>No browser</h4>
 	<p>Run this, then type the code on any other device:</p>
 	<pre><code>helios login -server https://your-site -no-open</code></pre>
@@ -490,7 +490,7 @@ helios setup -auto-sync off</code></pre>
 HELIOS_KEY=tdk_...</code></pre>
 	<pre><code>curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh | HELIOS_CLOUD=1 sh</code></pre>
 	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Use an environment variable for <code>HELIOS_KEY</code>. Hooks can't read <strong>Network secrets</strong>.</p></div>
-	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Anyone who can use this environment can read its variables. The key lets them send and read your hours and Amp cloud events. Revoke it in Settings, Setup, Sync keys.</p></div>
+	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Anyone who can use this environment can read its variables. The key lets them send and read your hours. Revoke it in Settings, Setup, Sync keys.</p></div>
 	<h4 id="claude-code-web-commit">Commit hooks to a repository instead</h4>
 	<p>If <code>helios ping</code> says the hooks never ran, or you want to share hooks across the repository, keep the variables and network settings above. Run <code>helios setup claude -project</code> in your local repository, then commit and push <code>.claude/settings.json</code>.</p>
 	<p>These hooks install helios at session start. They skip sessions without <code>HELIOS_KEY</code> and computers where helios hooks already run.</p>
@@ -544,7 +544,7 @@ HELIOS_KEY=tdk_...</code></pre>
 		<li>When Amp asks for <code>HELIOS_KEY</code>, paste the key <strong>only in the private box</strong>. Keep it out of the thread.</li>
 	</ol>
 	<h4>The key</h4>
-	<p>Amp uses the key to send your hours and read back your cloud events. It can't sign in or change your account.</p>
+	<p>Amp uses the key to send your hours. It can't sign in or change your account.</p>
 	<p>Find "Cloud sessions" in Settings, Setup, Sync keys. <strong>Making a new key disables the old one.</strong> Update <code>HELIOS_KEY</code> in Amp. To stop tracking, revoke the key.</p>
 	<h4>Manual install</h4>
 	<p>To set up Amp without the prompt, add these in Amp settings:</p>
@@ -567,7 +567,7 @@ HELIOS_KEY=tdk_...</code></pre>
 	<p>The plugin downloads helios and verifies its checksum. At each prompt and turn end, helios sends the time, thread, folder, repository, and prompt word counts and fingerprint. Your site keeps these events for a year.</p>
 	<p>At turn end, helios also sends token counts, lines added and removed, and commit details as in <code>helios sync</code>. Reviewers can see commits in graphs and check them against GitHub. helios never sends prompt text or code.</p>
 	<h4>How it counts</h4>
-	<p>When a turn finishes or you stop it, helios reads your cloud events from the site and updates the dashboard. Overlapping time counts once. All threads share one source, "Cloud sessions". Days start at midnight UTC.</p>
+	<p>Your site counts each event as it arrives and updates the dashboard. Overlapping time counts once. All threads share one source, "Cloud sessions". Days start at midnight UTC.</p>
 	<h4>Threads on your Mac</h4>
 	<p>In the Mac app, turn on App Settings, Runner. Choose <strong>This Mac</strong> when starting a thread. The local plugin counts it.</p>
 	<h3 id="agent-prompt">Set up with a prompt</h3>
@@ -824,7 +824,7 @@ registry.install(Helios)</code></pre>
 	</ol>
 	<pre><code>curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh | HELIOS_CLOUD=1 sh</code></pre>
 	<p>Ask the agent to run <code>~/.local/bin/helios ping</code>. It checks the variables, key, and hooks, and shows up under Settings, Setup.</p>
-	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Anyone who can use the environment can read its variables. A sync key can send and read your hours and Amp cloud events. Revoke it any time under Settings, Setup.</p></div>
+	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Anyone who can use the environment can read its variables. A sync key can send and read your hours. Revoke it any time under Settings, Setup.</p></div>
 	<h4 id="or-commit-the-hooks-to-the-repository">Commit the hooks</h4>
 	<p>Run once in the repository, then commit and push:</p>
 	<pre><code>helios setup -project            # Claude Code, Codex, Antigravity, and OpenCode

@@ -258,8 +258,7 @@ func first(s ...string) string {
 //
 // The event goes to this machine's journal and, when a site is set, to the
 // relay outbox, which `helios relay` sends in the background. With -relay,
-// the event goes only to the site, and a turn that ends has the person's
-// cloud threads counted (cloud.go); Amp's cloud plugin uses it. With -notify
+// the event goes only to the site; Amp's cloud plugin uses it. With -notify
 // (Codex's notify program), the payload is the last argument. With -check,
 // it prints the record a payload makes and writes nothing. With -project,
 // which a repository's committed hooks pass, it does nothing where the
@@ -392,8 +391,7 @@ func runHookFrom(args []string, stdin io.Reader) {
 		if ended {
 			queueRelayCommits(root, ev.Git, time.Now())
 		}
-		// Counting cloud threads is Amp's; it would only fail for other tools.
-		relaySoon(ended && tool == "amp")
+		relaySoon()
 		return
 	}
 	// Looked up before this event is written, which would otherwise be the last.
@@ -421,7 +419,7 @@ func runHookFrom(args []string, stdin io.Reader) {
 		p := hookProject(ev.Cwd)
 		ev.Git, ev.Cwd = p.Key, ""
 		if queueRelay(localOutbox, ev) == nil {
-			relaySoon(false)
+			relaySoon()
 		}
 	}
 	syncSoon(turnEnds[tool][ev.Event] || ended || interrupted || notify)

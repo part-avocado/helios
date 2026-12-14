@@ -12,6 +12,8 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -272,5 +274,58 @@ func TestSyncForceSendsEverythingAgain(t *testing.T) {
 				t.Errorf("sync printed %q, want %q in it", got, c.want)
 			}
 		})
+	}
+}
+
+func TestDue(t *testing.T) {
+	stamp := filepath.Join(t.TempDir(), "last-sync")
+	if !due(stamp, time.Hour) {
+		t.Fatal("the first run was not due")
+	}
+	if due(stamp, time.Hour) {
+		t.Error("a run right after another was due")
+	}
+	if !due(stamp, 0) {
+		t.Error("a run was not due once enough time had passed")
+	}
+}
+
+// Two background syncs that start at once don't both find the check due,
+// which would run two updates over the same files.
+func TestDueOnce(t *testing.T) {
+	// Many rounds, since one round without the lock can still come out right.
+	for round := range 20 {
+		stamp := filepath.Join(t.TempDir(), "update-checked")
+		var wg sync.WaitGroup
+		var got atomic.Int32
+		for range 50 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if due(stamp, time.Hour) {
+					got.Add(1)
+				}
+			}()
+		}
+		wg.Wait()
+		if n := got.Load(); n != 1 {
+			t.Fatalf("round %d: %d of 50 at once found it due, want 1", round, n)
+		}
+	}
+	// A lock dated in the future, left when the clock was set back, is stale too.
+	stamp := filepath.Join(t.TempDir(), "update-checked")
+	os.WriteFile(stamp+".lock", nil, 0o600)
+	future := time.Now().Add(time.Hour)
+	os.Chtimes(stamp+".lock", future, future)
+	if !due(stamp, time.Hour) {
+		t.Error("a lock from the future kept the check from ever running")
+	}
+	// One a few seconds ahead, such as from a clock that just stepped back, is someone's live lock.
+	os.Remove(stamp)
+	os.WriteFile(stamp+".lock", nil, 0o600)
+	soon := time.Now().Add(5 * time.Second)
+	os.Chtimes(stamp+".lock", soon, soon)
+	if due(stamp, time.Hour) {
+		t.Error("a lock a few seconds ahead was taken as stale")
 	}
 }

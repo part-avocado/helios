@@ -26,7 +26,7 @@ A code lasts 10 minutes, works once, and must be typed. A link can't connect a c
 
 ### Sync keys
 
-A sync key lets one computer send your hours. It can also read your hours and Amp cloud events, but can't sign in or change your account or settings. Each source has its own, listed by source ID under Settings, Setup, Sync keys. Revoking one doesn't affect the rest.
+A sync key lets one computer send your hours. It can also read your hours, but can't sign in or change your account or settings. Each source has its own, listed by source ID under Settings, Setup, Sync keys. Revoking one doesn't affect the rest.
 
 ### No browser
 

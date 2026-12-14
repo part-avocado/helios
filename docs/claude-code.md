@@ -46,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh
 > Use an environment variable for `HELIOS_KEY`. Hooks can't read **Network secrets**.
 
 > [!WARNING]
-> Anyone who can use this environment can read its variables. The key lets them send and read your hours and Amp cloud events. Revoke it in Settings, Setup, Sync keys.
+> Anyone who can use this environment can read its variables. The key lets them send and read your hours. Revoke it in Settings, Setup, Sync keys.
 
 <a id="claude-code-web-commit"></a>
 ### Commit hooks to a repository instead

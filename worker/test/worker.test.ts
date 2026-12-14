@@ -1,7 +1,7 @@
 // Runs the site, the Rails app in ../../server, with a database of its own
 // (rails.ts), and stands in for Hack Club Auth and GitHub with a local HTTP server.
 import assert from 'node:assert/strict'
-import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject, sign } from 'node:crypto'
+import { createHash, createHmac, createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject, sign } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
@@ -149,6 +149,15 @@ function computer({ publicKey, privateKey }: { publicKey: KeyObject; privateKey:
 		})
 		return JSON.stringify({ v: 1, payload, key: sign(null, Buffer.from(payload), privateKey).toString('base64url') })
 	}
+}
+
+/** oldCloudKeys are the keys a person's cloud threads once signed with, which the site handed to every sync key. */
+function oldCloudKeys(userId: number) {
+	const seed = createHmac('sha256', 'test-session-secret').update(`cloud computer ${userId}`).digest()
+	const privateKey = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), seed]), format: 'der', type: 'pkcs8' })
+	const publicKey = createPublicKey(privateKey)
+	const id = 'td-' + createHash('sha256').update(Buffer.from(publicKey.export({ format: 'jwk' }).x!, 'base64url')).digest('hex').slice(0, 12)
+	return { publicKey, privateKey, id }
 }
 
 const block = (end: number, name = 'site') => ({
@@ -778,12 +787,12 @@ test('every report is kept in full, refused ones too, after the account is delet
 	assert.equal((await files(`${person.id}/${id}/`)).length, 3)
 })
 
-test('events from Amp\'s cloud are kept, and a cloud thread reads them back with the key to sign its count', async () => {
+test('events from Amp\'s cloud are kept, no sync key reads them back, and the old cloud key signs nothing', async () => {
 	const cookie = await signIn('cloudy')
 	const key = await newSyncKey(cookie)
 	const otherKey = await newSyncKey(await signIn('stranger'))
 	const now = Date.now()
-	// sim is larger than a JavaScript number holds exactly, and must come back as sent.
+	// sim is larger than a JavaScript number holds exactly, and must be kept as sent.
 	const line = (ago: number, event: string, more = '') => `{"t":"${new Date(now - ago).toISOString()}","tool":"amp","event":"${event}","session":"T-1"${more}}`
 	const prompt = line(60_000, 'agent.start', ',"human":true,"git":"github.com/kid/site","judged":6,"real":6,"sim":18446744073709551615')
 	const done = line(30_000, 'agent.end')
@@ -791,80 +800,41 @@ test('events from Amp\'s cloud are kept, and a cloud thread reads them back with
 		const res = await call('/api/v1/events', { method: 'POST', body, key: as })
 		return res.status === 200 ? ((await res.json()) as { stored: number }).stored : res.status
 	}
-	const read = async (after = 0, as = key) => {
-		const res = await call(`/api/v1/cloud?after=${after}`, { key: as })
-		assert.equal(res.status, 200, await res.clone().text())
-		return (await res.json()) as { key: string; last: number; lines: string[] }
-	}
+	type DB = { prepare(sql: string): { bind(...v: unknown[]): { all<T>(): Promise<{ results: T[] }>; first<T>(): Promise<T | null> }; run(): Promise<unknown> } }
+	const env = await server.getWorker<{ DB: DB }>().getEnv()
+	const id = (await env.DB.prepare('SELECT id FROM users WHERE slack_id = ?').bind('UCLOUDY').first<{ id: number }>())!.id
+	const kept = async () => (await env.DB.prepare('SELECT line FROM relayed_events WHERE user_id = ? ORDER BY id').bind(id).all<{ line: string }>()).results.map((r) => r.line)
 
 	assert.equal(await send(prompt, ''), 401, 'no sync key')
-	assert.equal((await call('/api/v1/cloud')).status, 401, 'no sync key')
 	const junk = ['not json', '{"tool":"claude-code","session":"T-1","t":"2026-01-01T00:00:00Z","event":"Stop"}', line(-3600_000, 'agent.end'), line(40 * DAY, 'agent.end'), ''].join('\n')
 	assert.deepEqual([await send([prompt, junk, done].join('\n')), await send(prompt + '\n')], [2, 0], 'only Amp events from a sensible time, each once')
 	assert.equal(await send(line(1000, 'agent.end', `,"cwd":"${'x'.repeat(600_000)}"`)), 413)
+	assert.deepEqual(await kept(), [prompt, done])
 
-	// Reading leaves them there, because the next thread starts on a new machine. No one else gets them.
-	const first = await read()
-	assert.deepEqual(first.lines, [prompt, done])
-	assert.deepEqual([(await read()).lines, (await read(0, otherKey)).lines], [[prompt, done], []])
-	// A thread that has them asks only for what came after.
-	assert.deepEqual((await read(first.last)).lines, [])
-	const later = line(1000, 'agent.start', ',"human":true')
-	assert.equal(await send(later), 1)
-	const next = await read(first.last)
-	assert.deepEqual([next.lines, next.last > first.last], [[later], true])
+	// No sync key reads events or a signing key back.
+	for (const as of [key, otherKey]) assert.equal((await call('/api/v1/cloud?after=0', { key: as })).status, 404)
 
-	// Every thread of one person signs with the same key, which a new sync key doesn't change.
-	const rotated = await newSyncKey(cookie, 'Amp cloud')
-	await revokeSyncKey(cookie, key)
-	assert.equal((await call('/api/v1/cloud', { key })).status, 401, 'the old sync key')
-	const again = await read(0, rotated)
-	assert.deepEqual([again.key, again.lines.length], [first.key, 3])
-	assert.notEqual((await read(0, otherKey)).key, first.key)
-
-	// What a thread counts is stored like any computer's report, and the person's settings say which computer is their cloud threads.
-	const seed = Buffer.from(first.key, 'base64url')
-	assert.equal(seed.length, 32)
-	const privateKey = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), seed]), format: 'der', type: 'pkcs8' })
-	const cloud = computer({ publicKey: createPublicKey(privateKey), privateKey })
-	const laptop = computer()
-	for (const signed of [cloud, laptop]) {
-		const res = await call('/api/v1/reports', { method: 'POST', body: signed({ engaged_seconds: 600, blocks: [block(now - 1000)] }), key: rotated })
-		assert.equal(res.status, 200, await res.clone().text())
-	}
-	const mine = (await me(cookie)).computers
-	assert.deepEqual(mine.map((c) => c.cloud).sort(), [false, true])
-
-	// A turn that ends in one thread earns minutes from before the count another
-	// thread just made, so a cloud count isn't held to the clock as a computer's
-	// is. Time added to days that were over is flagged for both.
+	// The key cloud threads once signed with was handed out, so what it signs is refused and flagged. Other computers sync as before.
+	const old = oldCloudKeys(id)
+	const refused = await call('/api/v1/reports', { method: 'POST', key, body: computer(old)({ engaged_seconds: 600, blocks: [block(now - 1000)] }) })
+	assert.equal(refused.status, 400)
+	assert.match(await refused.text(), /Retired cloud key/)
+	const laptop = await call('/api/v1/reports', { method: 'POST', key, body: computer()({ engaged_seconds: 600, blocks: [block(now - 1000)] }) })
+	assert.equal(laptop.status, 200, await laptop.clone().text())
 	const admin = await signIn('admin')
 	const { slack_id } = await me(cookie)
-	const sync = async (signed: ReturnType<typeof computer>, engaged_seconds: number, days: Record<string, number>) => {
-		const report = { engaged_seconds, blocks: [block(now - 1000)], days: Object.entries(days).map(([date, engaged_seconds]) => ({ date, engaged_seconds })) }
-		const res = await call('/api/v1/reports', { method: 'POST', body: signed(report), key: rotated })
-		assert.equal(res.status, 200, await res.clone().text())
-		return ((await (await call(`/api/review/person?slack=${slack_id}`, { cookie: admin })).json()) as Review).log[0]!
-	}
-	const today = { [day(now)]: 7800 }
-	let row = await sync(laptop, 7800, today)
-	assert.deepEqual([row.flagged, row.findings.length], [1, 1])
-	assert.match(row.findings[0]!, /Added 2h 00m active time/)
-	row = await sync(cloud, 7800, today)
-	assert.deepEqual([row.flagged, row.findings], [0, []])
-	assert.match(row.remarks.join(' '), /Amp cloud threads/)
-	row = await sync(cloud, 11400, { ...today, [day(now - 10 * DAY)]: 3600 })
-	assert.deepEqual([row.flagged, row.past_added_seconds, row.findings.length], [1, 3600, 1])
+	const log = ((await (await call(`/api/review/person?slack=${slack_id}`, { cookie: admin })).json()) as Review).log
+	assert.deepEqual(log.map((r) => [r.computer_id === old.id, r.flagged]), [[false, 0], [true, 1]])
+	assert.ok(!(await me(cookie)).computers.some((c) => c.id === old.id), 'the refused report made no computer')
 
 	// helios v0.5.2 on a computer still asks to take the events, and is told there are none for it.
-	assert.equal((await call('/api/v1/events?computer=td-aaaaaaaaaaaa&after=0', { key: rotated })).status, 404)
+	assert.equal((await call('/api/v1/events?computer=td-aaaaaaaaaaaa&after=0', { key })).status, 404)
 
 	// Events from before the year a report covers go when more arrive.
-	const env = await server.getWorker<{ DB: { prepare(sql: string): { run(): Promise<unknown> } } }>().getEnv()
 	await env.DB.prepare(`UPDATE relayed_events SET received_at = ${now - 367 * DAY} WHERE event = 'agent.end' AND session = 'T-1'`).run()
 	const newest = line(500, 'agent.end')
-	assert.equal(await send(newest, rotated), 1)
-	assert.deepEqual((await read(0, rotated)).lines, [prompt, later, newest])
+	assert.equal(await send(newest), 1)
+	assert.deepEqual(await kept(), [prompt, newest])
 })
 
 test('reviewers have levels, which decide what they read, whom they add and ban, and what their keys do', async () => {
@@ -2114,15 +2084,11 @@ test('cloud-only work has work blocks, its usage counts once, and the old Amp-cl
 	const tokens = await env.DB.prepare(`SELECT SUM(tokens_in) AS tin, SUM(tokens_out) AS tout FROM prompt_days WHERE user_id = ? AND computer_id = 'cloud'`).bind(id).first<{ tin: number; tout: number }>()
 	assert.deepEqual(tokens, { tin: 12, tout: 5 }, 'the second Stop replaced the turn\'s usage and added nothing')
 
-	// The Amp thread's own count arrives as the report of the person's Amp-cloud computer.
-	const read = (await (await call('/api/v1/cloud?after=0', { key })).json()) as { key: string; lines: string[] }
-	assert.equal(read.lines.length, 2)
-	const privateKey = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.from(read.key, 'base64url')]), format: 'der', type: 'pkcs8' })
-	const counted = computer({ publicKey: createPublicKey(privateKey), privateKey })({ engaged_seconds: 120, blocks: [{ ...block(now - 780_000), project: { key: repo, name: 'cloudy' }, engaged_seconds: 120 }], projects: [{ project: { key: repo, name: 'cloudy' }, engaged_seconds: 120 }] })
-	const stored = await call('/api/v1/reports', { method: 'POST', key, body: counted })
-	assert.equal(stored.status, 200, await stored.clone().text())
-	const ampID = ((await stored.json()) as { account: string }).account
-	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM computers WHERE id = ? AND user_id = ?').bind(ampID, id).first<{ n: number }>())!.n, 1)
+	// Before the site counted cloud threads, each one synced its own count as the person's Amp-cloud computer, and that report stays.
+	const old = oldCloudKeys(id)
+	const counted = JSON.parse(computer(old)({ engaged_seconds: 120, blocks: [{ ...block(now - 780_000), project: { key: repo, name: 'cloudy' }, engaged_seconds: 120 }], projects: [{ project: { key: repo, name: 'cloudy' }, engaged_seconds: 120 }] }, now - 700_000)) as { payload: string; key: string }
+	await env.DB.prepare('INSERT INTO computers (id, user_id, public_key, signature, generated_at, synced_at, since) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(old.id, id, JSON.parse(counted.payload).account, counted.key, now - 700_000, now - 700_000, '365d').run()
+	await env.DB.prepare('INSERT INTO report_chunks (computer_id, seq, data) VALUES (?, 0, ?)').bind(old.id, counted.payload).run()
 
 	// Both are the same sessions, so the person, and reviewers, see one computer: "cloud".
 	assert.deepEqual((await me(cookie)).computers.map((c) => [c.id, c.cloud]), [['cloud', true]])
@@ -2144,7 +2110,7 @@ test('cloud-only work has work blocks, its usage counts once, and the old Amp-cl
 	assert.equal((await call('/api/computers/cloud', { method: 'DELETE', cookie, origin: SITE })).status, 200)
 	assert.deepEqual((await me(cookie)).computers, [])
 	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM computers WHERE user_id = ?').bind(id).first<{ n: number }>())!.n, 0)
-	assert.deepEqual(((await (await call('/api/v1/cloud?after=0', { key })).json()) as { lines: string[] }).lines, [])
+	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM relayed_events WHERE user_id = ?').bind(id).first<{ n: number }>())!.n, 0)
 	assert.deepEqual(((await (await call(`/api/review/person?slack=${slack_id}`, { cookie: admin })).json()) as Seen).activity, [])
 })
 

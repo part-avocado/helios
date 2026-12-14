@@ -20,8 +20,7 @@ import (
 
 // An Amp thread that runs in Amp's cloud has no computer of the person's to
 // keep a journal on. There, the cloud plugin runs `helios hook amp -relay`,
-// which hands each event to the person's helios site. The site keeps them,
-// and a thread that finishes a turn counts them all (cloud.go).
+// which hands each event to the person's helios site, which counts them.
 
 const (
 	// relayOutbox holds cloud events that are waiting to go to the site.
@@ -69,11 +68,10 @@ func queueRelay(outbox string, ev sources.JournalEvent) error {
 	return err
 }
 
-// relaySoon sends the outbox in the background, and with count, because a
-// turn ended, counts the person's cloud threads after. Hooks call it, so it
-// never waits.
-func relaySoon(count bool) {
-	if !count && relayBusy() {
+// relaySoon sends the outbox in the background. Hooks call it, so it never
+// waits.
+func relaySoon() {
+	if relayBusy() {
 		return // the relay running sends this event too, once it is done (runRelay)
 	}
 	exe, err := os.Executable()
@@ -81,9 +79,6 @@ func relaySoon(count bool) {
 		return
 	}
 	cmd := exec.Command(exe, "relay")
-	if count {
-		cmd.Args = append(cmd.Args, "-count")
-	}
 	detach(cmd)
 	if cmd.Start() == nil {
 		cmd.Process.Release()
@@ -139,36 +134,34 @@ func holdRelayLock() (release func(), ok bool) {
 
 // runRelay sends the outbox to the site named by $HELIOS_SERVER, as the
 // person whose sync key is in $HELIOS_KEY. Without both it does nothing,
-// and the events wait. With -count it then counts the person's cloud threads
-// and syncs the result.
+// and the events wait.
 func runRelay(args []string) {
 	fs := flag.NewFlagSet("relay", flag.ExitOnError)
-	count := fs.Bool("count", false, txtFlagCount)
 	verbose := fs.Bool("verbose", false, txtFlagRelayVerbose)
 	fs.Parse(args)
 	// A relay that hooks started leaves the sending to one that is running.
 	release, held := holdRelayLock()
-	if !held && relayBusy() && !*count && !*verbose {
+	if !held && relayBusy() && !*verbose {
 		return
 	}
 	future := 0 // this computer's records the site refused as dated in its future
-	send := func(count bool) (bool, error) {
+	send := func() error {
 		server, err := serverURL("")
 		if err != nil {
-			return false, err
+			return err
 		}
 		key, err := syncKey("", server)
 		if err != nil {
-			return false, err
+			return err
 		}
 		if key == "" {
-			return false, errors.New(txtRelayNoKey)
+			return errors.New(txtRelayNoKey)
 		}
 		client := &http.Client{Timeout: time.Minute}
 		header := http.Header{}
 		if hasFile(localOutbox) {
 			if header, err = computerHeader(); err != nil {
-				return false, err
+				return err
 			}
 			if err := sendOutbox(dataDir(), localOutbox, func(lines []byte) (int, error) {
 				var r eventsReply
@@ -176,19 +169,15 @@ func runRelay(args []string) {
 				future += r.Future
 				return status, err
 			}); err != nil {
-				return false, err
+				return err
 			}
 		}
 		header.Set("X-Helios-Computer", "cloud")
-		err = sendOutbox(dataDir(), relayOutbox, func(lines []byte) (int, error) {
+		return sendOutbox(dataDir(), relayOutbox, func(lines []byte) (int, error) {
 			return relayRequestWith(client, "POST", server+"/api/v1/events", key, lines, nil, header)
 		})
-		if err != nil || !count {
-			return false, err
-		}
-		return true, countCloud(client, server, key, time.Now())
 	}
-	counted, err := send(*count)
+	err := send()
 	// Hooks that found the lock held while this sent started no relay, so
 	// their events wait in the outboxes. They wrote them before looking at
 	// the lock, and this looks after letting it go, so it finds them.
@@ -198,7 +187,7 @@ func runRelay(args []string) {
 			break
 		}
 		if release, held = holdRelayLock(); held {
-			_, err = send(false)
+			err = send()
 		}
 	}
 	keepError("relay", err)
@@ -208,9 +197,6 @@ func runRelay(args []string) {
 		fmt.Print(txtRelaySent)
 		if future > 0 {
 			fmt.Printf(txtRelayFuture, plural(future, txtNounRecord))
-		}
-		if counted {
-			fmt.Print(txtRelayCounted)
 		}
 	}
 }

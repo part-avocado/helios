@@ -43,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh
 Ask the agent to run `~/.local/bin/helios ping`. It checks the variables, key, and hooks, and shows up under Settings, Setup.
 
 > [!WARNING]
-> Anyone who can use the environment can read its variables. A sync key can send and read your hours and Amp cloud events. Revoke it any time under Settings, Setup.
+> Anyone who can use the environment can read its variables. A sync key can send and read your hours. Revoke it any time under Settings, Setup.
 
 <a id="or-commit-the-hooks-to-the-repository"></a>
 ### Commit the hooks

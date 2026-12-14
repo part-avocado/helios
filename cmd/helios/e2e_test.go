@@ -52,14 +52,12 @@ func TestE2E(t *testing.T) {
 	var bodies [][]byte
 	var records []map[string]any
 	var loginComputer string
-	var paths []string
 	allowed := false // set once the person types the code on the site
 	var site *httptest.Server
 	site = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		mu.Lock()
 		bodies = append(bodies, b)
-		paths = append(paths, r.URL.Path)
 		mu.Unlock()
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/login":
@@ -380,10 +378,6 @@ func TestE2E(t *testing.T) {
 	})
 	mu.Lock()
 	defer mu.Unlock()
-	// Counting cloud threads is Amp's, so Claude Code's turn end asks for none.
-	if slices.Contains(paths, "/api/v1/cloud") {
-		t.Error("a Claude Code hook in the cloud counted cloud threads, which only Amp's does")
-	}
 	for _, b := range bodies {
 		if bytes.Contains(b, []byte("marmalade")) {
 			t.Errorf("a request to the site held the prompt text: %.200s", b)

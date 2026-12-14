@@ -128,8 +128,7 @@ class ApplicationController < ActionController::API
       user = need_key
       return json(name: user.name, handle: user.handle, time: Helios.iso(Helios.now_ms), key: Auth.touch_key(request))
     end
-    return json(Events.read(need_key, request.query_parameters)) if call == "GET /api/v1/cloud"
-    raise Refusal.new(404, "Removed. Cloud threads are counted on the server.") if call == "GET /api/v1/events"
+    raise Refusal.new(404, "Removed. Cloud threads are counted on the server.") if call == "GET /api/v1/cloud" || call == "GET /api/v1/events"
     raise Refusal.new(410, "Submissions are no longer supported. Use your dashboard or the review API.") if path == "/api/v1/submissions"
 
     # Signing in and out.

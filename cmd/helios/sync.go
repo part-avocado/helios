@@ -158,7 +158,7 @@ func runSync(args []string) {
 		}
 		// Commits go with the records, which `helios relay` sends.
 		if queueCommits(mergeJournal(transcripts, journalRaws(journal)), now) > 0 {
-			relaySoon(false)
+			relaySoon()
 		}
 		os.WriteFile(stamp, nil, 0o600)
 		return os.WriteFile(filepath.Join(dataDir(), "last-sync"), nil, 0o600)

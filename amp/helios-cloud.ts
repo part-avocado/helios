@@ -187,10 +187,8 @@ export default function (amp: PluginAPI) {
 	}
 
 	// Hands one event to helios, which scores the prompt, keeps only the
-	// counts, and sends them to the site. When a turn ends, helios v0.6.0 or
-	// later also counts the person's cloud threads from what the site holds and
-	// syncs the total, so no computer of theirs is needed. An older helios
-	// only sends, and the site keeps the events until a newer one counts them.
+	// counts, and sends them to the site, which counts the person's cloud
+	// threads, so no computer of theirs is needed.
 	// Failures are ignored so Amp is never blocked.
 	const hand = (bin: string, event: object) =>
 		new Promise<void>((resolve) => {

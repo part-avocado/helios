@@ -120,6 +120,7 @@ module Reports
     entry["report_key"] = kept_key = report_key(user.id, id, now)
     kept = Bridge.background { Store.put_text(kept_key, body) }
     raise ForgedRefusal.new(400, "Invalid report signature (contents modified).") unless valid && public_key
+    raise FlaggedRefusal.new(400, "Retired cloud key. Cloud threads are counted on the server.") if id == Events.cloud_computer(user.id)[:id]
 
     expires = Helios.parse_time(p["expires_at"].is_a?(String) ? p["expires_at"] : "")
     raise refuse("Report timestamp is in the future. Check your computer’s clock.") unless generated && generated <= now + CLOCK_SKEW
@@ -156,7 +157,6 @@ module Reports
     end
     comparable = existing && existing[:days] != "" && existing[:since] == since ? existing : nil
     detail = held.merge("full" => !comparable, "days" => AccountLog.day_changes(comparable && AccountLog.parse_days(comparable[:days]), days))
-    detail["cloud"] = true if id == Events.cloud_computer(user.id)[:id]
     detail.merge!(AccountLog.project_changes(comparable && Helios.parse_stored(comparable[:projects]), projects)) if !comparable || comparable[:projects] != ""
     entry["detail"] = Helios.json(detail)
     entry["flagged"] = AccountLog.findings(entry).any? ? 1 : 0

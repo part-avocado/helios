@@ -21,7 +21,7 @@ The Amp app and [ampcode.com](https://ampcode.com) use a separate plugin, [`heli
 
 ### The key
 
-Amp uses the key to send your hours and read back your cloud events. It can't sign in or change your account.
+Amp uses the key to send your hours. It can't sign in or change your account.
 
 Find "Cloud sessions" in Settings, Setup, Sync keys. **Making a new key disables the old one.** Update `HELIOS_KEY` in Amp. To stop tracking, revoke the key.
 
@@ -55,7 +55,7 @@ At turn end, helios also sends token counts, lines added and removed, and commit
 
 ### How it counts
 
-When a turn finishes or you stop it, helios reads your cloud events from the site and updates the dashboard. Overlapping time counts once. All threads share one source, "Cloud sessions". Days start at midnight UTC.
+Your site counts each event as it arrives and updates the dashboard. Overlapping time counts once. All threads share one source, "Cloud sessions". Days start at midnight UTC.
 
 ### Threads on your Mac
 
