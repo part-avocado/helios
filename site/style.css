@@ -202,6 +202,30 @@ a.link { font-size: 13px; }
 .project-settings .list .item { padding: 10px 12px 10px 16px; font-size: 14px; }
 .project-settings .key-form { margin: 0; }
 .project-settings .key-form input { flex: 1; max-width: 360px; font-family: var(--mono); font-size: 14px; }
+.project-settings .goal-seg { margin: 0; }
+.project-settings .goal-seg button { min-width: 36px; padding: 0 10px; }
+
+/* Weekly goals: a row per project, its week as seven dots, lit on days with any time. */
+.goals { display: grid; gap: 10px; margin: 0 0 16px; padding: 16px 24px; }
+.goal { display: grid; grid-template-columns: minmax(0, 200px) auto auto minmax(0, 1fr); align-items: center; gap: 20px; }
+.goal .g-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 15px; }
+.goal .g-name:hover { text-decoration: underline; }
+.g-days { display: flex; gap: 6px; }
+.g-days i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line); font: 500 11px/1 var(--mono); font-style: normal; color: var(--faint); }
+.g-days i.later { border-style: dashed; opacity: 0.6; }
+.g-days i.now { border-color: var(--text); color: var(--text); }
+.g-days i.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.goal .g-count svg { margin-right: 4px; }
+.goal .g-count { display: inline-flex; align-items: baseline; font: 400 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.goal .g-count b { font-size: 18px; font-weight: 500; color: var(--text); }
+.goal.done .g-count, .goal.done .g-count b { color: var(--good); }
+.goal .g-today { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 640px) {
+	.goals { padding: 14px 16px; }
+	.goal { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+	.g-days { grid-column: 1 / -1; order: 3; }
+	.goal .g-today { display: none; }
+}
 /* The dashboard's filters. While any is on, the bar stays under the nav and
    the viewport has an accent border, so a narrowed page never passes for the
    whole range. Both are plain borders, cheap to draw on any computer. */

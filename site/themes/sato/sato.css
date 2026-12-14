@@ -165,6 +165,7 @@ html[data-look="sato"] .dash #content > .stats { margin: 0; }
 html[data-look="sato"] #filters { order: 0; }
 html[data-look="sato"] #project-settings { order: 1; }
 html[data-look="sato"] #no-data { order: 2; }
+html[data-look="sato"] #goals { order: 3; }
 html[data-look="sato"] #day { order: 3; }
 html[data-look="sato"] .dash #content > .stats { order: 4; }
 html[data-look="sato"] .panel:has(#heatmap) { order: 5; }
@@ -177,6 +178,20 @@ html[data-look="sato"] .look-local { order: 11; margin-top: 36px; }
 @media (max-width: 720px) {
 	html[data-look="sato"] .dash #content { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 }
+
+/* Weekly goals: the name, then the week, each day lit like the band when it had any time. */
+html[data-look="sato"] .goals { gap: 12px; }
+html[data-look="sato"] .goal .g-name { font: 400 15px var(--sans); }
+html[data-look="sato"] .g-days i { border: 1px solid var(--line-2); font: 400 10.5px/1 var(--sans); color: var(--muted); }
+html[data-look="sato"] .g-days i.later { border-color: var(--line); opacity: 1; color: var(--faint); border-style: solid; }
+html[data-look="sato"] .g-days i.now { border-color: var(--ink); color: var(--text); }
+html[data-look="sato"] .g-days i.on { border-color: transparent; background: radial-gradient(circle at 50% 50%, rgb(255 236 214), rgb(255 150 105) 55%, rgb(170 70 150)); color: #1a1220; box-shadow: 0 0 14px rgb(255 150 105 / 0.45); }
+html[data-look="sato"][data-theme="light"] .g-days i.on { background: radial-gradient(circle at 50% 50%, rgb(232 135 175), rgb(226 104 56) 60%, rgb(140 44 26)); color: #fff; box-shadow: 0 0 10px rgb(226 104 56 / 0.35); }
+html[data-look="sato"] .goal .g-count { font: 400 12px var(--sans); }
+html[data-look="sato"] .goal .g-count b { font: 300 22px var(--sans); }
+html[data-look="sato"] .goal.done .g-count, html[data-look="sato"] .goal.done .g-count b { color: var(--text); }
+html[data-look="sato"] .goal.done .g-count svg { color: rgb(255 150 105); }
+html[data-look="sato"][data-theme="light"] .goal.done .g-count svg { color: rgb(226 104 56); }
 
 /* Filters: a quiet line of choices; while any is on, a thin ink frame says the page is narrowed. */
 html[data-look="sato"] .filters { padding: 0; gap: 8px 16px; font-size: 13px; }

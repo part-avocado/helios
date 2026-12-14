@@ -15,6 +15,26 @@ class DashboardTest < ActiveSupport::TestCase
     s
   end
 
+  test "weekly goals count each day with any time, in the visitor's week" do
+    zone = Dashboard.zone("America/New_York")
+    at = ->(s) { (zone.parse(s).to_r * 1000).to_i }
+    block = ->(key, from, to, engaged) { { key: key, name: key.split("/").last, s: at.(from), e: at.(to), engaged: engaged } }
+    blocks = [
+      block.("github.com/a/kite", "2026-12-13 23:30", "2026-12-13 23:50", 1200), # Sunday night here, Monday in UTC
+      block.("github.com/a/kite", "2026-12-14 00:10", "2026-12-14 00:15", 300), # a five-minute visit
+      block.("github.com/a/kite", "2026-12-16 09:00", "2026-12-16 09:02", 120),
+      block.("github.com/a/orbit", "2026-12-15 10:00", "2026-12-15 11:00", 3000),
+      block.("github.com/a/notes", "2026-12-16 10:00", "2026-12-16 11:00", 3000) # no goal
+    ]
+    got = Dashboard.goals(blocks, { "github.com/a/orbit" => 2, "github.com/a/kite" => 3, "github.com/a/new" => 1 }, zone: zone, now: at.("2026-12-16 12:00"))
+    assert_equal "2026-12-14", got["week"]
+    assert_equal [
+      { "key" => "github.com/a/kite", "name" => "kite", "goal" => 3, "days" => [300, 0, 120, 0, 0, 0, 0] },
+      { "key" => "github.com/a/orbit", "name" => "orbit", "goal" => 2, "days" => [0, 3000, 0, 0, 0, 0, 0] },
+      { "key" => "github.com/a/new", "name" => "github.com/a/new", "goal" => 1, "days" => [0] * 7 }
+    ], got["goals"], "the project worked on last first, and a goal without time yet last"
+  end
+
   CASES.each do |c|
     test c["name"] do
       o = c["options"]

@@ -272,8 +272,10 @@
 			const thumb = seg.firstElementChild
 			const place = () => {
 				const on = seg.querySelector('button[aria-pressed="true"]')
-				thumb.hidden = !on || !on.offsetWidth
-				if (thumb.hidden) return
+				// Set only on a change: the observer below sees every write to hidden, even of the same value.
+				const hide = !on || !on.offsetWidth
+				if (thumb.hidden !== hide) thumb.hidden = hide
+				if (hide) return
 				thumb.style.width = `${on.offsetWidth}px`
 				thumb.style.transform = `translateX(${on.offsetLeft}px)`
 			}

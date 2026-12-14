@@ -23,11 +23,14 @@ module Profile
   # choices returns a person's choices for their projects, by project key.
   def choices(user_id)
     DB.all(*choices_query(user_id)).to_h do |r|
-      [r[:project_key], { shown: r[:shown] == 1 }.merge(r[:repos].nil? ? {} : { repos: JSON.parse(r[:repos]) })]
+      [r[:project_key], { shown: r[:shown] == 1 }.merge(r[:repos].nil? ? {} : { repos: JSON.parse(r[:repos]) }, r[:goal].nil? ? {} : { goal: r[:goal] })]
     end
   end
 
-  def choices_query(user_id) = ["SELECT project_key, shown, repos FROM project_settings WHERE user_id = ?", user_id]
+  def choices_query(user_id) = ["SELECT project_key, shown, repos, goal FROM project_settings WHERE user_id = ?", user_id]
+
+  # goals is how many days a week the person wants to work on each project that has a goal, by project key.
+  def goals(user_id) = choices(user_id).filter_map { |key, c| [key, c[:goal]] if c[:goal] }.to_h
 
   def shown?(key, choices) = choices.dig(key, :shown).nil? ? !PublicApi.repo(key).nil? : choices[key][:shown]
 
@@ -117,11 +120,12 @@ module Profile
   def own_projects(user)
     ch, projects = DB.prefetch([choices_query(user.id), *Reports.person_totals_queries(user.id)]) { [choices(user.id), Reports.person_projects(user.id)] }
     projects.map do |p|
-      { key: p[:key], name: p[:name], repo: repos_of(p[:key], ch)[0], repos: repos_of(p[:key], ch), engaged_seconds: p[:engaged_seconds], shown: shown?(p[:key], ch) }
+      { key: p[:key], name: p[:name], repo: repos_of(p[:key], ch)[0], repos: repos_of(p[:key], ch), engaged_seconds: p[:engaged_seconds], shown: shown?(p[:key], ch),
+        goal: ch.dig(p[:key], :goal) }
     end
   end
 
-  # update_project changes one of the owner's projects: public, and repos.
+  # update_project changes one of the owner's projects: public, repos, and goal, days a week from 1 to 7, or null for none.
   def update_project(user, body)
     key = body["key"]
     raise Refusal.new(400, "Missing project key.") unless key.is_a?(String)
@@ -146,8 +150,13 @@ module Profile
       end
       raise Refusal.new(400, "Limit of #{MAX_REPOS} repositories per project.") if repos.length > MAX_REPOS
     end
-    DB.run("INSERT INTO project_settings (user_id, project_key, shown, repos) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (user_id, project_key) DO UPDATE SET shown = ?3, repos = ?4",
-      user.id, key, shown ? 1 : 0, repos && JSON.generate(repos))
+    goal = ch.dig(key, :goal)
+    if body.key?("goal")
+      raise Refusal.new(400, "Set goal to 1–7 days, or null.") unless body["goal"].nil? || (body["goal"].is_a?(Integer) && body["goal"].between?(1, 7))
+      goal = body["goal"]
+    end
+    DB.run("INSERT INTO project_settings (user_id, project_key, shown, repos, goal) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (user_id, project_key) DO UPDATE SET shown = ?3, repos = ?4, goal = ?5",
+      user.id, key, shown ? 1 : 0, repos && JSON.generate(repos), goal)
   end
 
   # update changes the owner's handle, whether the profile is public, and which projects it names.

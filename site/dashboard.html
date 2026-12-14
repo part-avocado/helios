@@ -110,6 +110,8 @@
 				<label class="check"><input type="checkbox" id="ps-public"> <span data-i18n="project.public">Public</span></label>
 			</div>
 			<p class="muted fine" id="ps-public-hint"></p>
+			<h3 data-i18n="project.goal.h3">Weekly goal</h3>
+			<div class="seg goal-seg" id="ps-goal" role="group" aria-label="Days a week" data-i18n-attr="aria-label:project.goal.label"></div>
 			<h3 data-i18n="project.repos.h3">GitHub repositories</h3>
 			<div class="list" id="ps-repos"></div>
 			<form class="key-form" id="ps-add">
@@ -119,6 +121,8 @@
 			<p class="msg" id="ps-msg" role="status" hidden></p>
 		</section>
 		<p class="note-bar" id="no-data" hidden></p>
+		<!-- Weekly goals: days a week on a project, from the owner's project settings. Any day with time on it counts. -->
+		<section class="panel goals" id="goals" aria-label="Weekly goals" data-i18n-attr="aria-label:goals.label" hidden></section>
 		<div class="stats six">
 			<div class="stat"><div class="label" data-i18n="common.engaged">Active</div><div class="value" id="s-total">-</div><div class="hint" id="s-total-hint"></div></div>
 			<div class="stat"><div class="label" id="s-today-label" data-i18n="dash.stat.today">Today</div><div class="value" id="s-today">-</div><div class="hint" id="s-today-hint"></div></div>

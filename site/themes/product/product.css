@@ -222,6 +222,10 @@ html[data-look="product"] .stat, html[data-look="product"] .stats > .stat:first-
 html[data-look="product"] .stats > .stat:first-child { padding-left: 0; }
 html[data-look="product"] .stats > .stat:first-child :is(.label, .hint) { color: inherit; }
 html[data-look="product"] .stat .label, html[data-look="product"] .stats > .stat:first-child .label { font: 400 12px/18px var(--sans); color: var(--muted); }
+html[data-look="product"] .goal .g-name { font: 500 14px var(--sans); }
+html[data-look="product"] .g-days i { border-width: 1px; font: 500 10.5px/1 var(--sans); }
+html[data-look="product"] .goal .g-count { font: 400 12.5px var(--sans); }
+html[data-look="product"] .goal .g-count b { font: 500 17px var(--sans); }
 html[data-look="product"] .stat .value { margin-top: 2px; font: 500 21px/30px var(--sans); letter-spacing: -0.015em; }
 html[data-look="product"] .stat .hint, html[data-look="product"] .stats > .stat:first-child .hint { margin-top: 0; font-size: 12px; line-height: 18px; color: var(--faint); }
 html[data-look="product"] .stats > .stat:first-child .skeleton { background: var(--panel-2); }

@@ -223,6 +223,8 @@ class ApplicationController < ActionController::API
       read = clock.()
       summary = Dashboard.summary(blocks, totals: totals, range: q["days"].to_i, project: q["project"].presence, pick: q["pick"].presence && [q["pick"], q["span"].to_i],
         zone: Dashboard.zone(q["tz"]), now: Helios.now_ms)
+      # Weekly goals are the owner's own, so a reviewer's view leaves them out.
+      summary.merge!(Dashboard.goals(blocks, Profile.goals(user.id), zone: Dashboard.zone(q["tz"]), now: Helios.now_ms)) unless person
       summed = clock.()
       body = Helios.json(about.merge("computers" => computers).merge(summary))
       done = clock.()

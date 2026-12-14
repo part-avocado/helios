@@ -41,5 +41,17 @@ class ProfileTest < ActiveSupport::TestCase
     assert_equal week, JSON.parse(Helios.json(Profile.json(user.handle)))["week"]
     refute_equal "", DB.first("SELECT week FROM computers WHERE user_id = ?", user.id)[:week]
     assert_equal week, without_reports.call { JSON.parse(Helios.json(Profile.json(user.handle)))["week"] }
+
+    # A weekly goal is kept beside the project's other settings, which setting it leaves alone.
+    Profile.update_project(user, { "key" => "github.com/ada/engine", "public" => false })
+    Profile.update_project(user, { "key" => "github.com/ada/engine", "goal" => 3 })
+    engine = Profile.own_projects(user).find { |p| p[:key] == "github.com/ada/engine" }
+    assert_equal [3, false], [engine[:goal], engine[:shown]]
+    assert_equal({ "github.com/ada/engine" => 3 }, Profile.goals(user.id))
+    [0, 8, 2.5, "3"].each do |bad|
+      assert_raises(Refusal, "goal #{bad.inspect}") { Profile.update_project(user, { "key" => "github.com/ada/engine", "goal" => bad }) }
+    end
+    Profile.update_project(user, { "key" => "github.com/ada/engine", "goal" => nil })
+    assert_equal({}, Profile.goals(user.id))
   end
 end

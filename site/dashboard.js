@@ -58,6 +58,7 @@ function render() {
 	$('s-tokens-hint').textContent = t('dash.tokenHint', { read: count(s.tokens_in), written: count(s.tokens_out), cached: count(s.tokens_cached) })
 
 	renderFilters()
+	renderGoals()
 	renderDay()
 	renderHeatmap()
 	renderBars()
@@ -142,6 +143,36 @@ function renderFilters() {
 		chips.push(`<a class="link" href="#blocks-panel">${t('dash.seeBlocks')}</a>`)
 	}
 	$('chips').innerHTML = chips.length ? `<span class="muted">${t('dash.showing')}</span>` + chips.join('') : ''
+}
+
+// renderGoals draws each weekly goal as its week, Monday to Sunday: a dot per
+// day, lit when the project had any time that day, however short, and a count
+// of days lit out of the goal. A day without time stays plain, never marked missed.
+const fmtWeekday = new Intl.DateTimeFormat(LANG, { weekday: 'short', month: 'short', day: 'numeric' })
+const fmtLetter = new Intl.DateTimeFormat(LANG, { weekday: 'narrow' })
+function renderGoals() {
+	const box = $('goals')
+	const goals = (data.goals || []).filter((g) => !only || g.key === only)
+	box.hidden = !goals.length
+	if (!goals.length) return
+	const monday = localDay(data.week)
+	const now = Math.round((localDay(data.today) - monday) / DAY)
+	box.innerHTML = goals.map((g) => {
+		const lit = g.days.filter((s) => s > 0).length
+		const done = lit >= g.goal
+		const dots = g.days.map((s, i) => {
+			const d = addDays(monday, i)
+			const cls = [s > 0 ? 'on' : '', i === now ? 'now' : '', i > now ? 'later' : ''].filter(Boolean).join(' ')
+			return `<i class="${cls}"${tipAttrs(fmtWeekday.format(d), s > 0 ? dur(s) : t('common.noActivity'))}><span>${esc(fmtLetter.format(d))}</span></i>`
+		}).join('')
+		const today = g.days[now] || 0
+		return `<div class="goal${done ? ' done' : ''}" style="--p:${Math.min(1, lit / g.goal)}">
+			<button type="button" class="link g-name" data-project="${esc(g.key)}" title="${esc(t('dash.showOnlyProject'))}">${esc(g.name)}</button>
+			<span class="g-days">${dots}</span>
+			<span class="g-count" aria-label="${esc(t('goals.count', { n: lit, goal: g.goal }))}">${done ? '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}<b>${lit}</b>/${g.goal}</span>
+			<span class="g-today">${today > 0 ? esc(t('goals.today', { time: dur(today) })) : ''}</span>
+		</div>`
+	}).join('')
 }
 
 // renderDay draws one day as a lane per tool, as the homepage shows it: each
@@ -371,6 +402,13 @@ async function showProjectSettings() {
 	panel.hidden = !p
 	if (!p) return
 	$('ps-public').checked = p.shown
+	const goalHTML = [null, 1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" data-goal="${n ?? ''}" aria-pressed="${(p.goal ?? null) === n}"${n ? ` aria-label="${esc(tn('project.goal.days', n))}"` : ''}>${n ?? esc(t('project.goal.off'))}</button>`).join('')
+	// Rebuilt only when it changes, so the product look's sliding thumb (product.js) stays in place.
+	if ($('ps-goal').dataset.html !== goalHTML) {
+		$('ps-goal').dataset.html = goalHTML
+		$('ps-goal').querySelectorAll('button').forEach((b) => b.remove())
+		$('ps-goal').insertAdjacentHTML('beforeend', goalHTML)
+	}
 	const url = `${location.origin}/@${profile.handle}`
 	const link = `<a href="${esc(url)}">${esc(url.replace(/^https?:\/\//, ''))}</a>`
 	$('ps-public-hint').innerHTML = !p.shown ? t('project.public.off') : profile.public ? t('project.public.on', { link }) : t('project.public.profilePrivate', { link })
@@ -403,6 +441,12 @@ async function saveProject(changes, done) {
 }
 
 $('ps-public').addEventListener('change', (e) => saveProject({ public: e.target.checked }, e.target.checked ? t('project.public.nowOn') : t('project.public.nowOff')))
+// A new goal shows on the dashboard at once, from the next answer.
+$('ps-goal').addEventListener('click', async (e) => {
+	const b = e.target.closest('[data-goal]')
+	if (!b || b.getAttribute('aria-pressed') === 'true') return
+	if (await saveProject({ goal: b.dataset.goal ? Number(b.dataset.goal) : null })) load()
+})
 $('ps-add').addEventListener('submit', async (e) => {
 	e.preventDefault()
 	const p = owned?.find((x) => x.key === only)

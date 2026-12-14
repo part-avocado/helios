@@ -1176,7 +1176,7 @@ test('every profile is public by default, and shows no name, Slack ID, or folder
 	const project = (body: object) => call('/api/projects', { method: 'POST', cookie, origin: SITE, body: JSON.stringify(body) })
 	type Owned = { projects: { key: string; repos: string[]; shown: boolean }[] }
 	const owned = async () => ((await (await call('/api/projects', { cookie })).json()) as Owned).projects
-	assert.deepEqual((await owned()).find((x) => x.key === 'github.com/kid/site'), { key: 'github.com/kid/site', name: 'site', repo: 'github.com/kid/site', repos: ['github.com/kid/site'], engaged_seconds: 3600, shown: false })
+	assert.deepEqual((await owned()).find((x) => x.key === 'github.com/kid/site'), { key: 'github.com/kid/site', name: 'site', repo: 'github.com/kid/site', repos: ['github.com/kid/site'], engaged_seconds: 3600, shown: false, goal: null })
 	assert.equal((await project({ key: '/home/kid/game', repos: ['https://github.com/Kid/game.git', 'kid/game-assets', 'github.com/kid/game-assets'] })).status, 200)
 	assert.equal((await project({ key: 'github.com/kid/site', public: true, repos: [] })).status, 200)
 	const both = await owned()

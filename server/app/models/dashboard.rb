@@ -151,6 +151,32 @@ module Dashboard
     }
   end
 
+  # goals is this week's progress, Monday to Sunday in zone, on each project
+  # with a goal (key => days a week): its active seconds each day, so any day
+  # with time on it, however short, counts. The project worked on last comes first.
+  def goals(all, goals, zone:, now:)
+    return { "week" => nil, "goals" => [] } if goals.empty?
+    date = dates(zone)
+    today = Date.parse(date.(now))
+    monday = today - (today.cwday - 1)
+    from = (zone.local(monday.year, monday.month, monday.day).to_r * 1000).to_i
+    last = Hash.new(0)
+    names = {}
+    per_day = Hash.new { |h, k| h[k] = Array.new(7, 0.0) }
+    all.each do |b|
+      next unless goals.key?(b[:key])
+      last[b[:key]] = [last[b[:key]], b[:e]].max
+      names[b[:key]] = b[:name]
+      next if b[:s] < from
+      i = Date.parse(date.(b[:s])) - monday
+      per_day[b[:key]][i] += b[:engaged] if i.between?(0, 6)
+    end
+    list = goals.map do |key, goal|
+      { "key" => key, "name" => names[key] || key, "goal" => goal, "days" => (per_day.key?(key) ? per_day[key] : Array.new(7, 0)).map(&:round) }
+    end
+    { "week" => monday.iso8601, "goals" => list.sort_by { |g| [-last[g["key"]], g["key"]] } }
+  end
+
   # dates returns what turns a time into its date in zone. It asks the zone
   # once for each of its offsets, and writes each date once: asking the zone
   # for each block's date was most of the time a summary took.
