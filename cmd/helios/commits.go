@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"crypto/sha256"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -64,6 +65,72 @@ func readCommits(root string, since time.Time) *commitLines {
 	}
 	cmd.Wait()
 	return c
+}
+
+// gitDirs returns the git folder of the checkout at top, which holds its
+// HEAD, and its repository's common folder, which holds the refs and the
+// config: both are top/.git in a main checkout, and top in a bare
+// repository. It runs no git. ok is false when top is no checkout.
+func gitDirs(top string) (gitdir, common string, ok bool) {
+	dotgit := filepath.Join(top, ".git")
+	info, err := os.Stat(dotgit)
+	switch {
+	case err == nil && info.IsDir():
+		gitdir = dotgit
+	case err == nil:
+		// A worktree's or a submodule's: "gitdir: <its folder in the repository's .git>".
+		b, _ := os.ReadFile(dotgit)
+		line, _, _ := strings.Cut(string(b), "\n")
+		dir, found := strings.CutPrefix(strings.TrimSpace(line), "gitdir:")
+		if !found {
+			return "", "", false
+		}
+		if gitdir = filepath.FromSlash(strings.TrimSpace(dir)); !filepath.IsAbs(gitdir) {
+			gitdir = filepath.Join(top, gitdir)
+		}
+	case exists(filepath.Join(top, "refs")) && exists(filepath.Join(top, "HEAD")):
+		gitdir = top
+	default:
+		return "", "", false
+	}
+	common = gitdir
+	if c, err := os.ReadFile(filepath.Join(gitdir, "commondir")); err == nil {
+		if common = filepath.FromSlash(strings.TrimSpace(string(c))); !filepath.IsAbs(common) {
+			common = filepath.Join(gitdir, common)
+		}
+	}
+	return gitdir, common, true
+}
+
+// refsStamp changes when HEAD, a branch, a tag, or a remote branch of the
+// repository at root moves, as a commit or a fetch moves them, or when its
+// config, which names whose commits count, changes. git replaces a ref
+// through a lock file beside it, which changes its folder's time, so this
+// looks at the folders, not at every ref. It is "none" for a folder that is
+// no checkout.
+func refsStamp(root string) string {
+	gitdir, common, ok := gitDirs(root)
+	if root == "" || !ok {
+		return "none"
+	}
+	var b strings.Builder
+	note := func(path string) {
+		if st, err := os.Stat(path); err == nil {
+			fmt.Fprintf(&b, "%d %d;", st.Size(), st.ModTime().UnixNano())
+		} else {
+			b.WriteString("-;")
+		}
+	}
+	note(filepath.Join(gitdir, "HEAD"))
+	note(filepath.Join(common, "packed-refs"))
+	note(filepath.Join(common, "config"))
+	filepath.WalkDir(filepath.Join(common, "refs"), func(path string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			note(path)
+		}
+		return nil
+	})
+	return b.String()
 }
 
 func (c *commitLines) clone() *commitLines {

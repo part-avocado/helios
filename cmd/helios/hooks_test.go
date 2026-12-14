@@ -316,6 +316,41 @@ func TestHookProject(t *testing.T) {
 	}
 }
 
+// A repository's refsStamp moves with each commit, also one made in a
+// worktree, whose project's folder is the main checkout, and only then, so
+// the dashboard reads a repository's commits again exactly when it must.
+func TestRefsStamp(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	wt := filepath.Join(t.TempDir(), "wt")
+	git := func(dir string, args ...string) {
+		if out, err := exec.Command("git", append([]string{"-C", dir, "-c", "user.email=kid@example.com", "-c", "user.name=Kid"}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git(root, "init", "-q")
+	git(root, "commit", "-q", "--allow-empty", "-m", "first")
+	git(root, "worktree", "add", "-q", "-b", "side", wt)
+	before := refsStamp(root)
+	if before == "none" || refsStamp(root) != before {
+		t.Fatalf("an unchanged repository's stamp is %q, then %q", before, refsStamp(root))
+	}
+	git(root, "commit", "-q", "--allow-empty", "-m", "second")
+	afterMain := refsStamp(root)
+	if afterMain == before {
+		t.Fatal("a commit in the main checkout left the stamp as it was")
+	}
+	git(wt, "commit", "-q", "--allow-empty", "-m", "on the side")
+	if refsStamp(root) == afterMain {
+		t.Fatal("a commit in a worktree left the main checkout's stamp as it was")
+	}
+	if s := refsStamp(t.TempDir()); s != "none" {
+		t.Fatalf("a folder that is no repository has stamp %q, want none", s)
+	}
+}
+
 func TestSetupProject(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")

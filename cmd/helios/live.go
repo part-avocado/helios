@@ -46,6 +46,7 @@ func runLive(claudeDir, codexDir, since string, window time.Duration, rules time
 		if look == nil || began.Sub(lookRead) > lookupLife {
 			look, lookRead = newLookups(localProjects()), began
 		}
+		look.forgetMoved()
 		status, report := liveFrame(look, cache, claudeDir, codexDir, since, began.Add(-window), rules)
 		wait := max(every, liveRest*time.Since(began)).Round(time.Second)
 		head := fmt.Sprintf(txtLiveHead, since, began.Format(txtLiveTimeFormat), wait)

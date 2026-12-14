@@ -223,10 +223,22 @@ type lookups struct {
 	resolve func(sources.Raw) (timeline.Project, string)
 	vocabs  map[string]textscore.Vocab // by project directory
 	commits map[string]*commitLines    // by project directory, as read
+	stamps  map[string]string          // each directory's refsStamp from before its commits were read
 }
 
 func newLookups(resolve func(sources.Raw) (timeline.Project, string)) *lookups {
-	return &lookups{resolve: resolve, vocabs: map[string]textscore.Vocab{}, commits: map[string]*commitLines{}}
+	return &lookups{resolve: resolve, vocabs: map[string]textscore.Vocab{}, commits: map[string]*commitLines{}, stamps: map[string]string{}}
+}
+
+// forgetMoved forgets the commits of each repository whose refs moved since
+// they were read, so a lookups kept between refreshes counts a new commit,
+// which proves time (timeline.Session.Commits), at the next one.
+func (look *lookups) forgetMoved() {
+	for dir := range look.commits {
+		if refsStamp(dir) != look.stamps[dir] {
+			delete(look.commits, dir)
+		}
+	}
 }
 
 // prefetch reads, a few repositories at a time, the commits and vocabularies
@@ -264,9 +276,10 @@ func (look *lookups) prefetch(raws []sources.Raw, root func(int) string, cutoff 
 	}
 	for dir := range needCommits {
 		run(func() {
+			stamp := refsStamp(dir)
 			c := readCommits(dir, cutoff)
 			mu.Lock()
-			look.commits[dir] = c
+			look.commits[dir], look.stamps[dir] = c, stamp
 			mu.Unlock()
 		})
 	}
@@ -341,8 +354,9 @@ func buildSessions(raws []sources.Raw, cutoff time.Time, look *lookups) ([]timel
 			if c == nil {
 				read := look.commits[p.root]
 				if read == nil {
+					stamp := refsStamp(p.root)
 					read = readCommits(p.root, cutoff)
-					look.commits[p.root] = read
+					look.commits[p.root], look.stamps[p.root] = read, stamp
 				}
 				c = read.clone()
 				repos[p.root] = c

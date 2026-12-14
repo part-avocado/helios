@@ -477,33 +477,16 @@ func gitStamp(cwd string) (stamp string, ok bool) {
 		return "", false
 	}
 	for d := filepath.Clean(cwd); ; {
-		dotgit := filepath.Join(d, ".git")
-		info, err := os.Stat(dotgit)
+		_, err := os.Stat(filepath.Join(d, ".git"))
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return "", false
 		}
 		if err == nil {
-			config := filepath.Join(dotgit, "config")
-			if !info.IsDir() {
-				// A worktree's or a submodule's: "gitdir: <its folder in the repository's .git>".
-				b, _ := os.ReadFile(dotgit)
-				line, _, _ := strings.Cut(string(b), "\n")
-				gitdir, found := strings.CutPrefix(strings.TrimSpace(line), "gitdir:")
-				if !found {
-					return "", false
-				}
-				gitdir = filepath.FromSlash(strings.TrimSpace(gitdir))
-				if !filepath.IsAbs(gitdir) {
-					gitdir = filepath.Join(d, gitdir)
-				}
-				common := gitdir
-				if c, err := os.ReadFile(filepath.Join(gitdir, "commondir")); err == nil {
-					if common = filepath.FromSlash(strings.TrimSpace(string(c))); !filepath.IsAbs(common) {
-						common = filepath.Join(gitdir, common)
-					}
-				}
-				config = filepath.Join(common, "config")
+			_, common, found := gitDirs(d)
+			if !found {
+				return "", false
 			}
+			config := filepath.Join(common, "config")
 			st, err := os.Stat(config)
 			if err != nil {
 				return "", false

@@ -75,9 +75,10 @@ func runDashboard(args []string) {
 	// The desktop app asks again a few seconds after each hook event, so
 	// answers reuse what earlier ones read, as live mode does: the files
 	// that haven't changed, and for lookupLife, what git and the projects'
-	// files said. Only a year's files are read, with the slack live mode
-	// gives them; older ones hold no time the dashboard shows. One answer is
-	// worked out at a time, which also keeps an old laptop from doing it twice.
+	// files said, though a repository's commits only until its refs move.
+	// Only a year's files are read, with the slack live mode gives them;
+	// older ones hold no time the dashboard shows. One answer is worked out
+	// at a time, which also keeps an old laptop from doing it twice.
 	var mu sync.Mutex
 	cache := &sources.Cache{}
 	var look *lookups
@@ -89,6 +90,7 @@ func runDashboard(args []string) {
 		if look == nil || now.Sub(lookRead) > lookupLife {
 			look, lookRead = newLookups(localProjects()), now
 		}
+		look.forgetMoved()
 		cutoff := now.AddDate(0, 0, -timelineYear)
 		raws, _ := loadSince(*claudeDir, *codexDir, cutoff.Add(-liveSlack), cache)
 		rep, _ := buildReportWith(look, raws, cutoff, timeline.DefaultRules)
