@@ -4,13 +4,17 @@ Chat logs and prompt text never leave your computer.
 
 ## Read
 
-helios reads timestamps, token counts, line counts, and working folders from your logs.
+helios reads timestamps, token counts, line counts, and working folders from your logs, and your commits from each project's git history.
 
-Prompt text is read only in memory, to count recognized words. It is never stored, printed, or uploaded.
+Prompt text is read only in memory, to count recognized words and spot repeats. It is never stored, printed, or uploaded.
+
+To recognize a project's own words, helios saves the words in its files to the data folder. They stay on this computer.
 
 ## Sent
 
-Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, and word counts. Never its text.
+Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, word counts, and a fingerprint for spotting repeats. Never its text.
+
+`helios sync` sends each of your commits' ID, time, and lines added and removed. Never its message or code. For a GitHub repository, the site asks GitHub whether those commits exist, even if the repository is private.
 
 Each upload names its helios version. `helios sync` also sends the computer's operating system and version, processor architecture, model, core count, and memory rounded to gigabytes, so reviewers can tell your computers apart. Never the computer's name, your username, serial numbers, or network addresses.
 
@@ -21,6 +25,7 @@ Each upload names its helios version. `helios sync` also sends the computer's op
 - **Records** are kept in R2 for good.
 - **Reports** your computers send, with those counts and times, are kept for reviewers.
 - **A deleted account's data** stays for reviewers to audit: its name, Slack ID, computers and their details, records, reports, project names, and log. Deleting your account stops your sync keys and takes down your public profile, and signing in again starts a new, empty account.
+- **Where you signed in from**: each `helios login` keeps the city and country it was asked from.
 - **Your public profile** shows your hours, days, and named projects to anyone, unless you make it private.
 
 ## Check what's sent

@@ -871,10 +871,12 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<h2 id="privacy">Privacy</h2>
 	<p>Chat logs and prompt text never leave your computer.</p>
 	<h3>Read</h3>
-	<p>helios reads timestamps, token counts, line counts, and working folders from your logs.</p>
-	<p>Prompt text is read only in memory, to count recognized words. It is never stored, printed, or uploaded.</p>
+	<p>helios reads timestamps, token counts, line counts, and working folders from your logs, and your commits from each project's git history.</p>
+	<p>Prompt text is read only in memory, to count recognized words and spot repeats. It is never stored, printed, or uploaded.</p>
+	<p>To recognize a project's own words, helios saves the words in its files to the data folder. They stay on this computer.</p>
 	<h3>Sent</h3>
-	<p>Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, and word counts. Never its text.</p>
+	<p>Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, word counts, and a fingerprint for spotting repeats. Never its text.</p>
+	<p><code>helios sync</code> sends each of your commits' ID, time, and lines added and removed. Never its message or code. For a GitHub repository, the site asks GitHub whether those commits exist, even if the repository is private.</p>
 	<p>Each upload names its helios version. <code>helios sync</code> also sends the computer's operating system and version, processor architecture, model, core count, and memory rounded to gigabytes, so reviewers can tell your computers apart. Never the computer's name, your username, serial numbers, or network addresses.</p>
 	<p><strong>Problem reports</strong> go out only when you send one: <strong>Report a problem</strong> on the site, or <code>helios report</code>. The site's sends what you wrote, the page's address without its query, its look, your browser, its recent requests with how long each took, and its recent script errors. The CLI's sends what you wrote, helios's version, the OS, what <code>helios doctor</code> finds, recent sync errors, and the end of <code>sync.log</code>. Neither sends prompt text, stats, or file contents, and anything that looks like a key is removed. Each becomes an issue in the helios team's Linear, linked to your account; the site keeps only a count, so one account can send 5 a day.</p>
 	<h3>Kept</h3>
@@ -882,6 +884,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<li><strong>Records</strong> are kept in R2 for good.</li>
 		<li><strong>Reports</strong> your computers send, with those counts and times, are kept for reviewers.</li>
 		<li><strong>A deleted account's data</strong> stays for reviewers to audit: its name, Slack ID, computers and their details, records, reports, project names, and log. Deleting your account stops your sync keys and takes down your public profile, and signing in again starts a new, empty account.</li>
+		<li><strong>Where you signed in from</strong>: each <code>helios login</code> keeps the city and country it was asked from.</li>
 		<li><strong>Your public profile</strong> shows your hours, days, and named projects to anyone, unless you make it private.</li>
 	</ul>
 	<h3>Check what's sent</h3>
