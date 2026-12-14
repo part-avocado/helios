@@ -11,6 +11,7 @@ function showBan(ban) {
 const esc = (s) => String(s).replace(/[&<>\"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const dur = (sec) => {
 	const m = Math.round(sec / 60)
+	if (sec > 0 && m === 0) return t('common.underMinute')
 	return m < 60 ? t('common.minutesShort', { m }) : t('common.hoursShort', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') })
 }
 
@@ -110,6 +111,14 @@ function setupCommands() {
 	}
 }
 
+// The desktop app's installers for each install tab, from its latest release
+// (helios-sdk), which publishes each under a name without its version too.
+const APP_DOWNLOAD = 'https://github.com/part-avocado/helios-sdk/releases/latest/download/helios-app_'
+const APP_FILES = { mac: ['macos.dmg'], linux: ['amd64.deb', 'linux_amd64.tar.gz'], windows: ['windows_amd64_setup.exe'] }
+const DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const appDownloads = (os) => `<div class="setup-app"><span>${t('setup.app.or')}</span><b>${t('setup.app')}</b>${APP_FILES[os].map((f) =>
+	`<a class="btn small" href="${APP_DOWNLOAD}${f}">${DOWNLOAD_ICON}${f.slice(f.indexOf('.'))}</a>`).join('')}</div>`
+
 // A command, or a prompt, in a box with a Copy button.
 const cmd = (text, kind = '') => `<div class="cmd ${kind}"><code>${esc(text)}</code><button class="copy" type="button">${t('common.copy')}</button></div>`
 const promptBox = (text) => `<div class="prompt"><code>${esc(text)}</code><button class="copy" type="button">${t('common.copy')}</button></div>`
@@ -162,9 +171,9 @@ function renderSetup(el, again = false, start = null) {
 					<button type="button" data-tab="linux" role="tab">${t('os.linux')}</button>
 					<button type="button" data-tab="windows" role="tab">${t('os.windows')}</button>
 				</div>
-				<div class="tab-panel" data-tab="mac">${cmd(sh)}</div>
-				<div class="tab-panel" data-tab="linux">${cmd(sh)}</div>
-				<div class="tab-panel" data-tab="windows">${cmd(ps, 'ps')}</div>
+				<div class="tab-panel" data-tab="mac">${cmd(sh)}${appDownloads('mac')}</div>
+				<div class="tab-panel" data-tab="linux">${cmd(sh)}${appDownloads('linux')}</div>
+				<div class="tab-panel" data-tab="windows">${cmd(ps, 'ps')}${appDownloads('windows')}</div>
 			</div>`
 	// The step that makes path's key, which later steps fill in.
 	const keyStep = {
@@ -215,7 +224,8 @@ function renderSetup(el, again = false, start = null) {
 						<button class="btn primary">${t('setup.connect.go')}</button>
 					</form>
 					<p class="callout warning">${t('setup.connect.fine')}</p>
-					<p class="fine">${t('setup.connect.ping')}</p>`,
+					<p class="fine">${t('setup.connect.ping')}</p>
+					<p class="fine">${t('setup.connect.app')}</p><div class="cmdbox">${cmd(`helios login -server ${location.origin}`, 'plain')}</div>`,
 			},
 		],
 		'claude-code-web': [

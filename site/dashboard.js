@@ -87,11 +87,21 @@ function render() {
 			`<tr><td colspan="8" class="muted">${s.pick ? t('dash.noBlocks') : t('common.noActivityRange')}</td></tr>`)
 	labelCells()
 	// A year with nothing in it says so, and what to do, instead of leaving a page of zeros to explain itself.
-	$('no-data').hidden = s.has_data
-	if (!s.has_data) $('no-data').innerHTML = hosted ? t('dash.noDataHosted') : t('dash.noDataLocal')
+	showNoData()
 	syncURL(only && (s.project?.name || only))
 	showProjectSettings()
 	heliosRendered('dashboard', { data: s })
+}
+
+// The first prompt to reach a dashboard with nothing on it takes the empty
+// message's place for the rest of the visit, so a new setup is seen working.
+let tracking = ''
+function showNoData() {
+	const bar = $('no-data')
+	bar.hidden = !tracking && data.has_data
+	bar.classList.toggle('done', !!tracking)
+	if (tracking) bar.innerHTML = `<span class="tick" aria-hidden="true">✓</span><span>${tracking}</span>`
+	else if (!data.has_data) bar.innerHTML = !hosted ? t('dash.noDataLocal') : viewing ? t('dash.noDataHosted') : `<span class="dot live"></span><span>${t('dash.firstPrompt')}</span>`
 }
 
 // syncURL puts the range, the project, and the day or week picked in the
@@ -539,6 +549,15 @@ function onLive(s) {
 	const text = liveText(s, true)
 	$('live-now').hidden = !text
 	$('live-now').innerHTML = text
+	if (s.working && !tracking && !data?.has_data) {
+		const project = s.working.project?.split('/').pop(), tool = esc(toolName(s.working.tool))
+		tracking = project ? t('dash.tracking', { project: esc(project), tool }) : t('dash.trackingTool', { tool })
+		// Before the first sync, the setup steps' waiting line says it instead.
+		const wait = document.querySelector('#setup .waiting')
+		wait.classList.add('done')
+		wait.innerHTML = `<span class="tick" aria-hidden="true">✓</span><span>${tracking}</span>`
+		if (data) showNoData()
+	}
 	if (wasWorking && s.working?.kind === 'agent') again(20000)
 	wasWorking = !!s.working
 }
