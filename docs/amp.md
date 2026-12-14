@@ -3,7 +3,7 @@
 > [!WARNING]
 > Amp plugins are in beta with limited support. Stats may be inaccurate and YSWS submissions may fail. Codex and Claude Code are more reliable because they save logs locally.
 
-Amp stores threads on its servers. To count threads on this computer, run `helios setup` or `helios setup amp`. This installs `~/.config/amp/plugins/helios.ts`. Start a new thread or run `plugins:reload` in an open thread.
+Amp stores threads on its servers. To count threads on this computer, run `helios setup` or `helios setup amp`. This installs `~/.config/amp/plugins/helios.ts`. Start a new thread or run `plugins: reload` in an open thread.
 
 The plugin records thread starts, prompts, and thread ends and syncs them to your site. Other computers need their own setup. For [Amp for Web](https://ampcode.com) or your phone, use the cloud plugin.
 
@@ -65,7 +65,7 @@ In the Mac app, turn on App Settings, Runner. Choose **This Mac** when starting 
 ## Set up with a prompt
 
 1. On the dashboard or in Settings, Setup, choose **Start setup**, or **Add one** if you already have a source.
-2. Choose **Let your agent do it**.
+2. Choose **On my computer**, then **Let your agent do it**.
 3. Paste the prompt into Claude Code, Codex, or Amp. It includes your server address and no key.
 
 The agent installs helios and runs `helios setup -yes` and `helios login`. Enter the code it shows in the last setup step on your site.

@@ -13,7 +13,7 @@ Your day by tool, an activity heatmap, daily totals, projects, tools, and recent
 The [dashboard on the site](../site/dashboard.html) adds up all your sources. Only you and your server's reviewers can see it. Your [public profile](#profile) shows a summary to anyone.
 
 1. Open the [dashboard](../site/dashboard.html) and choose **Sign in with Hack Club**.
-2. Choose **Start setup** and run the command shown. Type the code your terminal prints and choose **Connect**.
+2. Choose **Start setup**, **On my computer**, and run the command shown. Type the code your terminal prints, then choose **Continue** and **Connect**.
 3. On each other computer: Settings, Setup, **Add one**.
 4. Keep working. helios syncs each time a reply finishes or you stop one. Run `helios sync` to update now.
 
@@ -35,7 +35,8 @@ The [dashboard on the site](../site/dashboard.html) adds up all your sources. On
 | Sources | Each synced source and its last sync. Removing one drops its hours. |
 | Data | Upload a stats file from a computer that can't reach the site: make it with `helios export -o stats.json` and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file. |
 | API | Read keys, for a script or another site to read your stats. See [Public API](run-server.md#public-api). |
-| Account | Name, Slack ID, and join date. Sign out. Delete your account; reviewers keep its data. |
+| Theme | The site's look: Koichi Sato (the default), b2b saas, or Product-style. |
+| Account | Name, Slack ID, join date, and role. Sign out. Delete your account; reviewers keep its data. |
 
 A sync key lets one source send your hours. It can also read your hours and Amp cloud events, but can't sign in or change your account. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only that source.
 

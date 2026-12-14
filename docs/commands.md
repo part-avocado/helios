@@ -16,7 +16,7 @@ Flags for `helios`:
 | `-since` | `7d` | How far back, in hours or days, such as `24h` or `30d`. |
 | `-json` | | Print the report as JSON. |
 | `-l`, `--live` | | Keep the timeline on screen, updating as you work. |
-| `-every` | `3s` | With `-live`, how often to refresh. |
+| `-every` | `3s` | With `-l`, how often to refresh. |
 | `-verbose` | | List log files that couldn't be read. |
 | `-claude-dir`, `-codex-dir` | | Read logs from these folders instead (comma-separated). |
 
@@ -27,6 +27,7 @@ Flags for `helios`:
 | `helios setup` | Find your tools, keep Claude Code history, and install hooks and plugins. |
 | `helios setup amp` | The same, for only the tools you name: `claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `fx`, `vibe`, or `t3`. |
 | `helios setup -project` | Write hooks into this repository for [cloud sessions](cloud.md): `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, and an OpenCode plugin. Name tools, as in `helios setup claude -project`, to write only theirs. |
+| `helios acp -- <command>` | Run an [ACP agent](t3-code.md#acp-agents) and count it. `-tool name` sets the tool it counts as. |
 | `helios status` | Show the synced account, each tool's hooks, records waiting to send, and the last sync. |
 | `helios doctor` | Check everything that affects whether your time counts, and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key. |
 | `helios ping` | Check, end to end, that time recorded here reaches your site, and show which source it counts as. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the prompt's hook has just run. |

@@ -61,6 +61,7 @@
 	<div class="group">Getting started</div>
 	<a href="#quick-start">Quick start</a>
 	<a href="#install">Install</a>
+	<a href="#desktop-app">Desktop app</a>
 	<a href="#setup">helios setup</a>
 	<div class="group">Using helios</div>
 	<a href="#report">The report</a>
@@ -113,11 +114,12 @@
 	<pre><code>curl -fsSL https://raw.githubusercontent.com/part-avocado/helios/main/install.sh | sh</code></pre>
 	<p>Windows (PowerShell):</p>
 	<pre><code>irm https://raw.githubusercontent.com/part-avocado/helios/main/install.ps1 | iex</code></pre>
+	<p>Or install the <a href="#desktop-app">desktop app</a>.</p>
 	<h3>2. Set up</h3>
 	<p>The installer runs <code>helios setup</code>, which asks before each change:</p>
 	<ul>
 		<li>Keep Claude Code transcripts past 30 days.</li>
-		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, and Cursor.</li>
+		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, fx, and T3 Code.</li>
 	</ul>
 	<p>Say yes, then work as usual. See <a href="#setup">helios setup</a>.</p>
 	<h3>3. See your time</h3>
@@ -129,8 +131,8 @@
 	<p>On the site, for all your sources:</p>
 	<ol>
 		<li>Open the <a href="dashboard.html">dashboard</a> and choose <strong>Sign in with Hack Club</strong>.</li>
-		<li>Choose <strong>Start setup</strong>, then <strong>Do it yourself</strong>, and run the command shown. Or choose <strong>Let your agent do it</strong> and paste the prompt into your agent.</li>
-		<li>Type the code your terminal prints, check the source ID matches, and choose <strong>Connect</strong>.</li>
+		<li>Choose <strong>Start setup</strong>, <strong>On my computer</strong>, then <strong>Do it yourself</strong>, and run the command shown. Or choose <strong>Let your agent do it</strong> and paste the prompt into your agent.</li>
+		<li>Type the code your terminal prints and choose <strong>Continue</strong>. Check the source ID matches, then choose <strong>Connect</strong>.</li>
 		<li>On each other computer: Settings, Setup, <strong>Add one</strong>.</li>
 	</ol>
 	<p>Only use Amp in its app or on ampcode.com? See <a href="#amp-cloud">Amp cloud threads</a>. Agents on a remote machine: see <a href="#cloud">Remote sessions</a>.</p>
@@ -178,11 +180,32 @@
 	<p>Needs Go 1.25 or later:</p>
 	<pre><code>go install github.com/part-avocado/helios/cmd/helios@latest</code></pre>
 
+	<h2 id="desktop-app">Desktop app</h2>
+	<p>The <a href="https://github.com/part-avocado/helios-sdk">Helios desktop app</a> shows your time on this computer, by day and by project, updated as you work. It installs and sets up helios for you.</p>
+	<h3>Install</h3>
+	<p>Download the installer from the <a href="https://github.com/part-avocado/helios-sdk/releases/latest">latest release</a>:</p>
+	<table>
+		<tr><th>System</th><th>File</th></tr>
+		<tr><td>Windows</td><td><code>helios-app_&lt;version&gt;_windows_&lt;arch&gt;_setup.exe</code>. No admin rights needed.</td></tr>
+		<tr><td>macOS</td><td><code>helios-app_&lt;version&gt;_macos.dmg</code>. Drag Helios to Applications.</td></tr>
+		<tr><td>Debian, Ubuntu</td><td><code>helios-app_&lt;version&gt;_&lt;arch&gt;.deb</code></td></tr>
+		<tr><td>Other Linux</td><td><code>helios-app_&lt;version&gt;_linux_&lt;arch&gt;.tar.gz</code>. Run <code>helios-app</code> from the folder.</td></tr>
+	</table>
+	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>The installers aren't signed yet. On Windows, choose <strong>More info</strong>, then <strong>Run anyway</strong>. On macOS, open Helios once, then allow it under System Settings, Privacy &amp; Security.</p></div>
+	<h3>Set up</h3>
+	<p>On first start, choose <strong>Start tracking</strong>. The app installs the <code>helios</code> command where the <a href="#install">installer</a> puts it and runs <code>helios setup -yes</code>.</p>
+	<p>Time counts whether the app is open or not.</p>
+	<p>The app doesn't connect to your site. To sync, open a new terminal and run <code>helios login -server https://your-site</code>; see <a href="#server">Sync</a>.</p>
+	<h3>Use</h3>
+	<p>The app shows today, your streak, your day by tool, a year of days, and your projects. A line at the top lights up while an agent works.</p>
+	<p>The About dialog shows the app and helios versions. <strong>Set up again</strong> reruns setup; <strong>Open in browser</strong> opens the same page in your browser.</p>
+	<p>If the app bundles a newer helios than the one installed, it installs it on start. It never replaces a newer one.</p>
+
 	<h2 id="setup">helios setup</h2>
 	<p><code>helios setup</code> shows where it found each tool's logs, then asks before each change:</p>
 	<ul>
 		<li><strong>Keep Claude Code history.</strong> Claude Code deletes transcripts after 30 days. Setup raises <code>cleanupPeriodDays</code> to 3650.</li>
-		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, and <a href="#vibe">Mistral Vibe</a>, to record your work as it happens.</li>
+		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, <a href="#vibe">Mistral Vibe</a>, <a href="#fx">fx</a>, and <a href="#t3-code">T3 Code</a>, to record your work as it happens.</li>
 	</ul>
 	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Setup changes nothing unless you say yes. It keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. <code>-yes</code> accepts everything.</p></div>
 	<h3>Automatic updates and sync</h3>
@@ -234,7 +257,7 @@ helios setup -auto-sync off</code></pre>
 	<p>The <a href="dashboard.html">dashboard on the site</a> adds up all your sources. Only you and your server's reviewers can see it. Your <a href="#profile">public profile</a> shows a summary to anyone.</p>
 	<ol>
 		<li>Open the <a href="dashboard.html">dashboard</a> and choose <strong>Sign in with Hack Club</strong>.</li>
-		<li>Choose <strong>Start setup</strong> and run the command shown. Type the code your terminal prints and choose <strong>Connect</strong>.</li>
+		<li>Choose <strong>Start setup</strong>, <strong>On my computer</strong>, and run the command shown. Type the code your terminal prints, then choose <strong>Continue</strong> and <strong>Connect</strong>.</li>
 		<li>On each other computer: Settings, Setup, <strong>Add one</strong>.</li>
 		<li>Keep working. helios syncs each time a reply finishes or you stop one. Run <code>helios sync</code> to update now.</li>
 	</ol>
@@ -253,7 +276,8 @@ helios setup -auto-sync off</code></pre>
 		<tr><td>Sources</td><td>Each synced source and its last sync. Removing one drops its hours.</td></tr>
 		<tr><td>Data</td><td>Upload a stats file from a computer that can't reach the site: make it with <code>helios export -o stats.json</code> and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file.</td></tr>
 		<tr><td>API</td><td>Read keys, for a script or another site to read your stats. See <a href="#public-api">Public API</a>.</td></tr>
-		<tr><td>Account</td><td>Name, Slack ID, and join date. Sign out. Delete your account; reviewers keep its data.</td></tr>
+		<tr><td>Theme</td><td>The site's look: Koichi Sato (the default), b2b saas, or Product-style.</td></tr>
+		<tr><td>Account</td><td>Name, Slack ID, join date, and role. Sign out. Delete your account; reviewers keep its data.</td></tr>
 	</table>
 	<p>A sync key lets one source send your hours. It can also read your hours and Amp cloud events, but can't sign in or change your account. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only that source.</p>
 	<p>A source syncs to one account. To move it to another, remove it under Sources first.</p>
@@ -374,7 +398,7 @@ helios setup -auto-sync off</code></pre>
 		<li>flags it if its time differs from GitHub's author date, which means the time was changed.</li>
 	</ul>
 	<p>Commits in private repositories show as not checked.</p>
-	<p>The check needs a <code>GITHUB_TOKEN</code> secret on the Worker. Without one, the review app says so.</p>
+	<p>The check needs the site's <a href="#settings"><code>GITHUB_TOKEN</code></a> setting. Without it, the review app says so.</p>
 
 	<h2 id="tokens">Tokens</h2>
 	<p><strong>In</strong> counts uncached input only. <code>helios -json</code> and <code>helios sync</code> report cache reads and writes separately as <code>tokens_cached</code>. These can be high because each tool call resends the conversation.</p>
@@ -452,7 +476,7 @@ HELIOS_KEY=tdk_...</code></pre>
 
 	<h2 id="amp">Amp</h2>
 	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Amp plugins are in beta with limited support. Stats may be inaccurate and YSWS submissions may fail. Codex and Claude Code are more reliable because they save logs locally.</p></div>
-	<p>Amp stores threads on its servers. To count threads on this computer, run <code>helios setup</code> or <code>helios setup amp</code>. This installs <code>~/.config/amp/plugins/helios.ts</code>. Start a new thread or run <code>plugins:reload</code> in an open thread.</p>
+	<p>Amp stores threads on its servers. To count threads on this computer, run <code>helios setup</code> or <code>helios setup amp</code>. This installs <code>~/.config/amp/plugins/helios.ts</code>. Start a new thread or run <code>plugins: reload</code> in an open thread.</p>
 	<p>The plugin records thread starts, prompts, and thread ends and syncs them to your site. Other computers need their own setup. For <a href="https://ampcode.com">Amp for Web</a> or your phone, use the cloud plugin.</p>
 	<h3 id="amp-cloud">Amp cloud threads</h3>
 	<p>The Amp app and <a href="https://ampcode.com">ampcode.com</a> use a separate plugin, <a href="https://github.com/part-avocado/helios/blob/main/amp/helios-cloud.ts"><code>helios-cloud.ts</code></a>. It runs in the cloud without a local install or a computer left on.</p>
@@ -493,7 +517,7 @@ HELIOS_KEY=tdk_...</code></pre>
 	<h3 id="agent-prompt">Set up with a prompt</h3>
 	<ol>
 		<li>On the dashboard or in Settings, Setup, choose <strong>Start setup</strong>, or <strong>Add one</strong> if you already have a source.</li>
-		<li>Choose <strong>Let your agent do it</strong>.</li>
+		<li>Choose <strong>On my computer</strong>, then <strong>Let your agent do it</strong>.</li>
 		<li>Paste the prompt into Claude Code, Codex, or Amp. It includes your server address and no key.</li>
 	</ol>
 	<p>The agent installs helios and runs <code>helios setup -yes</code> and <code>helios login</code>. Enter the code it shows in the last setup step on your site.</p>
@@ -780,7 +804,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>-since</code></td><td><code>7d</code></td><td>How far back, in hours or days, such as <code>24h</code> or <code>30d</code>.</td></tr>
 		<tr><td><code>-json</code></td><td></td><td>Print the report as JSON.</td></tr>
 		<tr><td><code>-l</code>, <code>--live</code></td><td></td><td>Keep the timeline on screen, updating as you work.</td></tr>
-		<tr><td><code>-every</code></td><td><code>3s</code></td><td>With <code>-live</code>, how often to refresh.</td></tr>
+		<tr><td><code>-every</code></td><td><code>3s</code></td><td>With <code>-l</code>, how often to refresh.</td></tr>
 		<tr><td><code>-verbose</code></td><td></td><td>List log files that couldn't be read.</td></tr>
 		<tr><td><code>-claude-dir</code>, <code>-codex-dir</code></td><td></td><td>Read logs from these folders instead (comma-separated).</td></tr>
 	</table>
@@ -790,6 +814,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>helios setup</code></td><td>Find your tools, keep Claude Code history, and install hooks and plugins.</td></tr>
 		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>.</td></tr>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
+		<tr><td><code>helios acp -- &lt;command&gt;</code></td><td>Run an <a href="#acp-agents">ACP agent</a> and count it. <code>-tool name</code> sets the tool it counts as.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
 		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts, and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
 		<tr><td><code>helios ping</code></td><td>Check, end to end, that time recorded here reaches your site, and show which source it counts as. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the prompt's hook has just run.</td></tr>
@@ -820,12 +845,12 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><th>System</th><th>Data folder</th></tr>
 		<tr><td>macOS</td><td><code>~/Library/Application Support/helios</code></td></tr>
 		<tr><td>Windows</td><td><code>%LOCALAPPDATA%\helios</code></td></tr>
-		<tr><td>Other</td><td><code>~/.local/share/helios</code></td></tr>
+		<tr><td>Other</td><td><code>~/.local/share/helios</code>, or <code>$XDG_DATA_HOME/helios</code></td></tr>
 	</table>
 	<p><code>HELIOS_DATA_DIR</code> sets another folder.</p>
 	<table>
 		<tr><th>Item</th><th>Location</th></tr>
-		<tr><td>Journal</td><td>The data folder. Hooks write a line here for each event.</td></tr>
+		<tr><td>Journal</td><td><code>events-YYYY-MM.jsonl</code> in the data folder. Hooks write a line here for each event.</td></tr>
 		<tr><td>Server and sync key</td><td><code>server</code> and <code>key</code> in the data folder. <code>HELIOS_SERVER</code> and <code>HELIOS_KEY</code> override them.</td></tr>
 		<tr><td>Account key</td><td><code>account.key</code> in the data folder. Keep it private. Deleting it starts a new account.</td></tr>
 		<tr><td>Project words</td><td><code>vocab</code>: names used in your projects from the past week, so hooks count them as words. Updated once a day. Never leaves your computer.</td></tr>
@@ -932,7 +957,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<li><a href="#cloudflare">On Cloudflare</a>: a Worker runs the same image as a container, with its data in D1 and R2.</li>
 	</ul>
 	<h3>Run locally</h3>
-	<p>You need Ruby 3.4 and Node.js 22 or later.</p>
+	<p>You need Ruby 3.4 and Node.js 22.18 or later.</p>
 	<pre><code>cd server
 bundle install
 cd ../worker
@@ -1042,7 +1067,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 	<p>A flag is a reason to ask, not proof.</p>
 	<h4>Tools for reviewing fast</h4>
 	<ul>
-		<li><strong>Search (⌘K or Ctrl K):</strong> jump to a person, one of the open person's projects, or an action. Shift-Enter on a project adds it to the tally.</li>
+		<li><strong>Search (⌘K or Ctrl K):</strong> jump to a person, one of the open person's projects, or an action. Shift-Enter on a project, or <code>A</code> on its page, adds it to the tally.</li>
 		<li><strong>Filter and order projects:</strong> on a person's page, press <code>/</code> to filter their projects by name, and pick an order. Recently opened people are listed on Home.</li>
 		<li><strong>Step through projects:</strong> on a project, <code>[</code> and <code>]</code> go to the previous and next one, and <code>U</code> goes back to the person.</li>
 		<li><strong>Time tally (<code>T</code>):</strong> adds up engaged time across any of a person's projects. Set a window for all of them, trim each project to its own window, and cut stretches out, by typing times or by dragging across a project's strip (Shift-drag keeps only that stretch). Time on two projects at once can be counted once. Copy the total in hours, or a summary to paste. The tally lives in the browser tab only; nothing is saved or sent.</li>

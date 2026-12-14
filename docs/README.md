@@ -6,6 +6,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 
 - [Quick start](quick-start.md)
 - [Install](install.md)
+- [Desktop app](desktop-app.md)
 - [helios setup](setup.md)
 
 ## Using helios

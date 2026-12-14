@@ -29,4 +29,4 @@ For each commit GitHub has, the review app also:
 
 Commits in private repositories show as not checked.
 
-The check needs a `GITHUB_TOKEN` secret on the Worker. Without one, the review app says so.
+The check needs the site's [`GITHUB_TOKEN`](run-server.md#settings) setting. Without it, the review app says so.
