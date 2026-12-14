@@ -53,11 +53,9 @@ html:not([data-theme="light"]) .hero .scene { top: 0; height: 100%; -webkit-mask
 .under { margin-top: 10px; font-size: 14px; color: var(--muted); }
 .hero a:not(.btn, .link) { color: var(--text); }
 
-/* The sample day, in a frosted frame over the land, as the dashboard shows it. */
+/* The sample day, one card over the land, as the dashboard shows it. */
 .stage { position: relative; width: min(100%, 640px); margin: 72px 0 0; padding-bottom: 56px; }
-.frame { padding: 7px; border-radius: 26px; background: color-mix(in srgb, var(--panel) 52%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--panel) 70%, transparent), 0 34px 80px -28px rgb(10 30 40 / 0.55); text-align: left; }
-.day { min-height: 364px; border-radius: 19px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.day { min-height: 480px; border-radius: var(--r-lg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line), 0 34px 80px -28px rgb(10 30 40 / 0.55); overflow: hidden; text-align: left; }
 .stage figcaption { margin-top: 14px; font-size: 13px; color: var(--muted); }
 html:not([data-theme="light"]) .stage figcaption { color: var(--text); opacity: 0.75; }
 
@@ -66,12 +64,12 @@ html:not([data-theme="light"]) .stage figcaption { color: var(--text); opacity: 
 /* Caveat has no Japanese, so the hand there is a fallback face, set a little smaller. */
 html[lang="ja"] .hand { font-size: 18px; line-height: 1.3; }
 .hand svg { position: absolute; width: 90px; height: 60px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.hand.late { right: calc(100% + 18px); top: 52px; rotate: -6deg; }
-.hand.late svg { left: 60%; top: 100%; }
-.hand.evening { left: calc(100% + 18px); top: 96px; rotate: 5deg; }
-.hand.evening svg { right: 60%; top: 100%; }
+.hand.late { right: calc(100% + 48px); top: 40px; rotate: -6deg; }
+.hand.late svg { left: 55%; top: 100%; }
+.hand.evening { left: calc(100% + 48px); top: 112px; rotate: 5deg; }
+.hand.evening svg { right: 55%; top: 100%; }
 /* Without room beside the card, the notes sit under it, still by hand. */
-@media (max-width: 1040px) {
+@media (max-width: 1140px) {
 	.hand { position: static; display: inline-block; width: auto; max-width: 18em; margin: 16px 10px 0; padding: 4px 12px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 80%, transparent); rotate: -2deg; }
 	.hand.evening { rotate: 2deg; }
 	.hand svg { display: none; }

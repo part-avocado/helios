@@ -108,6 +108,8 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 code, pre { font-family: var(--mono); font-size: 0.86em; }
 :not(pre) > code { background: var(--panel-2); border-radius: var(--r-sm); padding: 2px 6px; }
 h1, h2, h3 { line-height: 1.15; }
+/* Japanese headlines break between phrases, not inside one (where the browser can tell). */
+html[lang="ja"] :is(h1, h2, h3) { word-break: auto-phrase; }
 .wrap { max-width: 1152px; margin: 0 auto; padding: 0 32px; }
 .muted { color: var(--muted); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -319,7 +321,7 @@ footer a { color: var(--text); }
 	.nav .account { margin-left: 2px; }
 	/* Docs, and Settings and Review, which the account menu has, make room for the app's own pages. */
 	html:is([data-hosted], :not([data-web])) .nav .docs-link, html[data-hosted] .nav :is(.settings-link, .links .staff-only) { display: none; }
-	html:is([data-hosted], :not([data-web])) .nav .brand { font-size: 0; } /* the logo stands alone; the name would not fit */
+	html:is([data-hosted], :not([data-web]), [lang="ja"]) .nav .brand { font-size: 0; } /* the logo stands alone; the name would not fit */
 	html[data-hosted] body .nav .links { gap: 0; }
 	html[data-hosted] body .nav .links a { padding: 0 5px; }
 	html[data-hosted] body .nav .links a::after { left: 5px; right: 5px; }

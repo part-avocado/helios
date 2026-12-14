@@ -161,6 +161,8 @@ html[data-look="product"] .btn.danger.fill { box-shadow: none; }
 html[data-look="product"] :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea) { height: 32px; padding: 0 10px; border-color: var(--line-2); border-radius: 6px; font: 13px var(--sans); }
 html[data-look="product"] :where(select) { padding-right: 30px; background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%; background-size: 4px 4px; }
 html[data-look="product"] :where(textarea) { height: auto; padding: 8px 10px; }
+/* The review app's search fields are bare inputs in a styled box: they keep its height and the room beside its icon. */
+html[data-look="product"] :is(.rv-find, .pfind, .pal-input) input { height: 100%; padding: 0; }
 html[data-look="product"] :where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { outline-width: 3px; outline-color: color-mix(in srgb, var(--accent) 22%, transparent); }
 html[data-look="product"] :where(input[type="checkbox"], input[type="radio"]) { width: 16px; height: 16px; }
 html[data-look="product"] .copy { height: 26px; min-width: 60px; padding: 0 10px; border-radius: 6px; font: 500 12px var(--sans); }
@@ -171,8 +173,9 @@ html[data-look="product"] .chip:active { transform: scale(0.97); }
 html[data-look="product"] .chip svg { width: 10px; height: 10px; opacity: 0.6; }
 @keyframes pd-chip { from { opacity: 0; transform: translateY(2px) scale(0.96); } }
 html[data-look="product"] .msg { padding: 8px 12px; border-radius: 6px; font-size: 13px; }
-html[data-look="product"] dialog.modal { padding: 22px 22px 18px; border-radius: 12px; }
+html[data-look="product"] dialog.modal { padding: 22px 22px 18px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); }
 html[data-look="product"] dialog.modal::backdrop { background: rgb(0 0 0 / 0.35); backdrop-filter: none; }
+html[data-look="product"]:not([data-theme="light"]) dialog.modal::backdrop { background: rgb(0 0 0 / 0.6); } /* a dark page needs more shade to set the popup apart */
 html[data-look="product"] dialog.modal[open] { animation: pd-menu 160ms var(--ease); }
 html[data-look="product"] dialog.modal h2 { font: 500 18px/1.3 var(--sans); letter-spacing: -0.01em; }
 html[data-look="product"] .ban-banner { padding: 12px 16px; border-radius: 8px; }
@@ -204,6 +207,7 @@ html[data-look="product"] .filter { gap: 8px; font-size: 12px; font-weight: 400;
 html[data-look="product"] .filter select { width: 190px; }
 html[data-look="product"] .filter input { width: 150px; }
 html[data-look="product"] .filter :is(select, input) { height: 28px; font-size: 13px; }
+@media (max-width: 640px) { html[data-look="product"] .filter :is(select, input) { width: 100%; } }
 html[data-look="product"] .chips { gap: 6px; font-size: 12px; }
 html[data-look="product"] .chips > .muted { font-size: 12px; }
 html[data-look="product"] body.filtered .filters { top: 48px; margin-left: -28px; margin-right: -28px; padding: 8px 28px; border: 0; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 96%, var(--accent)); }
@@ -219,7 +223,7 @@ html[data-look="product"] .stats > .stat:first-child { padding-left: 0; }
 html[data-look="product"] .stats > .stat:first-child :is(.label, .hint) { color: inherit; }
 html[data-look="product"] .stat .label, html[data-look="product"] .stats > .stat:first-child .label { font: 400 12px/18px var(--sans); color: var(--muted); }
 html[data-look="product"] .stat .value { margin-top: 2px; font: 500 21px/30px var(--sans); letter-spacing: -0.015em; }
-html[data-look="product"] .stat .hint, html[data-look="product"] .stats > .stat:first-child .hint { margin-top: 0; font-size: 12px; line-height: 18px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-look="product"] .stat .hint, html[data-look="product"] .stats > .stat:first-child .hint { margin-top: 0; font-size: 12px; line-height: 18px; color: var(--faint); }
 html[data-look="product"] .stats > .stat:first-child .skeleton { background: var(--panel-2); }
 @media (max-width: 1000px) { html[data-look="product"] .stats.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } html[data-look="product"] .stats.six > .stat:nth-child(4) { padding-left: 0; } }
 @media (max-width: 640px) {
@@ -235,7 +239,9 @@ html[data-look="product"] .panel { padding: 0; border: 0; border-radius: 0; back
 html[data-look="product"] .panel h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; font: 500 13px/20px var(--sans); letter-spacing: 0; }
 html[data-look="product"] .panel h2 small { margin-left: auto; font: 400 12px var(--sans); color: var(--muted); }
 html[data-look="product"] .panel.day-panel { overflow: visible; }
-@media (max-width: 900px) { html[data-look="product"] .panels { grid-template-columns: minmax(0, 1fr); } }
+/* A person in review: the account's facts beside the wider table of computers, which needs the room. */
+html[data-look="product"] .review .panels { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+@media (max-width: 900px) { html[data-look="product"] :is(.panels, .review .panels) { grid-template-columns: minmax(0, 1fr); } }
 /* Sections rise into place, in turn, the first time the numbers arrive. */
 html[data-look="product"] body.pd-in :is(.panels > *, .stats) { animation: pd-rise 300ms var(--ease) both; }
 html[data-look="product"] body.pd-in .panels > :nth-child(2) { animation-delay: 40ms; }
@@ -336,6 +342,7 @@ html[data-look="product"] .settings .side { gap: 2px; border-bottom: 1px solid v
 html[data-look="product"] .settings .side a { height: 28px; padding: 0 10px; gap: 8px; border-radius: 6px; font-size: 13px; font-weight: 500; }
 html[data-look="product"] .settings .side a:hover { background: var(--hover); }
 html[data-look="product"] .settings .side a[aria-current="page"] { background: var(--sel); font-weight: 500; }
+html[data-look="product"] .settings .side a[aria-current="page"]::after { display: none; } /* the pill marks it; no line under it too */
 html[data-look="product"] .pane { max-width: 720px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 html[data-look="product"] .pane:not([hidden]) { animation: pd-rise 220ms var(--ease); }
 html[data-look="product"] .pane h2 { font: 500 18px/26px var(--sans); letter-spacing: -0.015em; }
@@ -363,7 +370,10 @@ html[data-look="product"] .docs aside { top: 72px; font-size: 13px; }
 html[data-look="product"] .docs aside a { padding: 4px 0 4px 12px; border-left: 1px solid var(--line); }
 html[data-look="product"] .docs aside a:hover, html[data-look="product"] .docs aside a.active { border-left: 1px solid var(--accent); }
 html[data-look="product"] .docs aside .group { font: 500 11px/1.2 var(--sans); text-transform: none; color: var(--faint); }
-html[data-look="product"] .doc-search input { height: 32px; font-size: 13px; }
+html[data-look="product"] .doc-search input { height: 32px; padding-left: 32px; font-size: 13px; }
+@media (hover: none) {
+	html[data-look="product"] .docs .code pre { padding: 6px 16px 6px 8px; }
+}
 html[data-look="product"] .docs article > p, html[data-look="product"] .docs article li { font-size: 15px; line-height: 1.65; }
 html[data-look="product"] .docs article h1 { font: 500 clamp(28px, 3.4vw, 36px)/1.15 var(--sans); letter-spacing: -0.025em; }
 html[data-look="product"] .docs article h2 { font: 500 21px/1.3 var(--sans); letter-spacing: -0.02em; margin-top: 48px; padding-top: 24px; scroll-margin-top: 64px; }
@@ -388,7 +398,8 @@ html[data-look="product"] .back { font-size: 13px; }
 html[data-look="product"] body.home :is(h1, h2) { font-family: var(--sans); font-weight: 500; letter-spacing: -0.03em; }
 html[data-look="product"] body.home :is(h1, h2) i { font-style: normal; color: var(--accent); }
 html[data-look="product"] body.home .hand { font-family: var(--sans); font-size: 13px; }
-html[data-look="product"] body.home :is(.card, .frame, .install) { border-radius: 10px; box-shadow: none; }
+html[data-look="product"] body.home :is(.card, .install) { border-radius: 10px; box-shadow: none; }
+html[data-look="product"] body.home .day { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
 html[data-look="product"] body.home .hero .scene { opacity: 0.35; }
 html[data-look="product"] body.home .eyebrow { font: 500 12px var(--sans); }
 /* The home page's bar stays the floating pill, padded as a pill. The flat bar's padding grows with the window,
@@ -469,7 +480,8 @@ html[data-look="product"] .pd-key span > i:not(.pd-hatch) { width: 8px; height: 
 html[data-look="product"] .pd-key .pd-solid { margin-left: auto; color: var(--faint); }
 html[data-look="product"] .pd-solid-key { width: 14px !important; height: 8px !important; background: linear-gradient(90deg, var(--muted) 55%, color-mix(in srgb, var(--muted) 25%, transparent) 55%); }
 html[data-look="product"] #day .sessions { border-top: 1px solid var(--line); }
-html[data-look="product"] #day .sessions li { padding: 7px 0; font-size: 13px; }
+html[data-look="product"] #day .sessions li { font-size: 13px; }
+html[data-look="product"] .day-panel .sessions li { padding: 7px 0; }
 html[data-look="product"] #day .sessions li small { color: var(--muted); font-size: 12px; }
 html[data-look="product"] #day .sessions i { width: 8px; height: 8px; border-radius: 2px; }
 html[data-look="product"] #day .sessions .when { font: 12px var(--sans); font-variant-numeric: tabular-nums; }
@@ -487,7 +499,9 @@ html[data-look="product"] .pd-wb { position: absolute; top: calc(3px + var(--l, 
 html[data-look="product"] .pd-wb::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--e); background: var(--c); opacity: 0.9; }
 html[data-look="product"] .pd-wb:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px var(--c), 0 0 0 2px var(--bg), 0 0 0 3px var(--c); outline: none; }
 html[data-look="product"] .pd-wticks { margin-left: 74px; margin-right: 74px; }
-@media (max-width: 520px) { html[data-look="product"] .pd-wrow { grid-template-columns: 44px minmax(0, 1fr) 52px; gap: 8px; } html[data-look="product"] .pd-wticks { margin-left: 52px; margin-right: 60px; } }
+html[data-look="product"] .pd-wrow b { white-space: nowrap; }
+/* Narrow enough for a phone, wide enough for 12日(土) and 5時間37分. */
+@media (max-width: 520px) { html[data-look="product"] .pd-wrow { grid-template-columns: 54px minmax(0, 1fr) 60px; gap: 6px; font-size: 11.5px; } html[data-look="product"] .pd-wticks { margin-left: 60px; margin-right: 66px; } }
 
 /* A public profile's head */
 html[data-look="product"] .avatar.profile-pic { width: 56px; height: 56px; border-radius: 14px; font-size: 22px; box-shadow: none; }

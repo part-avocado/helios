@@ -129,6 +129,8 @@ html[data-look="sato"] .btn.danger.fill { background: var(--bad); border-color: 
 html[data-look="sato"] .copy { height: 26px; border-radius: var(--r-sm); font-weight: 400; font-size: 12px; }
 html[data-look="sato"] :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]), select, textarea) { height: 32px; border-radius: var(--r-md); border-color: var(--line-2); background: none; font-size: 13px; }
 html[data-look="sato"] :where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { border-color: var(--ink); outline: 1px solid var(--ink); }
+/* The review app's search fields are bare inputs in a styled box: they keep its height. */
+html[data-look="sato"] :is(.rv-find, .pfind, .pal-input) input { height: 100%; }
 html[data-look="sato"] :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ink); width: 16px; height: 16px; }
 html[data-look="sato"] .seg { padding: 2px; border-radius: 7px; background: none; box-shadow: inset 0 0 0 1px var(--line); }
 html[data-look="sato"] .seg button { min-height: 26px; padding: 0 11px; border-radius: 5px; font-size: 12.5px; font-weight: 400; }
@@ -305,6 +307,9 @@ html[data-look="sato"] .settings > .side a { padding: 10px 12px; font-size: 13px
 html[data-look="sato"] .settings > .side a[aria-current="page"] { color: var(--text); font-weight: 400; }
 html[data-look="sato"] .settings > .side a[aria-current="page"]::after { height: 1.5px; background: var(--ink); }
 html[data-look="sato"] .settings > .side svg { display: none; }
+/* The first section lines up with the title above it. */
+html[data-look="sato"] .settings > .side a:first-child { padding-left: 0; }
+html[data-look="sato"] .settings > .side a:first-child::after { left: 0; }
 html[data-look="sato"] .pane { padding: 0; }
 html[data-look="sato"] .pane h2 { font: 300 22px/1.2 var(--sans); letter-spacing: -0.01em; }
 html[data-look="sato"] .pane h3 { font-size: 13px; font-weight: 500; }
@@ -349,8 +354,6 @@ html[data-look="sato"] body.home :is(h1, h2) i { font-style: normal; color: var(
 html[data-look="sato"] body.home :is(.scene, .hand) { display: none; }
 html[data-look="sato"] .home .nav { top: 0; width: auto; height: 52px; margin: 0; padding: 0 max(32px, calc(50% - 544px)); border-radius: 0; border-bottom: 0; box-shadow: none; }
 html[data-look="sato"] body.home :is(.card, .day, .install, .eyebrow) { border-radius: var(--r-md); background: none; box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
-/* The sample day is one box: its frame goes. */
-html[data-look="sato"] body.home .frame { padding: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 html[data-look="sato"] body.home .card:hover { transform: none; }
 
 /* The review app: the same palette and flat type. */

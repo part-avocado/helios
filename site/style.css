@@ -220,7 +220,7 @@ body.filtered::after { content: ""; position: fixed; inset: 0; z-index: 40; bord
 @media (max-width: 640px) {
 	body.filtered .filters { position: static; }
 	.filters { gap: 10px; padding: 12px; }
-	.filter { display: grid; grid-template-columns: 64px minmax(0, 1fr); width: 100%; }
+	.filter { display: grid; grid-template-columns: 6em minmax(0, 1fr); width: 100%; } /* 6em fits プロジェクト on one line */
 	.filter :is(select, input) { width: 100%; }
 	.filters .chips { flex-basis: 100%; }
 	.filters #f-clear { width: 100%; margin: 0; }
@@ -497,6 +497,8 @@ td > .tag:first-child { margin-left: 0; }
 .authorize form .btn + .btn { margin-top: 10px; }
 .back { margin: 22px 0 0; font-size: 14px; color: var(--muted); }
 .back a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.back + .back { margin-top: 12px; }
+.back .theme { display: inline-grid; } /* centered under the link, as the line's text is */
 
 /* Settings, API: making a read key, and the calls it can make */
 .key-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 0 14px; }
@@ -508,3 +510,12 @@ td > .tag:first-child { margin-left: 0; }
 table.api-calls th, table.api-calls td { text-align: left; }
 table.api-calls td { white-space: normal; vertical-align: top; font-size: 14px; }
 table.api-calls td:first-child { white-space: nowrap; }
+/* On a phone the two columns don't fit side by side: each call sits over what it returns. */
+@media (max-width: 640px) {
+	table.api-calls, table.api-calls tbody, table.api-calls tr { display: block; }
+	table.api-calls tr:has(th) { display: none; }
+	table.api-calls tr { padding: 10px 0; border-bottom: var(--sep); }
+	table.api-calls tr:last-child { border-bottom: 0; }
+	table.api-calls tr > td { display: block; padding: 0; border: 0; }
+	table.api-calls tr > td:first-child { margin-bottom: 6px; white-space: normal; overflow-wrap: anywhere; }
+}

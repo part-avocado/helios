@@ -47,7 +47,7 @@ function drawDay(box) {
 			.join('')
 		return `<div class="lane"><span>${name}</span><div class="track">${pills}</div></div>`
 	}).join('')
-	const recent = DAY.slice(-3)
+	const recent = DAY.slice()
 		.reverse()
 		.map((s) => `<li style="--c:var(--t-${s.tool})"><i></i><span>${s.project}</span><span class="when">${clock(s.from)}–${clock(s.to)}</span><b>${duration(engaged(s))}</b></li>`)
 		.join('')
