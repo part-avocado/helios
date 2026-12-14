@@ -67,7 +67,7 @@
 		"common.projects": "Projects",
 		"common.project": "Project",
 		"common.noActivity": "No activity",
-		"common.noActivityRange": "No data satisifies this range.",
+		"common.noActivityRange": "No data satisfies this range.",
 		"common.streak": "Streak",
 		"common.streakHint": "days in a row",
 		"common.day_one": "{n} day",
