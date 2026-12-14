@@ -57,6 +57,8 @@
 		"problem.label": "What happened?",
 		"problem.placeholder": "Type something here...",
 		"problem.send": "Send report",
+		"problem.sent": "Sent. Thanks for reporting this!",
+		"problem.close": "Close",
 		"footer.credit": "helios - AGPLv3 - made by <a href='https://github.com/part-avocado'>part-avocado</a>",
 		"footer.creditDocs": "helios - AGPLv3",
 
@@ -617,6 +619,8 @@
 		"problem.label": "何が起きましたか？",
 		"problem.placeholder": "ここに入力...",
 		"problem.send": "報告を送る",
+		"problem.sent": "送信しました。報告ありがとうございます！",
+		"problem.close": "閉じる",
 		"footer.credit": "helios - AGPLv3 - <a href='https://github.com/part-avocado'>part-avocado</a> 制作",
 		"footer.creditDocs": "helios - AGPLv3",
 

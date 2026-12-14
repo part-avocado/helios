@@ -38,7 +38,8 @@ module Problems
     raise Refusal.new(413, "Too long (max #{MAX_TEXT} characters).") if description.length > MAX_TEXT
     trace = body["trace"] && redact(JSON.pretty_generate(body["trace"]))
     raise Refusal.new(413, "Trace too large.") if trace && trace.bytesize > MAX_TRACE
-    limit!(user.id)
+    now = Helios.now_ms
+    limit!(user.id, now)
     who = [user.name.presence, user.handle.presence && "@#{user.handle}"].compact.join(" ").presence || "account #{user.id}"
     markdown = <<~MD
       #{via == "cli" ? "CLI" : "Website"} report by [#{who.gsub(/[\[\]]/, "")}](#{base_url}/review/#/person/id:#{user.id}), account #{user.id}.
@@ -46,7 +47,12 @@ module Problems
       #{fence(description, "text")}
     MD
     markdown += "\n**Trace:**\n\n#{fence(trace, "json")}\n" if trace
-    { id: create_issue(description.lines.first.strip.truncate(80), markdown) }
+    begin
+      { id: create_issue(description.lines.first.strip.truncate(80), markdown) }
+    rescue Refusal
+      unlimit!(user.id, now)
+      raise
+    end
   end
 
   # limit! counts one more report from user_id today (UTC), and refuses one
@@ -64,6 +70,13 @@ module Problems
     ]).map { |r| r[:rows].first&.dig(:n) }
     raise Refusal.new(429, "Daily limit of #{PER_ACCOUNT} reports reached. Try again tomorrow.", { "Retry-After" => "3600" }) if mine > PER_ACCOUNT
     raise Refusal.new(429, "Site report limit reached for today. Try tomorrow or open an issue at https://github.com/part-avocado/helios/issues.", { "Retry-After" => "3600" }) if site.nil? || site > PER_SITE
+  end
+
+  # unlimit! takes back the count limit! added for a report that didn't reach
+  # Linear, so trying again after a failure doesn't use up the day's reports.
+  def unlimit!(user_id, now)
+    window = (now / Helios::DAY + 1) * 1440
+    DB.batch(["problem:#{user_id}", "problem:site"].map { |key| ["UPDATE rate_limits SET n = n - 1 WHERE key = ?1 AND window = ?2", key, window] })
   end
 
   # redact takes out anything that looks like a key, should one be pasted or logged.

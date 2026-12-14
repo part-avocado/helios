@@ -46,6 +46,7 @@ const fake = createServer(async (req, res) => {
 		if (req.headers.authorization !== 'lin_api_test') return res.writeHead(401).end()
 		const { query, variables } = JSON.parse(body)
 		if (query.includes('issueCreate')) {
+			if (variables.input.title === 'linear is down') return res.writeHead(500).end()
 			linearIssues.push(variables.input)
 			return reply({ data: { issueCreate: { success: true, issue: { identifier: `HEL-${linearIssues.length}` } } } })
 		}
@@ -2297,6 +2298,11 @@ test('a reported problem becomes a Linear issue with its trace, without keys, an
 	const cli = await call('/api/v1/problems', { method: 'POST', key, body: JSON.stringify({ description: 'sync fails', trace: { version: 'v1.0.0' } }) })
 	assert.equal(cli.status, 200)
 	assert.match(linearIssues.at(-1)!.description, /^CLI report by/)
+
+	// A report Linear fails to take is not counted against the account.
+	const down = await send({ description: 'linear is down' })
+	assert.equal(down.status, 502)
+	assert.equal((await down.text()).trim(), 'Failed to send report. Try again shortly.')
 
 	// Five a day for an account; the next is refused, and Linear never hears of it. Others still report.
 	for (let i = 0; i < 3; i++) assert.equal((await send({ description: `again ${i}` })).status, 200)

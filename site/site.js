@@ -190,7 +190,7 @@ for (const box of document.querySelectorAll('[data-look-picker]')) {
 // text, keys, or numbers from it: its address without the query, its look,
 // the browser, its recent requests with how long each took (their
 // Server-Timing), and its recent script errors (heliosErrors, theme.js).
-// POST /api/problems files it, and the popup closes.
+// POST /api/problems files it, and the popup says it was sent.
 document.addEventListener('click', (e) => {
 	const link = e.target.closest?.('[data-report-problem]')
 	if (!link || !('problems' in document.documentElement.dataset)) return
@@ -243,9 +243,10 @@ function reportProblem() {
 				const res = await fetch('/api/problems', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ description: text.value.trim(), trace: dialog.trace }) })
 				if (!res.ok) throw new Error((await res.text()).trim() || t('api.serverAnswered', { status: res.status }))
 				text.value = ''
-				dialog.close()
+				Object.assign(msg, { textContent: t('problem.sent'), className: 'msg ok', hidden: false })
+				form.querySelector('[value=cancel]').textContent = t('problem.close')
 			} catch (err) {
-				Object.assign(msg, { textContent: err.message, hidden: false })
+				Object.assign(msg, { textContent: err.message, className: 'msg bad', hidden: false })
 			} finally {
 				send.disabled = false
 				send.removeAttribute('aria-busy')
@@ -255,6 +256,7 @@ function reportProblem() {
 	// A new trace each time it opens, so it holds what happened up to now.
 	dialog.trace = problemTrace()
 	dialog.querySelector('.msg').hidden = true
+	dialog.querySelector('[value=cancel]').textContent = t('common.cancel')
 	dialog.showModal()
 	dialog.querySelector('textarea').focus()
 }
