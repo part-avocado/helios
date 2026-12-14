@@ -18,11 +18,15 @@ helios keeps its files in one data folder:
 | Project words | `vocab`: names used in your projects from the past week, so hooks count them as words. Updated once a day. Never leaves your computer. |
 | Claude Code hooks | The `hooks` setting in Claude Code's `settings.json`. |
 | Codex hooks | `~/.codex/hooks.json`, plus a `notify` line in `~/.codex/config.toml`. |
-| Copilot hooks | `~/.copilot/hooks/helios.json` |
+| Copilot hooks | `~/.copilot/hooks/helios.json`, or `$COPILOT_HOME/hooks/helios.json`. |
 | Cursor hooks | `~/.cursor/hooks.json` |
 | Antigravity hooks | The `helios` group in `~/.gemini/config/hooks.json`. |
 | fx hooks | `~/.fx/hooks.json`, or `$FX_HOME/hooks.json`. |
 | Mistral Vibe hooks | The block between the `# helios:` lines in `~/.vibe/hooks.toml`, or `$VIBE_HOME/hooks.toml`. |
+| Gemini CLI hooks | The `hooks` setting in `~/.gemini/settings.json`, or `$GEMINI_CLI_HOME/.gemini/settings.json`. |
+| Qwen Code hooks | The `hooks` setting in `~/.qwen/settings.json`, or `$QWEN_HOME/settings.json`. |
+| Windsurf hooks | `~/.codeium/windsurf/hooks.json` |
+| Cline hooks | The files in `~/Documents/Cline/Hooks` that start with a `# helios:` line. |
 | T3 Code's ACP agents | `~/.t3/userdata/settings.json`, or `$T3CODE_HOME/userdata/settings.json`. |
 | Worktrees seen | `worktrees`: each worktree's folder and project, so a deleted one still counts toward its repository. |
 | Folder projects | `hook-projects.json`: the project of each folder hooks ran in, so they don't ask git each time. Looked up again when the repository's git config changes. |

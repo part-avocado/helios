@@ -47,6 +47,17 @@ func TestHookRecord(t *testing.T) {
 		{name: "Mistral Vibe turn end", tool: "vibe", event: "turn_end", payload: `{"hook_event_name":"notification","session_id":"9b1f","cwd":"/w","notification_type":"turn_completed","message":"Vibe finished its turn"}`, kind: "turn_end", session: "9b1f", cwd: "/w"},
 		{name: "Mistral Vibe edit", tool: "vibe", event: "edit", payload: `{"session_id":"9b1f","cwd":"/w","hook_event_name":"post_tool","tool_name":"file_system.edit","tool_call_id":"c1","tool_input":{"file_path":"/w/a.go","old_string":"a\nb","new_string":"a\nc\nd"},"tool_status":"success"}`, kind: "edit", session: "9b1f", cwd: "/w", added: 2, removed: 1},
 		{name: "Mistral Vibe subagent's write", tool: "vibe", event: "edit", payload: `{"session_id":"child-3c0a","parent_session_id":"9b1f","cwd":"/w","hook_event_name":"post_tool","tool_name":"file_system.write_file","tool_input":{"path":"/w/b.go","content":"x\ny\nz\n"},"tool_status":"success"}`, kind: "edit", session: "9b1f", cwd: "/w", added: 3},
+		{name: "Gemini CLI prompt", tool: "gemini", payload: `{"session_id":"g1","transcript_path":"/h/.gemini/tmp/p/chats/s.jsonl","cwd":"/w","hook_event_name":"BeforeAgent","timestamp":"2026-11-22T12:00:00Z","prompt":"add a login page with tests"}`, kind: "prompt", session: "g1", cwd: "/w", human: true},
+		{name: "Gemini CLI nudging the model", tool: "gemini", payload: `{"session_id":"g1","cwd":"/w","hook_event_name":"BeforeAgent","prompt":"[System: You successfully executed a tool but returned an empty response.]"}`, kind: "prompt", session: "g1", cwd: "/w"},
+		{name: "Gemini CLI turn end", tool: "gemini", payload: `{"session_id":"g1","cwd":"/w","hook_event_name":"AfterAgent","prompt":"add a login page","prompt_response":"done","stop_hook_active":false}`, kind: "turn_end", session: "g1", cwd: "/w"},
+		{name: "Qwen Code prompt", tool: "qwen", payload: `{"session_id":"q1","cwd":"/w","hook_event_name":"UserPromptSubmit","permission_mode":"default","prompt_id":"p1","prompt":"add a login page with tests","submitted_prompt":"add a login page with tests"}`, kind: "prompt", session: "q1", cwd: "/w", human: true},
+		{name: "Qwen Code stop", tool: "qwen", payload: `{"session_id":"q1","cwd":"/w","hook_event_name":"Stop","prompt_id":"p1","stop_hook_active":false,"input_tokens":1200}`, kind: "turn_end", session: "q1", cwd: "/w"},
+		{name: "Windsurf prompt", tool: "windsurf", payload: `{"agent_action_name":"pre_user_prompt","trajectory_id":"tr1","execution_id":"e1","timestamp":"2026-11-22T12:00:00Z","tool_info":{"user_prompt":"add a login page with tests"}}`, kind: "prompt", session: "tr1", human: true},
+		{name: "Windsurf edit", tool: "windsurf", payload: `{"agent_action_name":"post_write_code","trajectory_id":"tr1","tool_info":{"file_path":"/w/a.go","edits":[{"old_string":"a\nb","new_string":"a\nc\nd"}]}}`, kind: "edit", session: "tr1", added: 2, removed: 1},
+		{name: "Windsurf turn end", tool: "windsurf", payload: `{"agent_action_name":"post_cascade_response","trajectory_id":"tr1","tool_info":{"response":"done"}}`, kind: "turn_end", session: "tr1"},
+		{name: "Cline prompt", tool: "cline", event: "UserPromptSubmit", payload: `{"clineVersion":"4.1.28","hookName":"UserPromptSubmit","timestamp":"1764000000000","taskId":"t1","workspaceRoots":["/w"],"userPromptSubmit":{"prompt":"add a login page with tests","attachments":[]}}`, kind: "prompt", session: "t1", cwd: "/w", human: true},
+		{name: "Cline reminding the model", tool: "cline", event: "UserPromptSubmit", payload: `{"taskId":"t1","workspaceRoots":["/w"],"userPromptSubmit":{"prompt":"[SYSTEM] You have not called attempt_completion."}}`, kind: "prompt", session: "t1", cwd: "/w"},
+		{name: "Cline turn end", tool: "cline", event: "TaskComplete", payload: `{"hookName":"agent_end","taskId":"t1","workspaceRoots":["/w"],"parent_agent_id":null}`, kind: "turn_end", session: "t1", cwd: "/w"},
 		{name: "any other harness", tool: "my-agent", event: "turn_end", payload: `{"session_id":"x","tokens_in":900,"tokens_out":40,"tokens_cached":70000}`, kind: "turn_end", session: "x", in: 900, cached: 70000},
 	} {
 		var in hookInput
@@ -69,6 +80,8 @@ func TestHookRecord(t *testing.T) {
 		{"vibe", "edit", `{"session_id":"9b1f","cwd":"/w","tool_name":"file_system.edit","tool_input":{"old_string":"a","new_string":"b"},"tool_status":"failure"}`},
 		{"vibe", "edit", `{"session_id":"9b1f","cwd":"/w","tool_name":"file_system.read_file","tool_input":{"file_path":"/w/a.go"},"tool_status":"success"}`},
 		{"vibe", "prompt", `{"session_id":"9b1f","cwd":"/tmp/t3-acp-text-1a2b","input_kind":"user","prompt":"write a title for this thread"}`},
+		// A Cline subagent's run is the agent's.
+		{"cline", "UserPromptSubmit", `{"hookName":"prompt_submit","taskId":"t1","workspaceRoots":["/w"],"agent_id":"a2","parent_agent_id":"a1","userPromptSubmit":{"prompt":"look up the API"}}`},
 	} {
 		var in hookInput
 		json.Unmarshal([]byte(c.payload), &in)
@@ -413,10 +426,84 @@ func TestSetVibeHooks(t *testing.T) {
 		t.Errorf("removing from no file: %q", got)
 	}
 	// A path with a space can't go unquoted, and a plain one stays plain for PowerShell.
-	if p := vibeProgram("/opt/my tools/helios"); p != `"/opt/my tools/helios"` {
+	if p := hookProgram("/opt/my tools/helios"); p != `"/opt/my tools/helios"` {
 		t.Errorf("spaced path: %s", p)
 	}
-	if p := vibeProgram("/opt/helios"); p != "/opt/helios" {
+	if p := hookProgram("/opt/helios"); p != "/opt/helios" {
 		t.Errorf("plain path: %s", p)
+	}
+}
+
+// A turn end that follows no prompt, as after Qwen Code's scheduled task or a
+// Cline subagent, counts nothing; one after a prompt or its edits does.
+func TestStrayTurnEnd(t *testing.T) {
+	at := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
+	end := func(tool string) sources.JournalEvent { return sources.JournalEvent{Time: at, Tool: tool, Session: "s"} }
+	prompt := sources.JournalEvent{Event: "UserPromptSubmit", Human: true}
+	for _, c := range []struct {
+		name  string
+		ev    sources.JournalEvent
+		kind  string
+		last  sources.JournalEvent
+		found bool
+		stray bool
+	}{
+		{"after a prompt", end("qwen"), "turn_end", prompt, true, false},
+		{"first in its session", end("qwen"), "turn_end", sources.JournalEvent{}, false, true},
+		{"after another turn end", end("qwen"), "turn_end", sources.JournalEvent{Event: "Stop"}, true, true},
+		{"after Windsurf's edit", end("windsurf"), "turn_end", sources.JournalEvent{Event: "post_write_code"}, true, false},
+		{"after Gemini CLI's nudge", end("gemini"), "turn_end", sources.JournalEvent{Event: "BeforeAgent"}, true, true},
+		{"Claude Code's are not gated", end("claude-code"), "turn_end", sources.JournalEvent{}, false, false},
+		{"a prompt is never stray", end("qwen"), "prompt", sources.JournalEvent{}, false, false},
+	} {
+		if got := strayTurnEnd(c.ev, c.kind, c.last, c.found); got != c.stray {
+			t.Errorf("%s: stray = %v", c.name, got)
+		}
+	}
+}
+
+// Hook commands start helios in sh, cmd, Git Bash, and PowerShell alike.
+func TestHookProgram(t *testing.T) {
+	for _, c := range []struct{ exe, plain, ps string }{
+		{"/opt/helios", "/opt/helios", "/opt/helios"},
+		{"/home/John Doe/.local/bin/helios", `"/home/John Doe/.local/bin/helios"`, `& "/home/John Doe/.local/bin/helios"`},
+	} {
+		if p := hookProgram(c.exe); p != c.plain {
+			t.Errorf("hookProgram(%q) = %s", c.exe, p)
+		}
+		if p := powershellProgram(c.exe); p != c.ps {
+			t.Errorf("powershellProgram(%q) = %s", c.exe, p)
+		}
+		// doctor reads the program back from either form.
+		if got := commandExe(c.ps + " hook cursor"); got != c.exe {
+			t.Errorf("commandExe of %q = %q", c.ps, got)
+		}
+	}
+	// On Windows, Cline's script hands its stdin to helios, whatever the path.
+	path, script := clineHookFile("C:/Users/O'Neil/Documents/Cline/Hooks", "C:/Users/O'Neil/helios.exe", "TaskComplete", "windows")
+	if !strings.HasSuffix(path, "TaskComplete.ps1") || !strings.Contains(script, `$input | & 'C:/Users/O''Neil/helios.exe' hook cline -event TaskComplete`) {
+		t.Errorf("Windows Cline hook %s:\n%s", path, script)
+	}
+}
+
+func TestSetListHooks(t *testing.T) {
+	theirs := `{"hooks":{"post_cascade_response":[{"command":"say done","show_output":true}]}}`
+	add := windsurfHookEntries("/opt/helios")
+	next, changed, err := setListHooks([]byte(theirs), "windsurf", add, nil)
+	if err != nil || !changed {
+		t.Fatal(changed, err)
+	}
+	var doc struct {
+		Hooks map[string][]map[string]any `json:"hooks"`
+	}
+	json.Unmarshal(next, &doc)
+	if len(doc.Hooks["post_cascade_response"]) != 2 || doc.Hooks["post_cascade_response"][0]["command"] != "say done" || doc.Hooks["pre_user_prompt"][0]["command"] != "/opt/helios hook windsurf" {
+		t.Errorf("after install: %s", next)
+	}
+	if _, changed, _ := setListHooks(next, "windsurf", add, nil); changed {
+		t.Error("rerunning setup changed hooks.json again")
+	}
+	if back, _, _ := setListHooks(next, "windsurf", nil, nil); !sameJSON(back, []byte(theirs)) {
+		t.Errorf("after removal: %s", back)
 	}
 }

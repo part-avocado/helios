@@ -50,6 +50,10 @@ func runUninstall(args []string) {
 	checkAntigravity(true, true)
 	checkFx(true, true)
 	checkVibe(true, true)
+	checkGemini(true, true)
+	checkQwen(true, true)
+	checkWindsurf(true, true)
+	checkCline(true, true)
 	checkT3(true, true)
 
 	if exeErr == nil {

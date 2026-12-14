@@ -115,13 +115,31 @@ type hookInput struct {
 		Old string `json:"old_string"`
 		New string `json:"new_string"`
 	} `json:"edits"` // Cursor's afterFileEdit
+	// Windsurf's Cascade names its event and conversation this way, and puts
+	// a prompt's text and an edit's changes under tool_info (windsurf.go).
+	Action     string `json:"agent_action_name"`
+	Trajectory string `json:"trajectory_id"`
+	ToolInfo   struct {
+		UserPrompt string `json:"user_prompt"`
+		Edits      []struct {
+			Old string `json:"old_string"`
+			New string `json:"new_string"`
+		} `json:"edits"`
+	} `json:"tool_info"`
+	// Cline's (cline.go): parent_agent_id is set for a subagent's run, in its CLI.
+	TaskID      string   `json:"taskId"`
+	ClineRoots  []string `json:"workspaceRoots"`
+	ParentAgent string   `json:"parent_agent_id"`
+	ClinePrompt struct {
+		Prompt string `json:"prompt"`
+	} `json:"userPromptSubmit"`
 }
 
 // hookRecord turns one hook payload into a journal event and its kind. ok is
 // false for a payload that is not an event of the contract.
 func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.JournalEvent, kind string, ok bool) {
 	if event == "" {
-		event = first(in.Event, in.Event2, in.Type)
+		event = first(in.Event, in.Event2, in.Type, in.Action)
 	}
 	kind = kindOf(tool, event)
 	if harnessFor(tool) == nil && kind == "" || event == "" {
@@ -141,8 +159,16 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 	if tool == "vibe" && kind == "edit" && !vibeEdit(&in) {
 		return ev, "", false
 	}
+	// A Cline subagent's run is the agent's work, not a person's.
+	if tool == "cline" && in.ParentAgent != "" {
+		return ev, "", false
+	}
 	if in.Prompt == "" && kind == "prompt" {
-		in.Prompt = in.LastInput
+		in.Prompt = first(in.LastInput, in.ToolInfo.UserPrompt, in.ClinePrompt.Prompt)
+	}
+	in.Edits = append(in.Edits, in.ToolInfo.Edits...)
+	if len(in.Roots) == 0 {
+		in.Roots = in.ClineRoots
 	}
 	cwd := in.Cwd
 	if cwd == "" && len(in.Roots) > 0 {
@@ -155,7 +181,7 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 	if acpScratch(cwd) {
 		return ev, "", false
 	}
-	session := first(in.SessionID, in.SessionID2, in.Conversation, in.AgyID, in.Thread)
+	session := first(in.SessionID, in.SessionID2, in.Conversation, in.AgyID, in.Thread, in.Trajectory, in.TaskID)
 	if session == "" && cwd != "" {
 		// Copilot CLI's payload names no session, so its folder stands in for
 		// one: hashed, since the session's name goes to the site.
@@ -167,7 +193,7 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 	// Claude Code may hand its prompt hook text it wrote itself, such as a
 	// background task's notice: that is the agent at work, not a prompt.
 	// Mistral Vibe says so when it starts a turn on its own context.
-	ev = sources.JournalEvent{Time: now.UTC(), Tool: tool, Event: event, Session: session, Cwd: cwd, Human: kind == "prompt" && !sources.Injected(in.Prompt) && !(tool == "fx" && sources.FxFramed(in.Prompt)) && in.InputKind != "context"}
+	ev = sources.JournalEvent{Time: now.UTC(), Tool: tool, Event: event, Session: session, Cwd: cwd, Human: kind == "prompt" && !sources.Injected(in.Prompt) && !(tool == "fx" && sources.FxFramed(in.Prompt)) && in.InputKind != "context" && !systemNudge(tool, in.Prompt)}
 	if ev.Human {
 		s := textscore.Analyze(in.Prompt)
 		ev.Judged, ev.Real, ev.Sim, ev.Low = s.Judged, s.Real, uint64(s.Sim), s.Low
@@ -184,6 +210,29 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 		}
 	}
 	return ev, kind, true
+}
+
+// systemNudge reports whether a prompt is text Gemini CLI or Cline sends on
+// its own, as when Gemini CLI asks the model to go on after an empty reply
+// ("[System: ...") or Cline reminds it to finish ("[SYSTEM] ..."): both run
+// the prompt hook, but no person typed them.
+func systemNudge(tool, prompt string) bool {
+	return (tool == "gemini" || tool == "cline") && strings.HasPrefix(strings.ToLower(strings.TrimSpace(prompt)), "[system")
+}
+
+// gatedTurnEnds are the tools whose turn-end hook also runs for turns no
+// person started, such as Qwen Code's scheduled tasks, Gemini CLI's retries,
+// and Cline's subagents and retries. Their turn end counts only when the
+// session's last event is a person's prompt or an edit of that turn.
+var gatedTurnEnds = map[string]bool{"gemini": true, "qwen": true, "cline": true, "windsurf": true}
+
+// strayTurnEnd reports whether ev is a gated tool's turn end that follows no
+// prompt, given the session's last event in the journal.
+func strayTurnEnd(ev sources.JournalEvent, kind string, last sources.JournalEvent, found bool) bool {
+	if !gatedTurnEnds[ev.Tool] || kind != "turn_end" {
+		return false
+	}
+	return !found || !last.Human && kindOf(ev.Tool, last.Event) != "edit"
 }
 
 // folderSession names the session of a harness that names none, by the folder
@@ -280,6 +329,10 @@ func runHookFrom(args []string, stdin io.Reader) {
 		}
 		return
 	}
+	// Windsurf's payload has no folder; its hooks run in the workspace's.
+	if tool == "windsurf" && in.Cwd == "" {
+		in.Cwd, _ = os.Getwd()
+	}
 	ev, kind, ok := hookRecord(tool, event, in, time.Now())
 	// There is no sync in the cloud to read the transcript later, so the turn's
 	// end sends the turn's usage. It goes as a usage record at the time of the
@@ -349,7 +402,7 @@ func runHookFrom(args []string, stdin io.Reader) {
 	// as a repository's hooks from before they stood down for the person's own.
 	// Only Claude Code's: its events come one to a turn, where another
 	// harness may report several edits in a moment.
-	if tool == "claude-code" && repeatedHook(last, found, ev) {
+	if tool == "claude-code" && repeatedHook(last, found, ev) || strayTurnEnd(ev, kind, last, found) {
 		return
 	}
 	interrupted := ev.Human && found && last.Human
@@ -570,14 +623,14 @@ func dataDir() string {
 	return filepath.Join(home, ".local", "share", "helios")
 }
 
-// hookCommand is the command Claude Code runs: this binary's absolute path.
-// Forward slashes work in the Git Bash that Claude Code uses on Windows.
+// hookCommand is the command Claude Code runs: this binary's absolute path,
+// as hookProgram writes it.
 func hookCommand() (string, error) {
 	exe, err := heliosPath()
 	if err != nil {
 		return "", err
 	}
-	return `"` + filepath.ToSlash(exe) + `" ` + hookArgs, nil
+	return hookProgram(exe) + " " + hookArgs, nil
 }
 
 // isOurs reports whether a hook entry runs helios's hook command.

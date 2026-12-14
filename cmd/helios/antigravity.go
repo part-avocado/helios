@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/part-avocado/helios/internal/sources"
 )
@@ -96,7 +95,7 @@ func checkAntigravity(yes, remove bool) {
 			fmt.Printf(txtAntigravSkipped, err)
 			return
 		}
-		group = antigravityHookGroup(`"` + filepath.ToSlash(exe) + `" hook antigravity`)
+		group = antigravityHookGroup(hookProgram(exe) + " hook antigravity")
 	}
 	next, changed, err := setAntigravityHooks(old, group)
 	switch {
@@ -119,25 +118,6 @@ func checkAntigravity(yes, remove bool) {
 
 // antigravityStatus describes Antigravity for setup's table.
 func antigravityStatus(journal []sources.Raw) string {
-	sessions := 0
-	var newest time.Time
-	for _, j := range journal {
-		if j.Tool != "antigravity" || len(j.Events) == 0 {
-			continue
-		}
-		sessions++
-		if last := j.Events[len(j.Events)-1].Time; last.After(newest) {
-			newest = last
-		}
-	}
 	b, _ := os.ReadFile(antigravityHooksPath())
-	switch {
-	case sessions > 0:
-		return fmt.Sprintf(txtStatusOK, plural(sessions, txtNounSession), ago(newest))
-	case strings.Contains(string(b), "hook antigravity"):
-		return txtStatusHooksAdded
-	case antigravityInstalled():
-		return txtStatusHooksNotAdded
-	}
-	return txtStatusNotInstalled
+	return hookStatus(journal, "antigravity", strings.Contains(string(b), "hook antigravity"), antigravityInstalled())
 }

@@ -47,6 +47,11 @@ var acpCounted = map[string]string{
 	"vibe-acp":         "vibe", // Mistral Vibe runs the hooks in ~/.vibe/hooks.toml
 	"mistral-vibe":     "vibe", // uvx --from mistral-vibe vibe-acp
 	"vibe":             "vibe",
+	"gemini":           "gemini", // gemini --experimental-acp runs the hooks in ~/.gemini/settings.json
+	"gemini-cli":       "gemini", // npx @google/gemini-cli
+	"qwen":             "qwen",   // qwen --acp runs the hooks in ~/.qwen/settings.json
+	"qwen-code":        "qwen",
+	"cline":            "cline", // Cline's CLI runs the hook files in ~/Documents/Cline/Hooks
 }
 
 // acpScratch reports whether a session's folder is one a client makes for

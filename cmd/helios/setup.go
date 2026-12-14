@@ -95,9 +95,9 @@ func runSetup(args []string) {
 			locs = append(locs, loc)
 		}
 	}
-	if home, err := os.UserHomeDir(); err == nil && *yes && only["GitHub Copilot"] && !*removeHooks {
+	if *yes && only["GitHub Copilot"] && !*removeHooks {
 		// Copilot reads hooks from ~/.copilot, which it may not have made yet.
-		os.MkdirAll(filepath.Join(home, ".copilot"), 0o700)
+		os.MkdirAll(copilotHome(), 0o700)
 	}
 	if *yes && !*removeHooks && only["Claude Code"] {
 		// A fresh cloud container has no ~/.claude yet, and naming claude
@@ -131,6 +131,11 @@ func runSetup(args []string) {
 	}
 	if want("Mistral Vibe") {
 		fmt.Fprintf(w, "  Mistral Vibe\t%s\t%s\n", vibeHome(), vibeStatus(journal))
+	}
+	for _, t := range hookTools {
+		if want(t.name) {
+			fmt.Fprintf(w, "  %s\t%s\t%s\n", t.name, t.dir(), t.status(journal))
+		}
 	}
 	w.Flush()
 	if len(warnings) > 0 {
@@ -180,6 +185,14 @@ func runSetup(args []string) {
 		checkVibe(*yes, *removeHooks)
 		found["Mistral Vibe"] = vibeInstalled()
 	}
+	for _, t := range hookTools {
+		if want(t.name) {
+			if t.check != nil {
+				t.check(*yes, *removeHooks)
+			}
+			found[t.name] = t.installed()
+		}
+	}
 	if want("T3 Code") {
 		found["T3 Code"] = checkT3(*yes, *removeHooks)
 	}
@@ -189,7 +202,11 @@ func runSetup(args []string) {
 
 	fmt.Println()
 	anyFound := false
-	for _, tool := range []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx", "Mistral Vibe", "T3 Code"} {
+	tools := []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx", "Mistral Vibe", "T3 Code"}
+	for _, t := range hookTools {
+		tools = append(tools, t.name)
+	}
+	for _, tool := range tools {
 		anyFound = anyFound || found[tool]
 		switch {
 		case !only[tool] || found[tool]:
@@ -203,6 +220,8 @@ func runSetup(args []string) {
 			fmt.Print(txtSetupNoVibe)
 		case tool == "T3 Code":
 			fmt.Print(txtSetupNoT3)
+		case tool != "Claude Code" && tool != "Codex":
+			fmt.Printf(txtSetupNoTool, tool)
 		default:
 			fmt.Printf(txtSetupToolNotFound, tool, strings.ToLower(strings.Fields(tool)[0]))
 		}
@@ -221,6 +240,24 @@ func runSetup(args []string) {
 	if !*removeHooks {
 		fmt.Print(autoStatus())
 	}
+}
+
+// hookTools are the tools setup finds by their folders and records through
+// hooks, in setup's table after the others. Cursor's and Copilot's hooks are
+// set by checkFileHooks.
+var hookTools = []struct {
+	name      string
+	dir       func() string
+	status    func([]sources.Raw) string
+	installed func() bool
+	check     func(yes, remove bool)
+}{
+	{"Cursor", cursorDir, cursorStatus, func() bool { return exists(cursorDir()) }, nil},
+	{"GitHub Copilot", copilotHome, copilotStatus, copilotInstalled, nil},
+	{"Gemini CLI", geminiCLIDir, geminiStatus, geminiInstalled, checkGemini},
+	{"Qwen Code", qwenHome, qwenStatus, qwenInstalled, checkQwen},
+	{"Windsurf", windsurfDir, windsurfStatus, windsurfInstalled, checkWindsurf},
+	{"Cline", clineHooksDir, clineStatus, clineInstalled, checkCline},
 }
 
 // autoStatus is the lines setup ends with: whether helios updates and syncs
@@ -440,4 +477,30 @@ func setupProject(dir string, yes, remove bool) error {
 	}
 	fmt.Printf(txtProjectClaudeAdded, path)
 	return nil
+}
+
+// hookStatus describes a tool that helios records through hooks, for
+// setup's table: its sessions in the journal, else whether its hooks are in
+// place, else whether it is installed.
+func hookStatus(journal []sources.Raw, tool string, hooked, installed bool) string {
+	sessions := 0
+	var newest time.Time
+	for _, j := range journal {
+		if j.Tool != tool || len(j.Events) == 0 {
+			continue
+		}
+		sessions++
+		if last := j.Events[len(j.Events)-1].Time; last.After(newest) {
+			newest = last
+		}
+	}
+	switch {
+	case sessions > 0:
+		return fmt.Sprintf(txtStatusOK, plural(sessions, txtNounSession), ago(newest))
+	case hooked:
+		return txtStatusHooksAdded
+	case installed:
+		return txtStatusHooksNotAdded
+	}
+	return txtStatusNotInstalled
 }

@@ -45,7 +45,7 @@
 	}
 	const wn = (key, n) => w(n === 1 ? key + '_one' : key + '_other', { n })
 
-	const TOOLS = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', amp: 'Amp', copilot: 'GitHub Copilot', opencode: 'OpenCode', antigravity: 'Antigravity', fx: 'fx', 'pi-durable': 'Pi Durable', vibe: 'Mistral Vibe' }
+	const TOOLS = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', amp: 'Amp', copilot: 'GitHub Copilot', opencode: 'OpenCode', antigravity: 'Antigravity', fx: 'fx', 'pi-durable': 'Pi Durable', vibe: 'Mistral Vibe', gemini: 'Gemini CLI', qwen: 'Qwen Code', windsurf: 'Windsurf', cline: 'Cline' }
 	const toolName = (t) => TOOLS[t] || (t === 'unknown' || !t ? w('unknown') : t)
 	const toolColor = (t) => `var(--t-${t === 'claude-code' ? 'claude' : String(t || '').replace(/[^a-z0-9-]/gi, '')}, var(--faint))`
 	const clock = (ms) => new Date(ms).toLocaleTimeString(lang(), { hour: '2-digit', minute: '2-digit' })

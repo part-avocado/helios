@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/part-avocado/helios/internal/sources"
 )
@@ -68,7 +67,7 @@ var vibeHookEntries = []struct{ name, typ, match, kind string }{
 func vibeHookBlock(exe string) string {
 	lines := []string{vibeBegin}
 	for _, h := range vibeHookEntries {
-		command, _ := json.Marshal(vibeProgram(exe) + " hook vibe -event " + h.kind) // a JSON string is a TOML basic string
+		command, _ := json.Marshal(hookProgram(exe) + " hook vibe -event " + h.kind) // a JSON string is a TOML basic string
 		lines = append(lines, "", "[[hooks]]", `name = "`+h.name+`"`, `type = "`+h.typ+`"`)
 		if h.match != "" {
 			lines = append(lines, `match = "`+h.match+`"`)
@@ -76,25 +75,6 @@ func vibeHookBlock(exe string) string {
 		lines = append(lines, "command = "+string(command), "timeout = 10.0")
 	}
 	return strings.Join(append(lines, vibeEnd), "\n") + "\n"
-}
-
-// shellPlain is a path every shell Vibe may run a hook in reads as one word:
-// sh, cmd, Git Bash, and PowerShell.
-var shellPlain = regexp.MustCompile(`^[A-Za-z0-9_./:\\~+-]+$`)
-
-// vibeProgram is exe as a hook command's program. Vibe runs a hook in sh, or
-// on Windows in cmd, Git Bash, or PowerShell, and PowerShell reads a quoted
-// path as a string, not a program. So the path goes unquoted, in its short
-// form on Windows when it has a space, and quoted only as a last resort.
-func vibeProgram(exe string) string {
-	if !shellPlain.MatchString(exe) {
-		exe = shortPath(exe)
-	}
-	exe = filepath.ToSlash(exe)
-	if shellPlain.MatchString(exe) {
-		return exe
-	}
-	return `"` + exe + `"`
 }
 
 // vibeHooksDefined matches a hooks.toml that keeps its hooks in an inline
@@ -222,25 +202,6 @@ func vibeEdit(in *hookInput) bool {
 
 // vibeStatus describes Vibe for setup's table.
 func vibeStatus(journal []sources.Raw) string {
-	sessions := 0
-	var newest time.Time
-	for _, j := range journal {
-		if j.Tool != "vibe" || len(j.Events) == 0 {
-			continue
-		}
-		sessions++
-		if last := j.Events[len(j.Events)-1].Time; last.After(newest) {
-			newest = last
-		}
-	}
 	b, _ := os.ReadFile(vibeHooksPath())
-	switch {
-	case sessions > 0:
-		return fmt.Sprintf(txtStatusOK, plural(sessions, txtNounSession), ago(newest))
-	case strings.Contains(string(b), vibeBegin):
-		return txtStatusHooksAdded
-	case vibeInstalled():
-		return txtStatusHooksNotAdded
-	}
-	return txtStatusNotInstalled
+	return hookStatus(journal, "vibe", strings.Contains(string(b), vibeBegin), vibeInstalled())
 }

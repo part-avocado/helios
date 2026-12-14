@@ -143,7 +143,7 @@ func TestE2E(t *testing.T) {
 	// setup installs the Claude Code hooks, pointing at this binary.
 	run("", "setup", "-yes", "claude")
 	settings, _ := os.ReadFile(filepath.Join(claude, "settings.json"))
-	if !strings.Contains(string(settings), filepath.ToSlash(exe)+`\" hook claude-code`) {
+	if !strings.Contains(string(settings), `"`+hookProgram(exe)+` hook claude-code"`) {
 		t.Fatalf("setup did not install a hook running %s:\n%s", exe, settings)
 	}
 

@@ -83,6 +83,9 @@
 	<a href="#opencode">OpenCode</a>
 	<a href="#antigravity">Antigravity</a>
 	<a href="#vibe">Mistral Vibe</a>
+	<a href="#gemini-qwen">Gemini CLI and Qwen Code</a>
+	<a href="#windsurf">Windsurf</a>
+	<a href="#cline">Cline</a>
 	<a href="#fx">fx</a>
 	<a href="#pi-durable">Pi Durable</a>
 	<a href="#t3-code">T3 Code and ACP agents</a>
@@ -120,7 +123,7 @@
 	<p>The installer runs <code>helios setup</code>, which asks before each change:</p>
 	<ul>
 		<li>Keep Claude Code transcripts past 30 days.</li>
-		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, fx, and T3 Code.</li>
+		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, fx, and T3 Code.</li>
 	</ul>
 	<p>Say yes, then work as usual. See <a href="#setup">helios setup</a>.</p>
 	<h3>3. See your time</h3>
@@ -206,7 +209,7 @@
 	<p><code>helios setup</code> shows where it found each tool's logs, then asks before each change:</p>
 	<ul>
 		<li><strong>Keep Claude Code history.</strong> Claude Code deletes transcripts after 30 days. Setup raises <code>cleanupPeriodDays</code> to 3650.</li>
-		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, <a href="#vibe">Mistral Vibe</a>, <a href="#fx">fx</a>, and <a href="#t3-code">T3 Code</a>, to record your work as it happens.</li>
+		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, <a href="#vibe">Mistral Vibe</a>, <a href="#gemini-qwen">Gemini CLI and Qwen Code</a>, <a href="#windsurf">Windsurf</a>, <a href="#cline">Cline</a>, <a href="#fx">fx</a>, and <a href="#t3-code">T3 Code</a>, to record your work as it happens.</li>
 	</ul>
 	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Setup changes nothing unless you say yes. It keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. <code>-yes</code> accepts everything.</p></div>
 	<h3>Automatic updates and sync</h3>
@@ -215,7 +218,7 @@
 helios setup -auto-sync off</code></pre>
 	<p><code>on</code> turns them back on. <code>helios doctor</code> shows both.</p>
 	<h3>One tool</h3>
-	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>. You can name several.</p>
+	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>. You can name several.</p>
 	<p>The Amp plugin is offered even before Amp is installed.</p>
 	<h3>Cloud sessions</h3>
 	<p>Cloud sessions, such as Claude Code on the web or Codex cloud, need hooks committed to the repository: run <code>helios setup -project</code> there. See <a href="#cloud">Remote sessions</a>.</p>
@@ -579,10 +582,13 @@ HELIOS_KEY=tdk_...</code></pre>
 	<p>Both tools rely on hooks because helios can't read their transcripts. Connect this computer to sync time to your site.</p>
 	<table>
 		<tr><th>Tool</th><th>What <code>helios setup</code> does</th></tr>
-		<tr><td>GitHub Copilot CLI and VS Code's Copilot agent</td><td>Writes <code>~/.copilot/hooks/helios.json</code>.</td></tr>
+		<tr><td>GitHub Copilot CLI and VS Code's Copilot agent</td><td>Writes <code>~/.copilot/hooks/helios.json</code>, or <code>$COPILOT_HOME/hooks/helios.json</code>.</td></tr>
 		<tr><td>Cursor</td><td>Adds hooks to <code>~/.cursor/hooks.json</code> and keeps yours. Restart Cursor to load them.</td></tr>
 	</table>
+	<p>setup finds Copilot when the Copilot CLI has made its folder or VS Code is installed: VS Code's Copilot agent reads the same hooks without the CLI.</p>
 	<p>Copilot CLI provides no session ID. helios uses a hash of the folder path as the ID, never the path itself.</p>
+	<h3>Windows</h3>
+	<p>Copilot, Cursor, Codex, and Gemini CLI run hooks in PowerShell, and Claude Code runs them in Git Bash. helios writes its path without quotes so every shell starts it. When the path has a space, as in <code>C:\Users\John Doe</code>, it uses the folder's short name. If hooks an older helios set up fail, rerun <code>helios setup</code>.</p>
 	<h3>Remote machines and the cloud</h3>
 	<p>Follow <a href="#cloud">Remote sessions</a> to send hook events directly to your site.</p>
 
@@ -633,6 +639,79 @@ HELIOS_KEY=tdk_...</code></pre>
 	<p>If <code>hooks.toml</code> uses a <code>hooks = [...]</code> array, setup can't edit it. Rewrite them as <code>[[hooks]]</code> tables and rerun <code>helios setup vibe</code>.</p>
 	<h3>Remove</h3>
 	<pre><code>helios setup -remove-hooks vibe</code></pre>
+
+	<h2 id="gemini-qwen">Gemini CLI and Qwen Code</h2>
+	<p><code>helios setup</code> (or <code>helios setup gemini</code>, <code>helios setup qwen</code>) adds hooks to each tool's <code>settings.json</code>, keeping your own hooks and settings. Neither tool asks you to trust them.</p>
+	<table>
+		<tr><th>Tool</th><th>Settings file</th></tr>
+		<tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code>, or <code>$GEMINI_CLI_HOME/.gemini/settings.json</code></td></tr>
+		<tr><td>Qwen Code</td><td><code>~/.qwen/settings.json</code>, or <code>$QWEN_HOME/settings.json</code></td></tr>
+	</table>
+	<p>Gemini CLI shares <code>~/.gemini</code> with <a href="#antigravity">Antigravity</a>. Each tool gets its own hooks, so time counts once under whichever one you used.</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Gemini CLI hook</th><th>Qwen Code hook</th><th>Recorded as</th></tr>
+		<tr><td><code>BeforeAgent</code></td><td><code>UserPromptSubmit</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>AfterAgent</code></td><td><code>Stop</code></td><td>Turn end.</td></tr>
+		<tr><td><code>SessionStart</code>, <code>SessionEnd</code></td><td><code>SessionStart</code>, <code>SessionEnd</code></td><td>Session start and end.</td></tr>
+	</table>
+	<ul>
+		<li>Only prompts you type count. Gemini CLI's own nudges to the model (text that starts with <code>[System</code>) count as agent work.</li>
+		<li>Qwen Code skips its prompt hook for scheduled tasks, retries, and messages from other sessions. A turn end with no prompt before it counts nothing.</li>
+		<li>Interrupted turns end at your next prompt.</li>
+		<li>No token counts.</li>
+		<li>Only new sessions count; past sessions aren't read.</li>
+	</ul>
+	<h3>Editors</h3>
+	<p><code>gemini --experimental-acp</code> and <code>qwen --acp</code> run the same hooks in Zed and T3 Code. <code>helios acp</code> skips both so sessions count once.</p>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Gemini CLI hooks</strong> and <strong>Qwen Code hooks</strong>. In Gemini CLI, run <code>/hooks</code>. If you turned hooks off (<code>hooksConfig.enabled</code> in Gemini CLI, <code>disableAllHooks</code> in Qwen Code), helios records nothing.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks gemini qwen</code></pre>
+
+	<h2 id="windsurf">Windsurf</h2>
+	<p><code>helios setup</code> (or <code>helios setup windsurf</code>) adds hooks to <code>~/.codeium/windsurf/hooks.json</code>, keeping your own. Cascade runs them.</p>
+	<h3>Events</h3>
+	<p>Each hook runs <code>helios hook windsurf</code>:</p>
+	<table>
+		<tr><th>Cascade hook</th><th>Recorded as</th></tr>
+		<tr><td><code>pre_user_prompt</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>post_cascade_response</code></td><td>Turn end.</td></tr>
+		<tr><td><code>post_write_code</code></td><td>Lines changed.</td></tr>
+	</table>
+	<ul>
+		<li>The session is the Cascade conversation. Its project is the workspace the hook runs in.</li>
+		<li>A response with no prompt before it counts nothing.</li>
+		<li>No token counts.</li>
+		<li>Only new conversations count; past ones aren't read.</li>
+	</ul>
+	<h3>Devin Desktop</h3>
+	<p>Windsurf is now Devin Desktop, which runs these hooks only for Cascade, its legacy agent. Its new agent, Devin Local, runs your <a href="#claude-code">Claude Code</a> hooks, so its time counts under Claude Code.</p>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Windsurf hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks windsurf</code></pre>
+
+	<h2 id="cline">Cline</h2>
+	<p><code>helios setup</code> (or <code>helios setup cline</code>) adds hook files to <code>~/Documents/Cline/Hooks</code>, which Cline's VS Code extension and CLI both run. Each file runs <code>helios hook cline</code> for one event. On Windows the files are PowerShell scripts (<code>.ps1</code>).</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Cline hook</th><th>Recorded as</th></tr>
+		<tr><td><code>UserPromptSubmit</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>TaskComplete</code>, <code>TaskCancel</code>, <code>TaskError</code></td><td>Turn end.</td></tr>
+	</table>
+	<ul>
+		<li>Subagents' prompts and Cline's own reminders to the model (text that starts with <code>[SYSTEM]</code>) count as agent work.</li>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>No token counts.</li>
+		<li>Only new tasks count; past tasks aren't read.</li>
+	</ul>
+	<p>If you already have a hook file for one of these events, setup leaves it alone and says so. That event then isn't recorded.</p>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Cline hooks</strong>. In the extension, the hooks show under Cline's Hooks settings, where each can be turned off.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks cline</code></pre>
+	<p>This deletes only helios's hook files.</p>
 
 	<h2 id="fx">fx</h2>
 	<p>helios reads <a href="https://fx.sh">fx</a> session logs from <code>~/.fx/sessions/v2</code> (or <code>$FX_HOME/sessions/v2</code>). Nothing to set up; past sessions count too.</p>
@@ -865,7 +944,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios setup</code></td><td>Find your tools, keep Claude Code history, and install hooks and plugins.</td></tr>
-		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>.</td></tr>
+		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>.</td></tr>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios acp -- &lt;command&gt;</code></td><td>Run an <a href="#acp-agents">ACP agent</a> and count it. <code>-tool name</code> sets the tool it counts as.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
@@ -909,11 +988,15 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td>Project words</td><td><code>vocab</code>: names used in your projects from the past week, so hooks count them as words. Updated once a day. Never leaves your computer.</td></tr>
 		<tr><td>Claude Code hooks</td><td>The <code>hooks</code> setting in Claude Code's <code>settings.json</code>.</td></tr>
 		<tr><td>Codex hooks</td><td><code>~/.codex/hooks.json</code>, plus a <code>notify</code> line in <code>~/.codex/config.toml</code>.</td></tr>
-		<tr><td>Copilot hooks</td><td><code>~/.copilot/hooks/helios.json</code></td></tr>
+		<tr><td>Copilot hooks</td><td><code>~/.copilot/hooks/helios.json</code>, or <code>$COPILOT_HOME/hooks/helios.json</code>.</td></tr>
 		<tr><td>Cursor hooks</td><td><code>~/.cursor/hooks.json</code></td></tr>
 		<tr><td>Antigravity hooks</td><td>The <code>helios</code> group in <code>~/.gemini/config/hooks.json</code>.</td></tr>
 		<tr><td>fx hooks</td><td><code>~/.fx/hooks.json</code>, or <code>$FX_HOME/hooks.json</code>.</td></tr>
 		<tr><td>Mistral Vibe hooks</td><td>The block between the <code># helios:</code> lines in <code>~/.vibe/hooks.toml</code>, or <code>$VIBE_HOME/hooks.toml</code>.</td></tr>
+		<tr><td>Gemini CLI hooks</td><td>The <code>hooks</code> setting in <code>~/.gemini/settings.json</code>, or <code>$GEMINI_CLI_HOME/.gemini/settings.json</code>.</td></tr>
+		<tr><td>Qwen Code hooks</td><td>The <code>hooks</code> setting in <code>~/.qwen/settings.json</code>, or <code>$QWEN_HOME/settings.json</code>.</td></tr>
+		<tr><td>Windsurf hooks</td><td><code>~/.codeium/windsurf/hooks.json</code></td></tr>
+		<tr><td>Cline hooks</td><td>The files in <code>~/Documents/Cline/Hooks</code> that start with a <code># helios:</code> line.</td></tr>
 		<tr><td>T3 Code's ACP agents</td><td><code>~/.t3/userdata/settings.json</code>, or <code>$T3CODE_HOME/userdata/settings.json</code>.</td></tr>
 		<tr><td>Worktrees seen</td><td><code>worktrees</code>: each worktree's folder and project, so a deleted one still counts toward its repository.</td></tr>
 		<tr><td>Amp plugin</td><td><code>~/.config/amp/plugins/helios.ts</code></td></tr>
@@ -985,7 +1068,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<pre><code>helios uninstall</code></pre>
 	<p>After one confirmation, it:</p>
 	<ol>
-		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, fx, and Mistral Vibe, and its Amp and OpenCode plugins. Puts T3 Code's ACP agents back to their own commands.</li>
+		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI, Qwen Code, Windsurf, Cline, fx, and Mistral Vibe, and its Amp and OpenCode plugins. Puts T3 Code's ACP agents back to their own commands.</li>
 		<li>Removes the installer's line from your shell profile, or its folder from your Path on Windows.</li>
 		<li>Asks whether to keep the data folder, which holds this computer's account key and unsent records.</li>
 		<li>Deletes the binary. On Windows, it tells you to delete <code>helios.exe</code> after the window closes.</li>

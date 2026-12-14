@@ -314,12 +314,23 @@ func hookFindings(claudeDir, codexDir, exe string) []finding {
 		out = append(out, f)
 		out = append(out, hookFinding(txtCheckNotify, notifyExes(filepath.Join(dir, "config.toml")), exe, "codex"))
 	}
-	home, _ := os.UserHomeDir()
-	if dir := filepath.Join(home, ".cursor"); exists(dir) {
+	if dir := cursorDir(); exists(dir) {
 		out = append(out, hookFinding(txtCheckCursor, fileHookExes(filepath.Join(dir, "hooks.json"), "command", "cursor"), exe, "cursor"))
 	}
-	if dir := filepath.Join(home, ".copilot"); exists(dir) {
-		out = append(out, hookFinding(txtCheckCopilot, fileHookExes(filepath.Join(dir, "hooks", "helios.json"), "bash", "copilot"), exe, "copilot"))
+	if copilotInstalled() {
+		out = append(out, hookFinding(txtCheckCopilot, fileHookExes(copilotHooksPath(), "bash", "copilot"), exe, "copilot"))
+	}
+	if geminiInstalled() {
+		out = append(out, hookFinding(txtCheckGemini, claudeShapeExes(geminiSettingsPath(), "gemini"), exe, "gemini"))
+	}
+	if qwenInstalled() {
+		out = append(out, hookFinding(txtCheckQwen, claudeShapeExes(qwenSettingsPath(), "qwen"), exe, "qwen"))
+	}
+	if windsurfInstalled() {
+		out = append(out, hookFinding(txtCheckWindsurf, windsurfHookExes(), exe, "windsurf"))
+	}
+	if clineInstalled() {
+		out = append(out, hookFinding(txtCheckCline, clineHookExes(), exe, "cline"))
 	}
 	if b, err := os.ReadFile(ampPluginPath()); err == nil || ampInstalled() {
 		f := hookFinding(txtCheckAmp, ampPluginExes(b), exe, "amp")
@@ -336,8 +347,7 @@ func hookFindings(claudeDir, codexDir, exe string) []finding {
 		out = append(out, f)
 	}
 	if vibeInstalled() {
-		// The hooks run helios by its short path on Windows when its path has a space.
-		out = append(out, hookFinding(txtCheckVibe, vibeHookExes(), strings.Trim(vibeProgram(exe), `"`), "vibe"))
+		out = append(out, hookFinding(txtCheckVibe, vibeHookExes(), exe, "vibe"))
 	}
 	if b, err := os.ReadFile(openCodePluginPath()); err == nil || openCodeInstalled() {
 		f := hookFinding(txtCheckOpenCode, ampPluginExes(b), exe, "opencode")
@@ -362,20 +372,24 @@ func hookFinding(name string, exes []string, exe, tool string) finding {
 		}
 	}
 	for _, e := range exes {
-		if exe != "" && e != filepath.ToSlash(exe) {
+		// Hooks run helios by its short path on Windows when its path has a space.
+		if exe != "" && e != filepath.ToSlash(exe) && e != strings.Trim(hookProgram(exe), `"`) {
 			return finding{name, levelNote, fmt.Sprintf(txtHookOther, e), fmt.Sprintf(txtHookOtherFix, tool)}
 		}
 	}
 	return finding{name, levelOK, txtHookInstalled, ""}
 }
 
-// commandExe returns the program a hook command runs: the quoted path at its start.
+// commandExe returns the program a hook command runs: the path at its start,
+// quoted or not (hookProgram).
 func commandExe(command string) string {
+	command = strings.TrimPrefix(command, "& ")
 	if rest, ok := strings.CutPrefix(command, `"`); ok {
 		exe, _, _ := strings.Cut(rest, `"`)
 		return exe
 	}
-	return ""
+	exe, _, _ := strings.Cut(command, " ")
+	return exe
 }
 
 // claudeShapeExes returns the programs of helios's hooks for tool in a

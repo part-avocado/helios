@@ -99,7 +99,8 @@ Timeline:
 Setup:
   helios setup              find your AI tools and add hooks
   helios setup amp          set up only the tools you name: claude, codex, amp,
-                            opencode, antigravity, copilot, cursor, fx, vibe, t3
+                            opencode, antigravity, copilot, cursor, gemini,
+                            qwen, windsurf, cline, fx, vibe, t3
   helios acp -- AGENT       count an ACP agent (T3 Code, Zed); put this before its command
   helios status             show setup and sync status
   helios doctor             find and fix problems
@@ -170,7 +171,7 @@ const (
 
 // helios setup (setup.go, adapters.go, amp.go, opencode.go, antigravity.go, vibe.go, hooks.go).
 const (
-	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [fx] [vibe] [t3]\n" +
+	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [gemini] [qwen] [windsurf] [cline] [fx] [vibe] [t3]\n" +
 		"       Sets up every tool found, or only those named.\n" +
 		"       helios setup [claude] [codex] [antigravity] [opencode] -project\n" +
 		"       Records this repository's cloud sessions.\n" +
@@ -182,7 +183,7 @@ const (
 	txtFlagProject         = "add hooks for this repository's cloud sessions (claude, codex, antigravity, opencode; default all)"
 
 	txtSetupErrPrefix    = "helios setup:"
-	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, fx, vibe, or t3"
+	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, gemini, qwen, windsurf, cline, fx, vibe, or t3"
 	txtSetupProjectOnly  = "helios setup: -project doesn't support %s\n"
 	txtSetupLooking      = "Looking for tools...\n\n"
 	txtSetupUnreadable   = "\n  Could not read %s (`helios -verbose` lists them)\n"
@@ -192,6 +193,7 @@ const (
 	txtSetupNoAntigrav   = "Antigravity not found in %s\n"
 	txtSetupNoFx         = "fx not found (set FX_HOME)\n"
 	txtSetupNoVibe       = "Mistral Vibe not found (set VIBE_HOME)\n"
+	txtSetupNoTool       = "%s not found\n"
 	txtSetupNoT3         = "T3 Code not found (set T3CODE_HOME)\n"
 	txtSetupToolNotFound = "%s not found (pass -%s-dir)\n"
 	txtSetupNoTools      = "No supported tools found (pass -claude-dir or -codex-dir)\n"
@@ -237,6 +239,15 @@ const (
 	txtCopilotInstalled  = "\n  Copilot hooks: installed (%s)\n"
 	txtCopilotConfirm    = "\n  Add hooks to GitHub Copilot? This writes %s [Y/n] "
 	txtCopilotAdded      = "  Added (new sessions only)\n"
+
+	// Hooks of Gemini CLI, Qwen Code, Windsurf, and Cline: %s is the tool.
+	txtHooksSkipped     = "\n  Skipped %s hooks: %v.\n"
+	txtHooksSetupFailed = "\n  Could not set up %s hooks in %s: %v\n"
+	txtHooksInstalled   = "\n  %s hooks: installed (%s)\n"
+	txtHooksConfirm     = "\n  Add hooks to %s? This edits %s [Y/n] "
+	txtHooksAdded       = "  Added (new sessions only)\n"
+	txtClineConfirm     = "\n  Add hooks to Cline? This writes hook files in %s [Y/n] "
+	txtClineTheirs      = "\n  %s is your own Cline hook; left unchanged, so Cline isn't counted for that event.\n"
 
 	// fx hooks.
 	txtFxSetupFailed = "\n  Could not set up fx hooks in %s: %v\n"
@@ -478,6 +489,10 @@ const (
 	txtCheckOpenCode   = "OpenCode plugin"
 	txtCheckFx         = "fx hooks"
 	txtCheckVibe       = "Mistral Vibe hooks"
+	txtCheckGemini     = "Gemini CLI hooks"
+	txtCheckQwen       = "Qwen Code hooks"
+	txtCheckWindsurf   = "Windsurf hooks"
+	txtCheckCline      = "Cline hooks"
 
 	// What each check found, and what to do about it.
 	txtHeliosNoPath      = "%s (%v)"
