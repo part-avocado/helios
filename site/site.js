@@ -161,7 +161,7 @@ for (const box of document.querySelectorAll('[data-look-picker]')) {
 	const names = ['', ...HELIOS_LOOKS]
 	const key = (look) => 'look.' + (look || 'current')
 	box.innerHTML = `<div class="setup-choices look-choices" role="radiogroup" aria-label="${t('look.h2')}">${names.map((look) =>
-		`<label class="setup-choice look-choice"><input type="radio" name="look" value="${look}"${look === heliosLook ? ' checked' : ''}><b>${t(key(look))}</b><span>${t(key(look) + '.p')}</span></label>`).join('')}</div>
+		`<label class="setup-choice look-choice"><input type="radio" name="look" value="${look}"${look === heliosLook ? ' checked' : ''}><b>${t(key(look))}</b></label>`).join('')}</div>
 		<p class="msg" role="status" hidden></p>`
 	box.addEventListener('change', async (e) => {
 		const look = e.target.value

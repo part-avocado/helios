@@ -39,7 +39,7 @@ class ApplicationController < ActionController::API
   # Rails tries the handler declared last first, so Refusal comes after StandardError.
   rescue_from StandardError do |e|
     Rails.logger.error(JSON.generate(message: "request failed", path: raw_path, error: e.message, stack: e.backtrace&.first(8)))
-    reply(500, { "content-type" => "text/plain; charset=utf-8" }, "Something broke on our end. Try again in a moment.\n")
+    reply(500, { "content-type" => "text/plain; charset=utf-8" }, "Server error. Try again shortly.\n")
   end
 
   rescue_from Refusal do |e|
@@ -70,7 +70,7 @@ class ApplicationController < ActionController::API
 
     missing = %w[SESSION_SECRET HCA_CLIENT_ID HCA_CLIENT_SECRET ADMINS].select { |n| Helios.env(n).empty? }
     if missing.any? && Helios.env("DEV_LOGIN").empty?
-      raise Refusal.new(503, "This server isn’t set up yet. Set #{missing.join(", ")} in its environment: for Docker, with -e or an env file; on Cloudflare, under the Worker's Settings, then Variables and Secrets.")
+      raise Refusal.new(503, "Server not configured. Set #{missing.join(", ")} in your environment (Docker -e/env file or Cloudflare Worker Settings → Variables and Secrets).")
     end
 
     # The connector chat apps add: its OAuth, and the MCP server.
@@ -121,8 +121,8 @@ class ApplicationController < ActionController::API
       return json(name: user.name, handle: user.handle, time: Helios.iso(Helios.now_ms), key: Auth.touch_key(request))
     end
     return json(Events.read(need_key, request.query_parameters)) if call == "GET /api/v1/cloud"
-    raise Refusal.new(404, "This call is gone. Cloud threads are now counted on the server.") if call == "GET /api/v1/events"
-    raise Refusal.new(410, "helios no longer accepts submissions. Your time is on your dashboard, and programs can read it with the review API.") if path == "/api/v1/submissions"
+    raise Refusal.new(404, "Removed. Cloud threads are counted on the server.") if call == "GET /api/v1/events"
+    raise Refusal.new(410, "Submissions are no longer supported. Use your dashboard or the review API.") if path == "/api/v1/submissions"
 
     # Signing in and out.
     if call == "GET /auth/hca"
@@ -247,11 +247,11 @@ class ApplicationController < ActionController::API
       return json(Auth.create_sync_key(user, body["name"].nil? ? "" : AccountLog.js_string(body["name"]), body["replace"] == true))
     when "GET /api/projects" then return json(projects: Profile.own_projects(user))
     when "POST /api/projects"
-      Profile.update_project(user, loose_body(64 << 10, "Send the changes as a JSON object."))
+      Profile.update_project(user, loose_body(64 << 10, "Expected a JSON object."))
       return json(projects: Profile.own_projects(user))
     when "GET /api/profile" then return json(Profile.own(user))
     when "POST /api/profile"
-      Profile.update(user, loose_body(64 << 10, "Send the changes as a JSON object."))
+      Profile.update(user, loose_body(64 << 10, "Expected a JSON object."))
       return json(Profile.own(Auth.user_by_id(user.id)))
     when "GET /api/keys" then return json(keys: PublicApi.keys(user))
     when "POST /api/keys"
@@ -280,21 +280,21 @@ class ApplicationController < ActionController::API
     call = "#{method} #{path}"
     by_key = request.headers["Authorization"].to_s.match?(/\ABearer tdr_/)
     actor = by_key ? Auth.review_key_user(request) : Auth.session_user(request)
-    raise Refusal.new(401, by_key ? "That review key isn’t valid. It may have been revoked." : "Sign in first, or send a review key.") unless actor
+    raise Refusal.new(401, by_key ? "Invalid or revoked review key." : "Sign in or send a review key.") unless actor
     Auth.same_origin(request) if !by_key && method != "GET"
     level = Staff.need(actor, 2)
     params = request.query_parameters
     rest = lambda do |prefix|
       CGI.unescape(path.delete_prefix(prefix).gsub("+", "%2B"))
     rescue ArgumentError
-      raise Refusal.new(400, "That address isn’t valid.")
+      raise Refusal.new(400, "Invalid address.")
     end
 
     return json(name: actor.name, slack_id: actor.slack_id, level: level, by_key: by_key) if call == "GET /me"
     return json(Review.stats(level, params)) if call == "GET /stats"
     return json(level == 2 ? Review.summary(params) : Review.person(actor, params)) if call == "GET /person"
     if path == "/keys" || path.start_with?("/keys/")
-      raise Refusal.new(403, "Sign in to make or revoke keys. A key can’t do it.") if by_key
+      raise Refusal.new(403, "Sign in to manage keys (API keys can’t).") if by_key
       return json(keys: Staff.keys(actor)) if call == "GET /keys"
       return json(Staff.create_key(actor, json_body)) if call == "POST /keys"
       if method == "DELETE" && path.start_with?("/keys/")
@@ -308,7 +308,7 @@ class ApplicationController < ActionController::API
     when "GET /report"
       entry = params["entry"]
       report = entry.nil? ? Reports.computer_report_json(params["computer"].to_s) : Reports.kept_report_json(entry)
-      raise Refusal.new(404, entry.nil? ? "No such computer." : "No report is stored for this entry.") unless report
+      raise Refusal.new(404, entry.nil? ? "No such computer." : "No report stored for this entry.") unless report
       return json_text(report)
     when "GET /entries" then return json(Review.entries(params))
     when "GET /log"
@@ -375,9 +375,9 @@ class ApplicationController < ActionController::API
       return json_text(JSON.generate(hub.synchronize { hub.view(tag) }))
     end
     if tag == "public" && Live.sockets(user_id, "public").length >= Hub::MAX_PUBLIC_SOCKETS
-      raise Refusal.new(429, "Too many people are watching this profile live. Try again in a moment.", { "Retry-After" => "30" })
+      raise Refusal.new(429, "Too many people are watching live. Try again shortly.", { "Retry-After" => "30" })
     end
-    raise Refusal.new(500, "This server can’t hold WebSockets.") unless request.env["rack.hijack"]
+    raise Refusal.new(500, "WebSockets aren’t supported on this server.") unless request.env["rack.hijack"]
     request.env["rack.hijack"].call
     Live::Socket.new(request.env, request.env["rack.hijack_io"], user_id, tag).run
     self.status = 101
@@ -386,11 +386,11 @@ class ApplicationController < ActionController::API
 
   # need_key returns whose sync key the CLI sent, and says how to get one otherwise.
   def need_key
-    user = Auth.key_user(request) or raise Refusal.new(401, "Missing or invalid sync key. Run `helios login -server #{request.base_url}` to connect this computer.")
+    user = Auth.key_user(request) or raise Refusal.new(401, "Missing or invalid sync key. Run `helios login -server #{request.base_url}`.")
     raise Refusal.new(403, Staff.ban_message) if user.ban
     min = Helios.env("MIN_VERSION")
     if self.class.too_old?(request.headers["X-Helios-Version"], min)
-      raise Refusal.new(426, "This site needs helios #{min} or newer. Run `helios update`, then sync again. Your records stay on your computer until then.")
+      raise Refusal.new(426, "Requires helios #{min} or newer. Run `helios update`.")
     end
     user
   end
@@ -459,7 +459,7 @@ class ApplicationController < ActionController::API
   # read_text reads a request body of at most max bytes, and refuses a larger one.
   def read_text(max)
     limit = max >= 1 << 20 ? "#{max >> 20} MB" : "#{max >> 10} KB"
-    too_large = Refusal.new(413, "Too large. The limit is #{limit}.")
+    too_large = Refusal.new(413, "Too large (limit: #{limit}).")
     raise too_large if request.content_length.to_i > max
     io = request.body
     io.rewind if io.respond_to?(:rewind)
@@ -473,9 +473,9 @@ class ApplicationController < ActionController::API
     value = JSON.parse(read_text(16 << 10))
     return value if value.is_a?(Hash)
     return {} if value.is_a?(Array)
-    raise Refusal.new(400, "Send the details as a JSON object.")
+    raise Refusal.new(400, "Expected a JSON object.")
   rescue JSON::ParserError
-    raise Refusal.new(400, "Send the details as a JSON object.")
+    raise Refusal.new(400, "Expected a JSON object.")
   end
 
   def loose_body(max, message)

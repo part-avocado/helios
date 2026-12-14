@@ -165,7 +165,7 @@ test('capDay keeps what a cut day held, and a cut day is flagged as a long one',
 	// Witnessed time alone can't pass 16 hours any more, so the flag also reads what the day's records held.
 	const cut = flags([], [{ day: '2026-11-20', witnessed_seconds: 3 * 3600, uncapped_seconds: 18 * 3600 }, { day: '2026-11-21', witnessed_seconds: 16 * 3600 }, { day: '2026-11-22', witnessed_seconds: 15 * 3600, uncapped_seconds: null }])
 	assert.deepEqual(cut.map((f) => f.kind), ['long-day'])
-	assert.match(cut[0]!.text, /on 2026-11-20 \(its records held 18 hours\), 2026-11-21\.$/)
+	assert.match(cut[0]!.text, /on 2026-11-20 \(18 hours recorded\), 2026-11-21\.$/)
 	assert.equal(RULES, 3)
 })
 

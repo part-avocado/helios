@@ -140,11 +140,11 @@ module AccountLog
   # findings lists what is wrong with a stored report, in words for a reviewer.
   def findings(e)
     out = []
-    out << "Added #{dur(e["past_added_seconds"])} to days that had already ended before the previous report." if (e["past_added_seconds"] || 0) > SLACK
+    out << "Added #{dur(e["past_added_seconds"])} to days that had already ended." if (e["past_added_seconds"] || 0) > SLACK
     if comparable?(e) && !Helios.parse_stored(e["detail"]).to_h["cloud"]
       added = e["engaged_seconds"] - e["prev_engaged_seconds"]
       passed = (e["at"] - e["prev_generated_at"]) / 1000.0
-      out << "Added #{dur(added)} of engaged time, but only #{dur(passed)} had passed since the previous report." if added > passed + WATCHED + SLACK
+      out << "Added #{dur(added)} active time, but only #{dur(passed)} elapsed since the previous report." if added > passed + WATCHED + SLACK
     end
     out
   end
@@ -152,22 +152,22 @@ module AccountLog
   # remarks lists what else a reviewer should know about a log row. None of it is a fault.
   def remarks(e)
     return [] if e["refusal"].to_s != ""
-    return ["Removed in Settings. It had #{dur(e["engaged_seconds"])}."] if e["event"] == "remove"
-    return ["The person deleted their account in Settings. Their computers had #{dur(e["engaged_seconds"])} in total."] if e["event"] == "delete"
+    return ["Removed in Settings (#{dur(e["engaged_seconds"])})."] if e["event"] == "remove"
+    return ["Account deleted in Settings (#{dur(e["engaged_seconds"])} total)."] if e["event"] == "delete"
     out = []
-    out << "Counted from their Amp cloud threads. Not checked against the clock, because a finished turn can add minutes from before the last report." if Helios.parse_stored(e["detail"]).to_h["cloud"]
+    out << "Counted from Amp cloud threads (clock not checked)." if Helios.parse_stored(e["detail"]).to_h["cloud"]
     if e["prev_generated_at"].nil?
-      out << "First sync: #{dur(e["engaged_seconds"])} of earlier history, unchecked." if e["engaged_seconds"] > 0
+      out << "First sync: #{dur(e["engaged_seconds"])} prior history (unchecked)." if e["engaged_seconds"] > 0
     elsif !comparable?(e)
-      out << (e["prev_since"].to_s != "" ? "Covers #{e["since"].to_s.empty? ? "an unknown window" : e["since"]}, but the previous report covered #{e["prev_since"]}, so they can’t be compared." :
-        "The previous report is older than this log, so they can’t be compared.")
+      out << (e["prev_since"].to_s != "" ? "Covers #{e["since"].to_s.empty? ? "unknown window" : e["since"]} vs. previous #{e["prev_since"]}; can’t compare." :
+        "Previous report predates this log; can’t compare.")
     elsif e["past_added_seconds"].nil?
-      out << "The computer was removed and added again, so its days can’t be compared."
+      out << "Computer was removed and re-added; can’t compare."
     end
     if !e["prev_helios_version"].nil? && e["prev_helios_version"] != e["helios_version"]
-      out << "helios changed from #{e["prev_helios_version"].to_s.empty? ? "an unknown version" : e["prev_helios_version"]} to #{e["helios_version"].to_s.empty? ? "an unknown version" : e["helios_version"]} between the two reports. A new version can count past days differently."
+      out << "helios version changed (#{e["prev_helios_version"].to_s.empty? ? "unknown" : e["prev_helios_version"]} → #{e["helios_version"].to_s.empty? ? "unknown" : e["helios_version"]}); past days may count differently."
     end
-    out << "Sent by #{e["helios_version"].to_s.empty? ? "an unnamed build" : "helios #{e["helios_version"]}"}, which is not a released version." unless e["helios_version"].to_s.match?(/\Av\d+\.\d+\.\d+\z/)
+    out << (e["helios_version"].to_s.empty? ? "Unreleased unnamed build." : "Unreleased build: helios #{e["helios_version"]}.") unless e["helios_version"].to_s.match?(/\Av\d+\.\d+\.\d+\z/)
     out << "Made #{dur((e["at"] - e["generated_at"]) / 1000.0)} before it arrived." if !e["generated_at"].nil? && e["at"] - e["generated_at"] > 3_600_000
     out
   end

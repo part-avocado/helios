@@ -23,7 +23,7 @@ module Reports
 
   module_function
 
-  def refuse(why) = Refusal.new(400, "Report refused: #{why}")
+  def refuse(why) = Refusal.new(400, why)
 
   # store checks a signed report the way `helios` itself does and keeps it as
   # the latest report of the computer that signed it. It returns the
@@ -69,8 +69,8 @@ module Reports
     signed = JSON.parse(body) rescue nil
     payload_text = signed.is_a?(Hash) && signed["v"] == 1 && signed["payload"].is_a?(String) && signed["key"].is_a?(String) ? signed["payload"] : nil
     p = payload_text && (JSON.parse(payload_text) rescue nil)
-    raise refuse("it is not a signed helios report. Make one with: helios export -o stats.json") unless p.is_a?(Hash)
-    raise refuse("it’s a project submission from an old helios. This site no longer accepts submissions.") if p["kind"].is_a?(String) ? p["kind"] != "" : !!p["kind"]
+    raise refuse("Not a signed helios report. Run: helios export -o stats.json") unless p.is_a?(Hash)
+    raise refuse("Old submission format. Submissions are no longer accepted.") if p["kind"].is_a?(String) ? p["kind"] != "" : !!p["kind"]
     public_key = Helios.from_b64url(p["account"].is_a?(String) ? p["account"] : "")
     signature = Helios.from_b64url(signed["key"])
     bytes = payload_text.b
@@ -114,27 +114,27 @@ module Reports
       removed = removed_aka.first
     end
     existing = owners.find { |c| c[:id] == id }&.except(:id, :gone)
-    raise Refusal.new(429, "Report refused: this account hit today’s report limit. Try again tomorrow.", { "Retry-After" => "3600" }) if (today&.dig(:n) || 0) + bytes.bytesize > cap
+    raise Refusal.new(429, "Daily report limit reached. Try again tomorrow.", { "Retry-After" => "3600" }) if (today&.dig(:n) || 0) + bytes.bytesize > cap
     entry.merge!("computer_id" => id, "generated_at" => generated, "helios_version" => version, "since" => since, "engaged_seconds" => engaged, "detail" => Helios.json(held))
     # Refused or not, it is kept as it arrived, written while the rest goes on.
     entry["report_key"] = kept_key = report_key(user.id, id, now)
     kept = Bridge.background { Store.put_text(kept_key, body) }
-    raise ForgedRefusal.new(400, "Report refused: its key does not match its contents, so it was changed after it was made.") unless valid && public_key
+    raise ForgedRefusal.new(400, "Invalid report signature (contents modified).") unless valid && public_key
 
     expires = Helios.parse_time(p["expires_at"].is_a?(String) ? p["expires_at"] : "")
-    raise refuse("it says it was made in the future. Check the clock on your computer.") unless generated && generated <= now + CLOCK_SKEW
-    raise refuse("its key has expired. Run helios sync, or export a fresh file.") unless expires && now < expires
-    raise FlaggedRefusal.new(400, "Report refused: its key is valid for longer than helios allows.") if expires - generated > KEY_LIFETIME
+    raise refuse("Report timestamp is in the future. Check your computer’s clock.") unless generated && generated <= now + CLOCK_SKEW
+    raise refuse("Report key expired. Run helios sync or export a new file.") unless expires && now < expires
+    raise FlaggedRefusal.new(400, "Report key lifetime exceeds the allowed limit.") if expires - generated > KEY_LIFETIME
     blocks = report && report["blocks"].is_a?(Array) ? report["blocks"] : []
     if blocks.any? { |b| (e = Helios.parse_time(b.is_a?(Hash) && b["end"].is_a?(String) ? b["end"] : "")).nil? || e > generated + CLOCK_SKEW }
-      raise refuse("it has activity dated after it was made.")
+      raise refuse("Report contains activity dated after it was created.")
     end
 
-    taken = FlaggedRefusal.new(409, "This computer already syncs to another account. Remove it from that account under Settings, then Sources, then sync again.")
-    stale = Refusal.new(409, "The server already has a newer report from this computer.")
+    taken = FlaggedRefusal.new(409, "This computer is linked to another account. Remove it in Settings → Sources, then sync again.")
+    stale = Refusal.new(409, "A newer report already exists for this computer.")
     existing_key = existing && existing[:user_id] == user.id ? existing[:report_key] : nil
     if sends || (existing && existing[:user_id] == user.id && existing[:since] == RECORDS)
-      raise Refusal.new(409, "Report refused: this computer already sends its time live, so its reports aren’t needed. Its time is already on your dashboard.")
+      raise Refusal.new(409, "This computer already syncs live, so manual reports aren’t needed.")
     end
     named = existing && existing[:user_id] != user.id && existing[:public_key] == "" && existing[:since] == RECORDS ? existing : nil
     raise taken if existing && !named && (existing[:user_id] != user.id || existing[:public_key] != p["account"])

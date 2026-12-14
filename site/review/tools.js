@@ -91,11 +91,11 @@ function projectOrder(c, filtered = true) {
 // projectTools is the bar over a person's project cards.
 const projectTools = (n) => `<div class="ptools">
 	<label class="pfind">${SEARCH}<input id="pfind" type="search" autocomplete="off" spellcheck="false" placeholder="Filter ${plural(n, 'project')}" aria-label="Filter projects" value="${esc(pview.q)}"><kbd>/</kbd></label>
-	<label class="psort">Order<select id="psort">${Object.entries(PSORTS).map(([by, [name]]) => `<option value="${by}"${by === pview.by ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
+	<label class="psort">Sort by<select id="psort">${Object.entries(PSORTS).map(([by, [name]]) => `<option value="${by}"${by === pview.by ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
 	<span class="pcount" id="pcount" aria-live="polite"></span>
 	<span class="ptools-end">
-		<button class="btn small" type="button" data-tl="addshown" title="Add every project listed to the tally">Tally these</button>
-		<button class="btn small" type="button" data-tl="open" title="Open the tally (T)">Tally <kbd>T</kbd></button>
+		<button class="btn small" type="button" data-tl="addshown" title="Add listed projects to tally">Tally listed projects</button>
+		<button class="btn small" type="button" data-tl="open" title="Open tally (T)">Tally <kbd>T</kbd></button>
 	</span>
 </div>`
 
@@ -115,7 +115,7 @@ function arrangeCards() {
 	const all = cards.size
 	$('pcount').textContent = order.length < all ? `${num(order.length)} of ${num(all)}` : plural(all, 'project')
 	let none = $('pnone')
-	if (!order.length && !none) box.insertAdjacentHTML('afterend', '<p class="muted" id="pnone">No project matches. Press Escape to clear the filter.</p>')
+	if (!order.length && !none) box.insertAdjacentHTML('afterend', '<p class="muted" id="pnone">No matches. Esc clears the filter.</p>')
 	if (order.length) none?.remove()
 }
 
@@ -262,11 +262,11 @@ function toggleTally(i, c = null) {
 	const at = t.items.findIndex((x) => x.id === p.id)
 	if (at >= 0) {
 		t.items.splice(at, 1)
-		toast(`Took ${p.name} out of the tally`)
+		toast(`Removed ${p.name} from tally`)
 	} else {
 		const days = c?.cropped
 		t.items.push({ id: p.id, from: days && Number.isFinite(c.lo) ? c.lo : null, to: days && Number.isFinite(c.hi) ? c.hi : null, cuts: [] })
-		toast(`Added ${p.name}${days ? ', on these days,' : ''} to the tally: ${dur(compute(t).total)} in all`)
+		toast(`Added ${p.name}${days ? ' for selected days' : ''} · Tally: ${dur(compute(t).total)}`)
 	}
 	saveTally()
 	drawTally()
@@ -289,10 +289,10 @@ const rangeFields = (k, o) => `<div class="tl-range">
 const cutList = (k, cuts) => `<ul class="tl-cuts">${cuts.map((c, j) => `<li>
 	<input type="datetime-local" aria-label="Cut from" data-cut="${j}" data-end="0" data-k="${k}" value="${toInput(c[0])}">
 	<input type="datetime-local" aria-label="Cut to" data-cut="${j}" data-end="1" data-k="${k}" value="${toInput(c[1])}">
-	<button class="rv-icon" type="button" data-tl="delcut" data-k="${k}" data-j="${j}" aria-label="Remove this cut" title="Remove this cut">${X}</button>
+	<button class="rv-icon" type="button" data-tl="delcut" data-k="${k}" data-j="${j}" aria-label="Undo cut" title="Undo cut">${X}</button>
 	<small data-out="cut" data-k="${k}" data-j="${j}"></small>
 </li>`).join('')}</ul>
-<button class="btn small" type="button" data-tl="addcut" data-k="${k}">+ Cut a stretch</button>`
+<button class="btn small" type="button" data-tl="addcut" data-k="${k}">+ Add cut</button>`
 
 // drawTally draws the tally's panel from scratch. Changes to its times only
 // refresh its numbers (refreshTally), so a field being typed in keeps its place.
@@ -300,7 +300,7 @@ function drawTally() {
 	const box = $('tally')
 	markTallied()
 	if (!ctx) {
-		box.innerHTML = `<div class="tl-head"><h2>Time tally</h2><button class="rv-icon" type="button" data-tl="close" aria-label="Close" title="Close (T)">${X}</button></div><p class="muted tl-pad">Open a person to add up their time.</p>`
+		box.innerHTML = `<div class="tl-head"><h2>Time tally</h2><button class="rv-icon" type="button" data-tl="close" aria-label="Close" title="Close (T)">${X}</button></div><p class="muted tl-pad">Select a person to tally time</p>`
 		return refreshPill()
 	}
 	const t = tally()
@@ -314,28 +314,28 @@ function drawTally() {
 		<div class="tl-total">
 			<b data-out="total"></b><small data-out="sub"></small>
 			<div class="tl-btns">
-				<button class="btn small primary" type="button" data-tl="copy" title="Copy the total and each project's time">Copy summary</button>
-				<button class="btn small" type="button" data-tl="hours" title="Copy the total in hours, such as 12.50">Copy hours</button>
+				<button class="btn small primary" type="button" data-tl="copy" title="Copy total and project times">Copy summary</button>
+				<button class="btn small" type="button" data-tl="hours" title="Copy total in decimal hours">Copy hours</button>
 				${t.items.length || t.cuts.length || t.from != null || t.to != null ? '<button class="btn small" type="button" data-tl="clear">Clear</button>' : ''}
 			</div>
 			<label class="check"><input type="checkbox" data-tl="once"${t.once ? ' checked' : ''}><span>Count overlapping time once <small data-out="overlap"></small></span></label>
 		</div>
 		<section>
 			<h3>Projects <small data-out="count"></small></h3>
-			<ol class="tl-items">${t.items.map((item, k) => itemHTML(item, k)).join('') || '<li class="muted tl-none">Add projects here, with the + on a project, or press A on a project\'s page.</li>'}</ol>
-			${left.length ? `<div class="tl-add"><select data-tl="add" aria-label="Add a project"><option value="">Add a project…</option>${left.map((p) => `<option value="${p.i}">${esc(p.name)} · ${dur(p.engaged_seconds)}</option>`).join('')}</select>
+			<ol class="tl-items">${t.items.map((item, k) => itemHTML(item, k)).join('')}</ol>
+			${left.length ? `<div class="tl-add"><select data-tl="add" aria-label="Add project"><option value="">Add project…</option>${left.map((p) => `<option value="${p.i}">${esc(p.name)} · ${dur(p.engaged_seconds)}</option>`).join('')}</select>
 				<button class="btn small" type="button" data-tl="addall">Add all</button></div>` : ''}
 		</section>
 		<section>
-			<h3>Window <small>for every project</small></h3>
+			<h3>Window <small>all projects</small></h3>
 			${rangeFields('', t)}
-			<div class="tl-chips">${PRESETS.map(([name], j) => `<button type="button" data-tl="preset" data-j="${j}">${name}</button>`).join('')}${crop ? `<button type="button" data-tl="crop" title="${esc(rangeText(crop.lo, crop.hi))}">Page's days</button>` : ''}</div>
+			<div class="tl-chips">${PRESETS.map(([name], j) => `<button type="button" data-tl="preset" data-j="${j}">${name}</button>`).join('')}${crop ? `<button type="button" data-tl="crop" title="${esc(rangeText(crop.lo, crop.hi))}">Use page dates</button>` : ''}</div>
 		</section>
 		<section>
-			<h3>Cuts <small>taken out of every project</small></h3>
+			<h3>Cuts <small>excluded from all projects</small></h3>
 			${cutList('', t.cuts)}
 		</section>
-		<p class="fine muted">Kept on this tab only, never saved. Time comes from work blocks: a block cut partway counts the part kept, in proportion. Drag across a project's strip, or its chart in cut mode (C), to cut that stretch; Shift-drag to keep only it.</p>
+		<p class="fine muted">The tally isn't saved. Closing this tab clears it. If you keep half a work block, half its active time counts.</p>
 	</div>`
 	refreshTally()
 }
@@ -347,7 +347,7 @@ const itemHTML = (item, k) => {
 		<div class="tl-row">
 			${p ? `<a href="${ctx.base}/p/${p.i}">${esc(p.name)}</a>` : `<span>${esc(item.id)}</span>`}
 			<b data-out="item" data-k="${k}"></b>
-			<button class="rv-icon" type="button" data-tl="remove" data-k="${k}" aria-label="Take ${esc(p?.name ?? item.id)} out" title="Take out of the tally">${X}</button>
+			<button class="rv-icon" type="button" data-tl="remove" data-k="${k}" aria-label="Remove ${esc(p?.name ?? item.id)} from tally" title="Remove from tally">${X}</button>
 		</div>
 		<div data-out="strip" data-k="${k}"></div>
 		<details data-k="${k}"${item.open ? ' open' : ''}><summary data-out="itemsub" data-k="${k}">${own ? 'Trimmed' : 'Trim or cut'}</summary>
@@ -361,18 +361,18 @@ const itemHTML = (item, k) => {
 // counts lit. Dragging across it cuts or keeps a stretch.
 function strip(row, t, k) {
 	const blocks = row.p?.blocks ?? []
-	if (!blocks.length) return '<p class="tl-note">No work blocks.</p>'
+	if (!blocks.length) return '<p class="tl-note">No periods of activity</p>'
 	const first = blocks[0][B.start], last = Math.max(...blocks.map((b) => b[B.end]))
 	const lo = Math.max(first, t.from ?? -Infinity), hi = Math.min(last, t.to ?? Infinity)
-	if (!(lo < hi)) return '<p class="tl-note">No work in the window.</p>'
+	if (!(lo < hi)) return '<p class="tl-note">No activity in this window</p>'
 	const W = 1000, x = (ms) => (((ms - lo) / (hi - lo)) * W).toFixed(1)
 	const keep = row.window.map(([a, b]) => [Math.max(a, lo), Math.min(b, hi)]).filter(([a, b]) => a < b)
 	const lit = (s, e) => keep.some(([a, b]) => s < b && e > a) || keep.some(([a, b]) => s === e && s >= a && s < b)
 	const bars = blocks.filter((b) => b[B.end] > lo && b[B.start] < hi).map((b) => {
 		const s = Math.max(b[B.start], lo), e = Math.min(b[B.end], hi)
-		return `<rect class="${lit(b[B.start], b[B.end]) ? 'on' : ''}" x="${x(s)}" y="7" width="${Math.max(2, x(e) - x(s))}" height="14"><title>${esc(rangeText(b[B.start], b[B.end]))}: ${dur(b[B.engaged])} engaged</title></rect>`
+		return `<rect class="${lit(b[B.start], b[B.end]) ? 'on' : ''}" x="${x(s)}" y="7" width="${Math.max(2, x(e) - x(s))}" height="14"><title>${esc(rangeText(b[B.start], b[B.end]))}: ${dur(b[B.engaged])} active</title></rect>`
 	}).join('')
-	return `<svg class="tl-strip" viewBox="0 0 ${W} 28" preserveAspectRatio="none" data-k="${k}" data-lo="${lo}" data-hi="${hi}" role="img" aria-label="Work blocks; drag to cut">
+	return `<svg class="tl-strip" viewBox="0 0 ${W} 28" preserveAspectRatio="none" data-k="${k}" data-lo="${lo}" data-hi="${hi}" role="img" aria-label="Drag to cut">
 		${keep.map(([a, b]) => `<rect class="keep" x="${x(a)}" y="0" width="${x(b) - x(a)}" height="28"/>`).join('')}${bars}<rect class="sel" y="0" height="28" width="0" x="0"/>
 	</svg><div class="tl-ends"><span>${esc(when(lo))}</span><span>${esc(when(hi))}</span></div>`
 }
@@ -386,18 +386,18 @@ function refreshTally() {
 	const t = tally(), r = compute(t)
 	const out = (name, k = null, j = null) => box.querySelector(`[data-out="${name}"]${k == null ? '' : `[data-k="${k}"]`}${j == null ? '' : `[data-j="${j}"]`}`)
 	out('total').textContent = dur(r.total)
-	out('sub').textContent = t.items.length ? `${hours(r.total)} hours · ${plural(t.items.length, 'project')} · ${plural(r.rows.reduce((n, x) => n + x.blocks, 0), 'block')}` : 'Nothing added yet'
+	out('sub').textContent = t.items.length ? `${hours(r.total)} hours - ${plural(t.items.length, 'project')} - ${plural(r.rows.reduce((n, x) => n + x.blocks, 0), 'block')}` : 'No projects added'
 	out('count').textContent = t.items.length ? num(t.items.length) : ''
 	out('overlap').textContent = r.raw - r.once >= 60 ? `(${dur(r.raw - r.once)} overlaps)` : ''
 	r.rows.forEach((row, k) => {
 		out('item', k).textContent = row.p ? dur(row.engaged) : 'not found'
 		out('strip', k).innerHTML = strip(row, t, k)
 		const notes = [rangeText(row.item.from, row.item.to), row.item.cuts.filter(whole).length && plural(row.item.cuts.filter(whole).length, 'cut')].filter(Boolean)
-		out('itemsub', k).textContent = `${plural(row.blocks, 'block')}${notes.length ? ` · ${notes.join(' · ')}` : ' · Trim or cut'}`
+		out('itemsub', k).textContent = `${plural(row.blocks, 'block')}${notes.length ? ` - ${notes.join(' - ')}` : ' · Trim or cut'}`
 	})
 	const effect = (k, list) => list.forEach((c, j) => {
 		const el = out('cut', k, j)
-		if (el) el.textContent = whole(c) ? `takes out ${dur(compute(t, c).total - r.total)}` : 'Set both ends'
+		if (el) el.textContent = whole(c) ? `−${dur(r.total - compute(t, c).total)}` : 'Set start and end'
 	})
 	effect('', t.cuts)
 	t.items.forEach((item, k) => effect(k, item.cuts))
@@ -409,13 +409,13 @@ function tallyText() {
 	const lines = [`${ctx.name}${ctx.slack ? ` (${ctx.slack})` : ''}: ${dur(r.total)} (${hours(r.total)} hours)`]
 	for (const row of r.rows) {
 		const cuts = row.item.cuts.filter(whole)
-		const notes = [rangeText(row.item.from, row.item.to), ...cuts.map((c) => `less ${rangeText(...c)}`)].filter(Boolean)
+		const notes = [rangeText(row.item.from, row.item.to), ...cuts.map((c) => `cut ${rangeText(...c)}`)].filter(Boolean)
 		lines.push(`- ${row.p?.name ?? row.item.id}: ${dur(row.engaged)}${notes.length ? ` (${notes.join('; ')})` : ''}`)
 	}
 	if (t.from != null || t.to != null) lines.push(`Window: ${rangeText(t.from, t.to)}`)
 	const cuts = t.cuts.filter(whole)
-	if (cuts.length) lines.push(`Cut from every project: ${cuts.map((c) => rangeText(...c)).join('; ')}`)
-	if (t.once && r.raw - r.once >= 60) lines.push(`Time on two projects or computers at once counted once (${dur(r.raw - r.once)} less).`)
+	if (cuts.length) lines.push(`Cut from all projects: ${cuts.map((c) => rangeText(...c)).join('; ')}`)
+	if (t.once && r.raw - r.once >= 60) lines.push(`Overlap across projects or sources counted once (−${dur(r.raw - r.once)})`)
 	return lines.join('\n')
 }
 
@@ -435,8 +435,8 @@ function markTallied() {
 		btn.setAttribute('aria-pressed', String(on))
 		if (btn.classList.contains('pcard-add')) {
 			btn.textContent = on ? '✓' : '+'
-			btn.title = on ? 'In the tally. Click to take it out.' : 'Add to the tally'
-		} else btn.innerHTML = `${on ? 'In the tally ✓' : ctx?.crop?.cropped ? 'Add these days to tally' : 'Add to tally'} <kbd>A</kbd>`
+			btn.title = on ? 'Remove from tally' : 'Add to the tally'
+		} else btn.innerHTML = `${on ? 'In tally ✓' : ctx?.crop?.cropped ? 'Add range to tally' : 'Add to tally'} <kbd>A</kbd>`
 	}
 }
 
@@ -470,16 +470,16 @@ document.addEventListener('click', (e) => {
 	if (tl === 'close') return showTally(false)
 	if (!ctx) return
 	const t = tally()
-	if (tl === 'copy') return copyText(tallyText(), 'Copied the summary')
-	if (tl === 'hours') return copyText(hours(compute(t).total), 'Copied the hours')
+	if (tl === 'copy') return copyText(tallyText(), 'Summary copied')
+	if (tl === 'hours') return copyText(hours(compute(t).total), 'Hours copied')
 	if (tl === 'clear') {
-		if (!confirm('Clear the tally for this person?')) return
+		if (!confirm("Clear this person's tally?")) return
 		tallies[ctx.who] = undefined
 	}
 	if (tl === 'addshown' || tl === 'addall') {
 		const list = tl === 'addall' ? ctx.projects : projectOrder(open.crop)
 		for (const p of list) if (!inTally(p.id)) t.items.push({ id: p.id, from: null, to: null, cuts: [] })
-		toast(`${plural(t.items.length, 'project')} in the tally: ${dur(compute(t).total)}`)
+		toast(`${plural(t.items.length, 'project')} - Tally: ${dur(compute(t).total)}`)
 		if (tl === 'addshown') showTally(true)
 	}
 	if (tl === 'remove') t.items.splice(Number(k), 1)
@@ -549,14 +549,14 @@ document.addEventListener('pointerdown', (e) => {
 		item.open = true
 		saveTally()
 		drawTally()
-		toast(`${ev.shiftKey ? 'Kept only' : 'Cut'} ${rangeText(...span)}`)
+		toast(`${ev.shiftKey ? 'Kept' : 'Cut'} ${rangeText(...span)}`)
 	}, { once: true })
 })
 
 // ---- Small things: copying, and a note that something happened
 
 function copyText(text, done) {
-	navigator.clipboard.writeText(text).then(() => toast(done), () => toast('Couldn’t copy. Your browser blocked it.'))
+	navigator.clipboard.writeText(text).then(() => toast(done), () => toast('Browser blocked copying'))
 }
 let toastTimer = 0
 function toast(text) {
@@ -595,15 +595,15 @@ async function openPalette(q = '') {
 function commands() {
 	const go = (label, href, min = 2) => (me.level <= min ? [{ group: 'Go to', label, href }] : [])
 	const list = [...go('Home', '#/'), ...go('People', '#/people', 1), ...go('Reviewers', '#/team', 1), ...go('Bans', '#/bans', 1), ...go('API keys', '#/keys')]
-	if (ctx?.at != null) list.unshift({ group: 'Actions', label: `Back to ${ctx.name}`, key: 'U', href: ctx.base + (ctx.crop?.query ?? '') }, { group: 'Actions', label: `${inTally(ctx.projects[ctx.at]?.id) ? 'Take this project out of' : 'Add this project to'} the tally`, key: 'A', run: () => toggleTally(ctx.at, ctx.crop) })
+	if (ctx?.at != null) list.unshift({ group: 'Actions', label: `Back to ${ctx.name}`, key: 'U', href: ctx.base + (ctx.crop?.query ?? '') }, { group: 'Actions', label: `${inTally(ctx.projects[ctx.at]?.id) ? 'Remove project from tally' : 'Add project to tally'}`, key: 'A', run: () => toggleTally(ctx.at, ctx.crop) })
 	if (ctx) {
 		const n = tally().items.length
-		list.push({ group: 'Actions', label: root.dataset.tally === 'open' ? 'Close the tally' : 'Open the tally', key: 'T', run: () => showTally() })
-		list.push({ group: 'Actions', label: `Add all ${ctx.name}'s projects to the tally`, run: () => { for (const p of ctx.projects) if (!inTally(p.id)) tally().items.push({ id: p.id, from: null, to: null, cuts: [] }); saveTally(); showTally(true) } })
-		if (n) list.push({ group: 'Actions', label: 'Copy the tally summary', run: () => copyText(tallyText(), 'Copied the summary') })
+		list.push({ group: 'Actions', label: root.dataset.tally === 'open' ? 'Close tally' : 'Open tally', key: 'T', run: () => showTally() })
+		list.push({ group: 'Actions', label: `Tally all projects for ${ctx.name}`, run: () => { for (const p of ctx.projects) if (!inTally(p.id)) tally().items.push({ id: p.id, from: null, to: null, cuts: [] }); saveTally(); showTally(true) } })
+		if (n) list.push({ group: 'Actions', label: 'Copy tally summary', run: () => copyText(tallyText(), 'Summary copied') })
 		if (ctx.slack) list.push({ group: 'Actions', label: `Copy Slack ID ${ctx.slack}`, run: () => copyText(ctx.slack, `Copied ${ctx.slack}`) })
 	}
-	list.push({ group: 'Actions', label: 'Switch between light and dark', run: () => document.querySelector('[data-theme-toggle]').click() })
+	list.push({ group: 'Actions', label: 'Toggle theme', run: () => document.querySelector('[data-theme-toggle]').click() })
 	list.push({ group: 'Actions', label: 'Keyboard shortcuts', key: '?', run: () => $('keys-help').showModal() })
 	return list
 }
@@ -621,7 +621,7 @@ function drawPalette() {
 		? everyone.filter((p) => has(`${p.name} ${p.slack_id}`)).slice(0, 8).map((p) => ({ group: 'People', label: personName(p), sub: p.slack_id, hint: dur(p.engaged_seconds), href: `#/person/id:${p.id}` }))
 		: recent().filter((p) => p.href !== ctx?.base).map((p) => ({ group: 'Recent people', label: p.name, sub: p.slack, href: p.href }))
 	const id = asSlackID(q)
-	const lookup = SLACK_ID.test(id) ? [{ group: 'Look up', label: `Look up Slack ID ${id}`, href: '#/person/' + encodeURIComponent(id) }] : []
+	const lookup = SLACK_ID.test(id) ? [{ group: 'Look up', label: `Look up ${id}`, href: '#/person/' + encodeURIComponent(id) }] : []
 	entries = [...lookup, ...projects, ...people, ...commands()].filter((x) => x.group === 'People' || x.group === 'Look up' || has(`${x.label} ${x.sub ?? ''}`))
 	picked = 0
 	const list = palette.querySelector('.pal-list')
@@ -629,11 +629,11 @@ function drawPalette() {
 	list.innerHTML = entries.map((x, k) => {
 		const top = x.group !== group ? `<li class="pal-group" role="presentation">${esc((group = x.group))}</li>` : ''
 		return `${top}<li role="option" id="pal-${k}" data-k="${k}" aria-selected="${k === picked}">
-			<span class="pal-label">${x.tallied ? '<i class="pal-dot" title="In the tally"></i>' : ''}${esc(x.label)}${x.sub ? ` <code>${esc(x.sub)}</code>` : ''}</span>
+			<span class="pal-label">${x.tallied ? '<i class="pal-dot" title="In tally"></i>' : ''}${esc(x.label)}${x.sub ? ` <code>${esc(x.sub)}</code>` : ''}</span>
 			${x.hint ? `<small>${esc(x.hint)}</small>` : ''}${x.key ? `<kbd>${x.key}</kbd>` : ''}
 		</li>`
-	}).join('') || `<li class="pal-none">Nothing matches${me.level === 2 ? '. To look someone up, type their Slack ID.' : '.'}</li>`
-	palette.querySelector('.pal-foot').innerHTML = `<span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span>${projects.length ? '<span><kbd>⇧</kbd><kbd>↵</kbd> add or take out of the tally</span>' : ''}<span><kbd>esc</kbd> close</span>`
+	}).join('') || `<li class="pal-none">${me.level === 2 ? 'No matches. Try a Slack ID.' : 'No matches'}</li>`
+	palette.querySelector('.pal-foot').innerHTML = `<span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span>${projects.length ? '<span><kbd>⇧</kbd> <kbd>↵</kbd> add to or remove from tally</span>' : ''}<span><kbd>esc</kbd> close</span>`
 }
 
 function pick(k) {
@@ -713,7 +713,7 @@ $('tally-pill').addEventListener('click', () => showTally(true))
 
 let cutting = false
 const SCISSORS = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="4" cy="4.5" r="2"/><circle cx="4" cy="11.5" r="2"/><path d="M5.7 5.6 14 12M5.7 10.4 14 4"/></svg>'
-const cutButton = () => ctx?.at != null ? `<button class="btn small pcut-btn" type="button" data-chart-cut aria-pressed="${cutting}" title="${cutting ? 'Stop cutting (C or Esc)' : 'Drag across the chart to cut that stretch from the tally (C)'}">${SCISSORS}<span>${cutting ? 'Cutting: drag the chart' : 'Cut on chart'}</span><kbd>C</kbd></button>` : ''
+const cutButton = () => ctx?.at != null ? `<button class="btn small pcut-btn" type="button" data-chart-cut aria-pressed="${cutting}" title="${cutting ? 'Stop cutting (C or Esc)' : 'Drag to cut time from tally (C)'}">${SCISSORS}<span>${cutting ? 'Drag to cut' : 'Cut on chart'}</span><kbd>C</kbd></button>` : ''
 
 // The chart's clock is the reviewer's local time as UTC, its points one step
 // apart. A moment's place is its step, less half, since a bar sits on its step.
@@ -754,7 +754,7 @@ function setCutting(on) {
 	if (btn) btn.outerHTML = cutButton()
 	applyCutMode()
 	shadeChart()
-	if (on) toast('Drag across the chart to cut a stretch. Shift-drag keeps only it. Esc stops.')
+	if (on) toast('Drag to cut · Shift-drag to keep only the selection · Esc to stop')
 }
 
 // shadeChart draws over the chart what the tally leaves out of this project.
@@ -767,7 +767,7 @@ function shadeChart() {
 	const p = ctx.projects[ctx.at]
 	const t = tally(), k = t.items.findIndex((x) => x.id === p?.id)
 	if (k < 0) {
-		layer.innerHTML = cutting ? '<p class="pcut-hint">Drag across the chart to cut a stretch. The project joins the tally.</p>' : ''
+		layer.innerHTML = cutting ? '<p class="pcut-hint">Drag to cut and add the rest to the tally</p>' : ''
 		return
 	}
 	const item = t.items[k]
@@ -775,7 +775,7 @@ function shadeChart() {
 	const x = (ms) => Math.min(W, Math.max(0, raw(ms)))
 	// An end on screen gets a handle to drag it by; one off screen keeps where it is.
 	const shown = (ms) => ms != null && Number.isFinite(ms) && raw(ms) >= 0 && raw(ms) <= W
-	const edge = (side, data) => `<i class="pcut-edge ${side}" ${data} title="Drag to move this end"></i>`
+	const edge = (side, data) => `<i class="pcut-edge ${side}" ${data} title="Drag to adjust"></i>`
 	const band = (a, b, cls, inner = '', ends = ['', '']) => {
 		const l = a == null || a === -Infinity ? 0 : x(a), r = b == null || b === Infinity ? W : x(b)
 		return r - l >= 1 ? `<div class="${cls}" style="left:${l}px;width:${r - l}px">${inner}${shown(a) && ends[0] ? edge('l', ends[0]) : ''}${shown(b) && ends[1] ? edge('r', ends[1]) : ''}</div>` : ''
@@ -785,11 +785,11 @@ function shadeChart() {
 	const lo = Math.max(t.from ?? -Infinity, item.from ?? -Infinity), hi = Math.min(t.to ?? Infinity, item.to ?? Infinity)
 	const base = compute(t).rows[k].engaged
 	const ends = (kk, j) => [0, 1].map((end) => `data-k="${kk}" data-j="${j}" data-end="${end}"`)
-	const cut = (c, kk, j) => whole(c) ? band(c[0], c[1], 'pcut-band', `<span>−${dur(base === undefined ? 0 : Math.max(0, compute(t, c).rows[k].engaged - base))}${kk === '' ? ' · every project' : ''}</span><button type="button" data-tl="delcut" data-k="${kk}" data-j="${j}" title="Undo this cut: ${esc(rangeText(...c))}" aria-label="Undo this cut">${X}</button>`, ends(kk, j)) : ''
+	const cut = (c, kk, j) => whole(c) ? band(c[0], c[1], 'pcut-band', `<span>−${dur(base === undefined ? 0 : Math.max(0, compute(t, c).rows[k].engaged - base))}${kk === '' ? ' · all projects' : ''}</span><button type="button" data-tl="delcut" data-k="${kk}" data-j="${j}" title="Undo cut: ${esc(rangeText(...c))}" aria-label="Undo cut">${X}</button>`, ends(kk, j)) : ''
 	layer.innerHTML = (lo > -Infinity ? band(-Infinity, lo, 'pcut-out', '', ['', `data-k="${owner('from')}" data-f="from"`]) : '') +
 		(hi < Infinity ? band(hi, Infinity, 'pcut-out', '', [`data-k="${owner('to')}" data-f="to"`, '']) : '') +
 		t.cuts.map((c, j) => cut(c, '', j)).join('') + item.cuts.map((c, j) => cut(c, k, j)).join('') +
-		(cutting ? `<p class="pcut-hint">In the tally: ${dur(base)}. Drag to cut, Shift-drag to keep only.</p>` : '')
+		(cutting ? `<p class="pcut-hint">This project contributes ${dur(base)} · Drag to cut · Shift-drag to keep only the selection</p>` : '')
 }
 
 document.addEventListener('click', (e) => {
@@ -830,7 +830,7 @@ document.addEventListener('pointerdown', (e) => {
 		item.open = true
 		saveTally()
 		drawTally()
-		toast(`${ev.shiftKey ? 'Kept only' : 'Cut'} ${rangeText(a, b)}. Tally: ${dur(compute(t).total)}`)
+		toast(`${ev.shiftKey ? 'Kept only' : 'Cut'} ${rangeText(a, b)} · Tally: ${dur(compute(t).total)}`)
 	}
 	addEventListener('pointermove', move)
 	addEventListener('pointerup', up)
@@ -869,7 +869,7 @@ document.addEventListener('pointerdown', (e) => {
 		} else obj[d.f] = ms
 		saveTally()
 		drawTally()
-		toast(d.j != null ? `Cut now ${rangeText(...obj.cuts[Number(d.j)])}. Tally: ${dur(compute(tally()).total)}` : `Window ${d.f === 'from' ? 'starts' : 'ends'} ${when(ms)}. Tally: ${dur(compute(tally()).total)}`)
+		toast(d.j != null ? `Adjusted cut: ${rangeText(...obj.cuts[Number(d.j)])} · Tally: ${dur(compute(tally()).total)}` : `Window ${d.f === 'from' ? 'starts' : 'ends'} ${when(ms)} · Tally: ${dur(compute(tally()).total)}`)
 	}
 	move(e)
 	addEventListener('pointermove', move)

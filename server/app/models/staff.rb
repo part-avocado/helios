@@ -22,7 +22,7 @@ module Staff
   # slack_id reads a Slack ID as a person would paste it, such as u012abcdef or <@U012ABCDEF>.
   def slack_id(text)
     id = text.nil? ? "" : AccountLog.js_string(text).strip.sub(/\A<@/, "").sub(/>\z/, "").upcase
-    raise Refusal.new(400, "That isn’t a Slack ID. Slack IDs look like U012ABCDEF. To get one, open the Slack profile, choose ⋮, then Copy member ID.") unless id.match?(/\A[UW][A-Z0-9]{2,20}\z/)
+    raise Refusal.new(400, "Invalid Slack ID (e.g. U012ABCDEF). Find it in Slack profile → ⋮ → Copy member ID.") unless id.match?(/\A[UW][A-Z0-9]{2,20}\z/)
     id
   end
 
@@ -86,10 +86,10 @@ module Staff
     level = Helios.js_number(body["level"])
     raise Refusal.new(400, "Choose reviewer or neoadmin.") unless [1, 2].include?(level)
     level = level.to_i
-    raise Refusal.new(403, "Only a superadmin can add a neoadmin.") if level <= mine
+    raise Refusal.new(403, "Only superadmins can add neoadmins.") if level <= mine
     has = rank_of(slack)
-    raise Refusal.new(409, "#{slack} is a superadmin. Superadmins are set in the ADMINS variable.") if has == 0
-    raise Refusal.new(403, "#{slack} is a #{RANK_NAMES[has]}, and only a superadmin can change that.") if has <= mine
+    raise Refusal.new(409, "#{slack} is a superadmin (set via ADMINS).") if has == 0
+    raise Refusal.new(403, "#{slack} is a #{RANK_NAMES[has]}. Only superadmins can change their role.") if has <= mine
     note = (body["note"].nil? ? "" : AccountLog.js_string(body["note"])).strip[0, 200]
     DB.batch([
       [<<~SQL, slack, level, note, actor.slack_id, Helios.now_ms],
@@ -107,8 +107,8 @@ module Staff
     slack = slack_id(id)
     has = rank_of(slack)
     raise Refusal.new(404, "#{slack} is not a reviewer.") if has == MEMBER
-    raise Refusal.new(403, "#{slack} is a superadmin. Remove them from the ADMINS variable instead.") if has == 0
-    raise Refusal.new(403, "#{slack} is a neoadmin, and only a superadmin can remove one.") if has <= mine
+    raise Refusal.new(403, "#{slack} is a superadmin. Remove from ADMINS instead.") if has == 0
+    raise Refusal.new(403, "#{slack} is a neoadmin. Only superadmins can remove them.") if has <= mine
     DB.batch([
       ["DELETE FROM reviewers WHERE slack_id = ?", slack],
       ["DELETE FROM review_keys WHERE slack_id = ?", slack],
@@ -120,7 +120,7 @@ module Staff
     "#{name_of("b.slack_id")} AS name, #{name_of("b.by_slack_id")} AS by_name, #{name_of("b.lifted_by")} AS lifted_by_name"
 
   # The words a banned person is told. The reason is for reviewers only.
-  def ban_message = "This account is banned until a reviewer lifts the ban. Until then, syncs, uploads, and cloud events are refused."
+  def ban_message = "This account is banned."
 
   # bans lists bans, newest first, each marked with whether it is in force.
   def bans(slack = "") = DB.all(*bans_query(slack)).map { |b| b.merge(active: b[:lifted_at].nil?) }
@@ -129,15 +129,15 @@ module Staff
   # issue_ban bans a person below the visitor's level until someone lifts the ban.
   def issue_ban(actor, body)
     mine = need(actor, 1)
-    raise Refusal.new(400, "Bans don’t expire. Each one lasts until someone lifts it. Remove days from the request.") if body.key?("days")
+    raise Refusal.new(400, "Bans don’t expire; remove days from the request.") if body.key?("days")
     slack = slack_id(body["slack_id"])
     reason = (body["reason"].nil? ? "" : AccountLog.js_string(body["reason"])).strip[0, 500]
-    raise Refusal.new(400, "Give a reason. Only reviewers see it, never the person.") if reason.empty?
+    raise Refusal.new(400, "Reason required (visible to reviewers only).") if reason.empty?
     now = Helios.now_ms
     has = rank_of(slack)
-    raise Refusal.new(403, "#{slack} is a #{RANK_NAMES[has]}. You can only ban people below your level.") if has <= mine
+    raise Refusal.new(403, "#{slack} is a #{RANK_NAMES[has]}. You can only ban lower roles.") if has <= mine
     current = bans(slack).find { |b| b[:active] }
-    raise Refusal.new(403, "A superadmin banned them, so only a superadmin can change the ban.") if current && current[:by_level] < mine
+    raise Refusal.new(403, "Only superadmins can edit superadmin bans.") if current && current[:by_level] < mine
     results = DB.batch([
       ["UPDATE bans SET lifted_at = ?1, lifted_by = ?2 WHERE slack_id = ?3 AND lifted_at IS NULL", now, actor.slack_id, slack],
       ["INSERT INTO bans (slack_id, reason, by_slack_id, by_level, at) VALUES (?, ?, ?, ?, ?) RETURNING id", slack, reason, actor.slack_id, mine, now],
@@ -151,8 +151,8 @@ module Staff
   def lift_ban(actor, id)
     mine = need(actor, 1)
     ban = id.match?(/\A\d{1,15}\z/) ? DB.first("SELECT * FROM bans WHERE id = ?", id.to_i) : nil
-    raise Refusal.new(404, "No such ban, or it was already lifted.") if ban.nil? || !ban[:lifted_at].nil?
-    raise Refusal.new(403, "A superadmin issued this ban, so only a superadmin can lift it.") if ban[:by_level] < mine
+    raise Refusal.new(404, "Ban not found or already lifted.") if ban.nil? || !ban[:lifted_at].nil?
+    raise Refusal.new(403, "Only superadmins can lift superadmin bans.") if ban[:by_level] < mine
     DB.batch([["UPDATE bans SET lifted_at = ?, lifted_by = ? WHERE id = ?", Helios.now_ms, actor.slack_id, ban[:id]], log(actor, "unban", ban[:slack_id])])
   end
 
@@ -168,7 +168,7 @@ module Staff
     name = (body["name"].nil? ? "" : AccountLog.js_string(body["name"])).strip[0, 60]
     raise Refusal.new(400, "Give it a name.") if name.empty?
     have = DB.first("SELECT COUNT(*) AS n FROM review_keys WHERE slack_id = ?", actor.slack_id)[:n]
-    raise Refusal.new(409, "You’ve reached the limit of #{MAX_KEYS} keys. Revoke one first.") if have >= MAX_KEYS
+    raise Refusal.new(409, "Limit of #{MAX_KEYS} keys reached. Revoke one first.") if have >= MAX_KEYS
     key = "tdr_" + Helios.random_token(24)
     row = DB.first("INSERT INTO review_keys (slack_id, name, hash, hint, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id", actor.slack_id, name, Auth.key_hash(key), key[0, 9], Helios.now_ms)
     { id: row[:id], name: name, hint: key[0, 9], key: key }

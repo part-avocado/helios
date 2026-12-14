@@ -21,18 +21,18 @@ module SignIn
       raise URI::InvalidURIError unless u.scheme && u.host
       u
     rescue URI::Error
-      raise Refusal.new(400, "The site that sent you here didn’t say where to send you back, so you can’t sign in to it with helios.")
+      raise Refusal.new(400, "The requesting site didn’t send a return address.")
     end
     local = %w[localhost 127.0.0.1 [::1] ::1].include?(redirect.host)
     unless (redirect.scheme == "https" || (redirect.scheme == "http" && local)) && redirect.userinfo.nil? && redirect.fragment.nil? && redirect_uri.length <= 2000
-      raise Refusal.new(400, "The site that sent you here gave a return address helios can’t use. It must use https.")
+      raise Refusal.new(400, "The return address is not sufficiently secure enough.")
     end
     challenge = params["code_challenge"].to_s
     if !challenge.empty? && (!challenge.match?(/\A[A-Za-z0-9_-]{43}\z/) || (params["code_challenge_method"] || "S256") != "S256")
-      raise Refusal.new(400, "The site that sent you here sent a code_challenge helios can’t check. It must be S256.")
+      raise Refusal.new(400, "The code_challenge is malformed.")
     end
     state = params["state"].to_s
-    raise Refusal.new(400, "The site that sent you here sent a state longer than 500 characters.") if state.length > 500
+    raise Refusal.new(400, "State parameter is too long.") if state.length > 500
     host = redirect.port == redirect.default_port ? redirect.host : "#{redirect.host}:#{redirect.port}"
     name = params["name"].to_s.gsub(/\s+/, " ").strip[0, 60]
     Ask.new(redirect: redirect, redirect_uri: redirect_uri, state: state, name: name.empty? ? host : name, challenge: challenge)
@@ -69,7 +69,7 @@ module SignIn
       return [:redirect, "/login?next=#{CGI.escape("/authorize?#{again}").gsub("+", "%20")}"]
     end
     if user.ban
-      return [:page, [403, "Account banned", "<p class=\"muted\">A banned account can’t sign in to other sites.</p>\n\t\t\t<a class=\"btn\" href=\"#{esc(back(ask, "error" => "access_denied"))}\">Back to #{esc(host(ask.redirect))}</a>"]]
+      return [:page, [403, "Account banned", "<p class=\"muted\">Unable to sign in to other sites.</p>\n\t\t\t<a class=\"btn\" href=\"#{esc(back(ask, "error" => "access_denied"))}\">Back to #{esc(host(ask.redirect))}</a>"]]
     end
     return [:page, allow_page(ask, user)] if request.get?
     return [:redirect, back(ask, "error" => "access_denied")] if params["decision"] != "allow"
@@ -89,11 +89,11 @@ module SignIn
 
       \t\t<p class="muted"><b class="site">#{esc(origin(ask.redirect))}</b> wants to read your helios stats.</p>
       \t\t<ul class="grants">
-      \t\t\t<li>Your name and Slack ID</li>
-      \t\t\t<li>Your projects, repositories, and hours</li>
-      \t\t\t<li>Your hours per day</li>
+      \t\t\t<li>Name and Slack ID</li>
+      \t\t\t<li>Projects, repositories, and hours</li>
+      \t\t\t<li>Daily hours</li>
       \t\t</ul>
-      \t\t<p class="fine muted">It can’t change anything and never sees your folders. Revoke it any time under Settings, then API.</p>
+      \t\t<p class="fine muted">Read only access. You may access at any time under Settings.</p>
       \t\t<form method="post" action="/authorize">#{hidden}
       \t\t\t<button class="btn primary" name="decision" value="allow">Allow</button>
       \t\t\t<button class="btn" name="decision" value="deny">Cancel</button>
@@ -148,7 +148,7 @@ module SignIn
       raise Refusal.new(400, "Send code and redirect_uri as JSON or as a form.")
     end
     code = body["code"].to_s
-    bad = Refusal.new(400, "That code is not valid. It may have expired or been used already. Send the person to /authorize again.")
+    bad = Refusal.new(400, "Invalid or expired code. Try again.")
     raise bad unless code.match?(/\Atdc_[A-Za-z0-9_-]+\z/)
     hash = Auth.key_hash(code)
     row = DB.first("SELECT user_id, site, name, redirect_uri, challenge, expires_at, used_at, key_id FROM sign_in_codes WHERE hash = ?", hash) or raise bad
@@ -157,13 +157,13 @@ module SignIn
       raise bad
     end
     raise bad if Helios.now_ms > row[:expires_at]
-    raise Refusal.new(400, "redirect_uri doesn’t match the one this code was made for.") if body["redirect_uri"].to_s != row[:redirect_uri]
+    raise Refusal.new(400, "redirect_uri doesn’t match this code.") if body["redirect_uri"].to_s != row[:redirect_uri]
     if row[:challenge] != "" && Helios.b64url(Helios.sha256(body["code_verifier"].to_s)) != row[:challenge]
-      raise Refusal.new(400, "code_verifier does not match the code_challenge.")
+      raise Refusal.new(400, "code_verifier doesn’t match code_challenge.")
     end
     raise bad if DB.run("UPDATE sign_in_codes SET used_at = ? WHERE hash = ? AND used_at IS NULL", Helios.now_ms, hash) == 0
     user = Auth.user_by_id(row[:user_id]) or raise bad
-    raise Refusal.new(403, "This account is banned, so it can’t sign in to other sites.") if user.ban
+    raise Refusal.new(403, "This account is banned.") if user.ban
     made = PublicApi.create_key(user, { "name" => row[:name] }, row[:site])
     DB.run("UPDATE sign_in_codes SET key_id = ? WHERE hash = ?", made[:id], hash)
     { key: made[:key], token_type: "Bearer", name: user.name, slack_id: user.slack_id }

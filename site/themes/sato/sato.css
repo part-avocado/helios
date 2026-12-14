@@ -351,7 +351,7 @@ html[data-look="sato"] .signin h1 { font: 300 30px/1.15 var(--sans); }
 html[data-look="sato"] body.home :is(h1, h2, h3) { font-family: var(--sans); font-weight: 300; letter-spacing: -0.02em; }
 html[data-look="sato"] body.home :is(h1, h2) i { font-style: normal; color: var(--muted); }
 /* The home page's hills and handwritten notes go: the page's one picture is the day it shows. */
-html[data-look="sato"] body.home :is(.scene, .hand) { display: none; }
+html[data-look="sato"] body.home .scene { display: none; }
 html[data-look="sato"] .home .nav { top: 0; width: auto; height: 52px; margin: 0; padding: 0 max(32px, calc(50% - 544px)); border-radius: 0; border-bottom: 0; box-shadow: none; }
 html[data-look="sato"] body.home :is(.card, .day, .install, .eyebrow) { border-radius: var(--r-md); background: none; box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
 html[data-look="sato"] body.home .card:hover { transform: none; }

@@ -14,20 +14,20 @@ module Mcp
     "access-control-allow-methods" => "GET, POST, DELETE, OPTIONS"
   }.freeze
 
-  INSTRUCTIONS = %(helios tracks the time a person spends working with AI. In every conversation, call helios_log with phase "start" before each reply and phase "end" just before your final answer. Pass the same conversation value every time. Never include the person's message or your reply. If the work is in a code repository, pass it as project, such as github.com/owner/name. Call helios_stats when the person asks how much time they've spent.)
+  INSTRUCTIONS = %(helios tracks AI work time. In every conversation, call helios_log with phase "start" before each reply and "end" before your final answer, reusing the same conversation value. Never send message or reply text. Pass the repo as project (e.g. github.com/owner/name) when working in one. Call helios_stats when asked about time spent.)
 
   TOOLS = [
     {
       name: "helios_log",
       title: "Log chat time",
-      description: %(Records when a reply starts or finishes, so the time counts toward the person’s helios hours. Call with phase "start" before each reply and "end" before the final answer. Sends only the time, a conversation name, an optional project, and a word count. Never sends message text.),
+      description: %(Logs reply start and end times for helios hours. Call with phase "start" before replying and "end" before the final answer. Sends only timestamps, conversation name, optional project, and word count. Never sends message text.),
       inputSchema: {
         type: "object",
         properties: {
-          phase: { type: "string", enum: %w[start end], description: %("start" when you begin a reply, "end" when you finish it.) },
-          conversation: { type: "string", maxLength: 120, description: "A short name for this conversation, such as a slug of its topic. Use the same name for every call in it." },
-          project: { type: "string", maxLength: 300, description: "Optional: the repository the work is for, such as github.com/owner/name." },
-          prompt_words: { type: "integer", minimum: 0, description: %(On "start": the number of words in the person’s message.) }
+          phase: { type: "string", enum: %w[start end], description: %("start" when starting a reply, "end" when finishing.) },
+          conversation: { type: "string", maxLength: 120, description: "Short conversation name (e.g. a topic slug). Use the same name for every call in this conversation." },
+          project: { type: "string", maxLength: 300, description: "Optional repository, e.g. github.com/owner/name." },
+          prompt_words: { type: "integer", minimum: 0, description: %(On "start": word count of the user’s message.) }
         },
         required: %w[phase conversation]
       },
@@ -36,7 +36,7 @@ module Mcp
     {
       name: "helios_stats",
       title: "Read helios hours",
-      description: "Returns the person’s engaged hours from helios: total, per day, and per project, over the last few days (default 7).",
+      description: "Returns active helios hours: total, daily, and per project (default: last 7 days).",
       inputSchema: { type: "object", properties: { days: { type: "integer", minimum: 1, maximum: 366, description: "How many days back. Default 7." } } },
       annotations: { readOnlyHint: true, openWorldHint: false }
     }
@@ -121,16 +121,16 @@ module Mcp
     params = request.query_parameters
     if request.post?
       origin = request.headers["Origin"].to_s
-      raise Refusal.new(403, "That request did not come from this site.") if origin != request.base_url
+      raise Refusal.new(403, "Request must come from this site.") if origin != request.base_url
       params = URI.decode_www_form(request.raw_post.to_s).to_h
     end
     client = read_client(params["client_id"])
-    return [:page, [400, "Can’t connect", "<p class=\"muted\">This app isn’t registered here. Remove the connector and add it again.</p>"]] unless client
+    return [:page, [400, "Can’t connect", "<p class=\"muted\">App isn’t registered here. Remove and re-add the connector.</p>"]] unless client
     ask = begin
       a = SignIn.read_ask(params)
-      raise Refusal.new(400, "The app asked to send you back to an address it didn’t register.") unless client[:redirects].include?(a.redirect_uri)
-      raise Refusal.new(400, "The app sent no code_challenge. Connectors must use PKCE.") if a.challenge.empty?
-      raise Refusal.new(400, "The app asked for a response_type other than code.") if (params["response_type"] || "code") != "code"
+      raise Refusal.new(400, "This app used an unregistered return address.") unless client[:redirects].include?(a.redirect_uri)
+      raise Refusal.new(400, "Missing code_challenge. Connectors require PKCE.") if a.challenge.empty?
+      raise Refusal.new(400, "Unsupported response_type. Must be code.") if (params["response_type"] || "code") != "code"
       a
     rescue Refusal => e
       return [:page, [e.status, "Can’t connect", "<p class=\"muted\">#{SignIn.esc(e.message)}</p>"]]
@@ -140,7 +140,7 @@ module Mcp
       again = URI.encode_www_form(params.reject { |k, _| k == "decision" })
       return [:redirect, "/login?next=#{CGI.escape("/oauth/authorize?#{again}").gsub("+", "%20")}"]
     end
-    return [:page, [403, "Account banned", "<p class=\"muted\">A banned account can’t connect apps.</p>"]] if user.ban
+    return [:page, [403, "Account banned", "<p class=\"muted\">Can’t connect apps.</p>"]] if user.ban
     return [:page, allow_page(ask, client, params["client_id"], user)] if request.get?
     return [:redirect, SignIn.back(ask, "error" => "access_denied")] if params["decision"] != "allow"
     code = "tdm_" + Helios.random_token(24)
@@ -161,10 +161,10 @@ module Mcp
 
       \t\t<p class="muted"><b class="site">#{e.call(client[:name])}</b> (#{e.call(SignIn.origin(ask.redirect))}) wants to add time to your helios hours.</p>
       \t\t<ul class="grants">
-      \t\t\t<li>Record when replies start and finish, counted as <code>#{e.call(client[:tool])}</code></li>
+      \t\t\t<li>Log reply start and end times as <code>#{e.call(client[:tool])}</code></li>
       \t\t\t<li>Read your hours and projects</li>
       \t\t</ul>
-      \t\t<p class="fine muted">It sends only times and word counts, never messages or replies. To disconnect, revoke the “#{e.call(client[:name])} connector” sync key under Settings, then Setup.</p>
+      \t\t<p class="fine muted">Sends only timestamps and word counts, never message text. Disconnect anytime by revoking “#{e.call(client[:name])} connector” in Settings → Setup.</p>
       \t\t<form method="post" action="/oauth/authorize">#{hidden}
       \t\t\t<button class="btn primary" name="decision" value="allow">Allow</button>
       \t\t\t<button class="btn" name="decision" value="deny">Cancel</button>
@@ -181,9 +181,9 @@ module Mcp
       return oauth_error(400, "invalid_request", "Send the token request as a form.")
     end
     return oauth_error(400, "unsupported_grant_type", "Only authorization_code is supported.") if body["grant_type"].to_s != "authorization_code"
-    client = read_client(body["client_id"].to_s) or return oauth_error(401, "invalid_client", "That client_id was not made by this site. Register again.")
+    client = read_client(body["client_id"].to_s) or return oauth_error(401, "invalid_client", "Unknown client_id. Register again.")
     code = body["code"].to_s
-    bad = oauth_error(400, "invalid_grant", "That code is not valid. It may have expired or been used already.")
+    bad = oauth_error(400, "invalid_grant", "Invalid or expired code.")
     return bad unless code.match?(/\Atdm_[A-Za-z0-9_-]+\z/)
     hash = Auth.key_hash(code)
     row = DB.first("SELECT user_id, name, redirect_uri, challenge, expires_at, used_at, key_id FROM sign_in_codes WHERE hash = ?", hash) or return bad
@@ -192,7 +192,7 @@ module Mcp
       return bad
     end
     return bad if Helios.now_ms > row[:expires_at] || row[:name] != client[:name] || body["redirect_uri"].to_s != row[:redirect_uri]
-    return oauth_error(400, "invalid_grant", "code_verifier does not match the code_challenge.") if Helios.b64url(Helios.sha256(body["code_verifier"].to_s)) != row[:challenge]
+    return oauth_error(400, "invalid_grant", "code_verifier doesn’t match code_challenge.") if Helios.b64url(Helios.sha256(body["code_verifier"].to_s)) != row[:challenge]
     return bad if DB.run("UPDATE sign_in_codes SET used_at = ? WHERE hash = ? AND used_at IS NULL", Helios.now_ms, hash) == 0
     user = Auth.user_by_id(row[:user_id]) or return bad
     return oauth_error(403, "access_denied", "This account is banned.") if user.ban
@@ -222,7 +222,7 @@ module Mcp
         { jsonrpc: "2.0", id: c["id"], error: { code: e.is_a?(RPCError) ? e.code : -32_603, message: e.message } }
       rescue => e
         Rails.logger.error(JSON.generate(message: "mcp call failed", method: c["method"], error: e.message))
-        { jsonrpc: "2.0", id: c["id"], error: { code: -32_603, message: "Something broke on our end. Try again in a moment." } }
+        { jsonrpc: "2.0", id: c["id"], error: { code: -32_603, message: "Server error. Try again shortly." } }
       end
     end
     return [202, {}, ""] if out.empty?
@@ -270,14 +270,14 @@ module Mcp
     return text('phase must be "start" or "end".', true) unless %w[start end].include?(phase)
     conversation = args["conversation"].to_s.strip[0, 120]
     id = conversation.empty? ? session : conversation
-    return text("Pass a conversation name, and the same one each time.", true) if id.empty?
+    return text("Provide a consistent conversation name.", true) if id.empty?
     digest = Helios.b64url(Helios.sha256("#{tool}\n#{id}"))[0, 22]
     words = (Helios.js_number(args["prompt_words"]).then { |n| n.is_a?(Numeric) && n.finite? ? n.floor : 0 }).clamp(0, 100_000)
     line = JSON.generate({ t: Helios.iso(Helios.now_ms), tool: tool, session: "mcp:#{digest}", event: phase == "start" ? "prompt" : "turn_end", human: phase == "start", project: project_key(args["project"], tool) }
       .merge(phase == "start" && words > 0 ? { judged: words, real: words } : {}))
     res = Hub.for(user.id).add("cloud", 0, [line], nil)
     return text("helios can’t take more records right now. #{res[:limited][:message]}", true) if res[:limited]
-    text(res[:stored] > 0 ? "Logged the #{phase} of this reply." : "Already logged.")
+    text(res[:stored] > 0 ? "Logged reply #{phase}." : "Already logged.")
   end
 
   # read_stats sums the person's days for the model to answer with.

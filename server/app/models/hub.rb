@@ -120,7 +120,7 @@ class Hub
     set.("uploads", JSON.generate(n: uploads < 1 ? uploads : uploads - 1, at: now))
     if uploads < 1
       DB.batch(later)
-      return { stored: 0, future: 0, records: [], limited: { message: "This account is sending too many uploads at once. helios will send the rest shortly.", retry_after: (1 - uploads).ceil } }
+      return { stored: 0, future: 0, records: [], limited: { message: "Too many uploads at once. Try again shortly.", retry_after: (1 - uploads).ceil } }
     end
     first = firsts.first[:y] == 1
     pinned = known["offset"]
@@ -193,7 +193,7 @@ class Hub
       if @sent[kind] >= caps[kind]
         midnight = Helios.parse_time(today) + DAY
         limited = {
-          message: "This account hit today’s limit of #{caps[kind].to_i.to_s.reverse.scan(/\d{1,3}/).join(",").reverse} #{kind == "recent" ? "records from the last two days" : "older records"}. The rest stay on your computer and send after midnight UTC.",
+          message: "Daily limit of #{caps[kind].to_i.to_s.reverse.scan(/\d{1,3}/).join(",").reverse} #{kind == "recent" ? "recent" : "older"} records reached. Resets at midnight UTC.",
           retry_after: ((midnight - now) / 1000.0).ceil
         }
         break

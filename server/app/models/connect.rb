@@ -23,14 +23,14 @@ module Connect
 
   # start answers POST /api/v1/login from the CLI, which names its computer.
   def start(request, text, ip, place)
-    raise Refusal.new(429, "Too many logins from this address. Wait a minute, then run `helios login` again.", { "Retry-After" => "60" }) unless limit("ip:#{ip}")
+    raise Refusal.new(429, "Too many login attempts. Please try again after a bit.", { "Retry-After" => "60" }) unless limit("ip:#{ip}")
     body = begin
       JSON.parse(text.empty? ? "{}" : text)
     rescue JSON::ParserError
       raise Refusal.new(400, 'Send {"computer": "td-..."} as JSON.')
     end
     computer = body.is_a?(Hash) && body["computer"].is_a?(String) && body["computer"].match?(/\Atd-[0-9a-f]{12}\z/) ? body["computer"] : ""
-    raise Refusal.new(400, "Send the computer’s td- ID.") if computer.empty?
+    raise Refusal.new(400, "Send the source's td- ID.") if computer.empty?
     code = "tdl_" + Helios.random_token(24)
     short = SecureRandom.random_bytes(8).bytes.map { |b| LETTERS[b % LETTERS.length] }.join
     now = Helios.now_ms
@@ -43,7 +43,7 @@ module Connect
 
   # poll answers GET /api/v1/login/{code}: pending, denied, or the key, once.
   def poll(code)
-    gone = Refusal.new(410, "This login expired or was already used. Run `helios login` again.")
+    gone = Refusal.new(410, "This login is invalid. Please try again.")
     raise gone unless code.match?(/\Atdl_[A-Za-z0-9_-]+\z/)
     hash = Auth.key_hash(code)
     row = DB.first("SELECT user_id, computer_id, expires_at, allowed_at, denied_at, collected_at FROM cli_logins WHERE hash = ?", hash)
@@ -52,7 +52,7 @@ module Connect
     return { status: "pending" } if row[:allowed_at].nil? || row[:user_id].nil?
     raise gone if DB.run("UPDATE cli_logins SET collected_at = ? WHERE hash = ? AND collected_at IS NULL", Helios.now_ms, hash) == 0
     user = Auth.user_by_id(row[:user_id]) or raise gone
-    raise Refusal.new(403, "This account is banned, so you can’t connect computers to it.") if user.ban
+    raise Refusal.new(403, "This account is banned.") if user.ban
     begin
       made = Auth.create_sync_key(user, row[:computer_id], true)
       { status: "done", key: made[:key], name: user.name, handle: user.handle }
@@ -66,7 +66,7 @@ module Connect
   def page(request)
     user = Auth.session_user(request)
     return [:redirect, "/login?next=#{CGI.escape("/connect")}"] unless user
-    return [:page, [403, "Account banned", "<p class=\"muted\">A banned account can’t connect computers.</p>"]] if user.ban
+    return [:page, [403, "Account banned", "<p class=\"muted\">Can’t connect source.</p>"]] if user.ban
     return [:page, code_page(200, "")] if request.get?
     Auth.same_origin(request)
     form = URI.decode_www_form(request.raw_post.to_s).to_h
@@ -74,16 +74,16 @@ module Connect
     row = short.length == 8 ? DB.first("SELECT hash, computer_id, created_at, expires_at, allowed_at, denied_at, place FROM cli_logins WHERE user_code_hash = ?", Auth.key_hash(short)) : nil
     if row.nil? || Helios.now_ms > row[:expires_at] || row[:allowed_at] || row[:denied_at]
       return [:page, code_page(429, "Too many wrong codes. Try again in a minute.")] unless limit("user:#{user.id}")
-      return [:page, code_page(400, "That code is wrong or expired. Check your terminal, or run `helios login` again. Codes last 10 minutes.")]
+      return [:page, code_page(400, "Invalid or expired code. Run `helios login` for a new one.")]
     end
     case form["decision"]
     when "deny"
       DB.run("UPDATE cli_logins SET denied_at = ? WHERE hash = ? AND allowed_at IS NULL", Helios.now_ms, row[:hash])
-      [:page, [200, "Not connected", "<p class=\"muted\">You cancelled. The computer isn’t connected.</p>"]]
+      [:page, [200, "Not connected", "<p class=\"muted\">Connection cancelled.</p>"]]
     when "allow"
       allowed = DB.run("UPDATE cli_logins SET user_id = ?, allowed_at = ? WHERE hash = ? AND allowed_at IS NULL AND denied_at IS NULL", user.id, Helios.now_ms, row[:hash])
-      return [:page, code_page(400, "That code was already used. Run `helios login` again.")] if allowed == 0
-      [:page, [200, "Computer connected!", "<p class=\"muted\">Computer <b class=\"site\">#{SignIn.esc(row[:computer_id])}</b> is connected. You can go back to your terminal.</p>\n\t\t<a class=\"btn primary\" href=\"/dashboard.html\">Open dashboard</a>"]]
+      return [:page, code_page(400, "Code already used. Run `helios login` again.")] if allowed == 0
+      [:page, [200, "Computer connected!", "<p class=\"muted\"><b class=\"site\">#{SignIn.esc(row[:computer_id])}</b> is connected. You can return to your terminal.</p>\n\t\t<a class=\"btn primary\" href=\"/dashboard.html\">Open dashboard</a>"]]
     else
       [:page, allow_page(short, row[:computer_id], row[:created_at], row[:place], user.name.to_s.empty? ? user.slack_id : user.name)]
     end
@@ -99,20 +99,20 @@ module Connect
       \t\t\t<input name="user_code" aria-label="Terminal code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="12" required autofocus>
       \t\t\t<button class="btn primary">Continue</button>
       \t\t</form>
-      \t\t<p class="fine muted">Only enter a code from your own terminal. Entering someone else’s code gives them access to your account.</p>
+      \t\t<p class="callout warning">Exercise caution. Provides full access to your account.</p>
     HTML
   end
 
   def allow_page(short, computer, asked, place, who)
     minutes = (Helios.now_ms - asked) / 60_000
     whenever = minutes < 1 ? "just now" : "#{minutes} minute#{minutes == 1 ? "" : "s"} ago"
-    from = place ? ", from near <b>#{SignIn.esc(place)}</b>" : ""
-    [200, "Connect this computer?", <<~HTML.chomp]
+    from = place ? ", near <b>#{SignIn.esc(place)}</b>" : ""
+    [200, "Connect this source?", <<~HTML.chomp]
 
-      \t\t<p class="muted">Computer <b class="site">#{SignIn.esc(computer)}</b> asked to connect to your account #{whenever}#{from}. Check that <code>helios login</code> shows the same ID and that you just ran it. If not, cancel.</p>
+      \t\t<p class="muted"><b class="site">#{SignIn.esc(computer)}</b> requested access #{whenever}#{from}. Ensure that this is your request.</p>
       \t\t<ul class="grants">
-      \t\t\t<li>Gets a sync key to send records as you</li>
-      \t\t\t<li>Disconnect it any time: revoke its key under Settings, then Setup</li>
+      \t\t\t<li>Gets a sync key to send records</li>
+      \t\t\t<li>Revoke anytime in Settings → Setup</li>
       \t\t</ul>
       \t\t<form method="post" action="/connect">
       \t\t\t<input type="hidden" name="user_code" value="#{SignIn.esc(short)}">

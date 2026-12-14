@@ -168,7 +168,7 @@ export default {
 			if (page) return page
 		}
 		if (!bridgeSecret(env)) {
-			return new Response("This server isn’t set up yet. Set SESSION_SECRET under the Worker's Settings, then Variables and Secrets.\n", { status: 503 })
+			return new Response("Server not configured. Set SESSION_SECRET in Worker Settings → Variables and Secrets.\n", { status: 503 })
 		}
 		// The app's Server-Timing, beside the whole time here, shows whether a slow
 		// reply was the app's work or waiting for the container.

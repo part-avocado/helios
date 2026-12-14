@@ -19,7 +19,7 @@ module PublicApi
     unless site.empty?
       DB.run("DELETE FROM user_keys WHERE user_id = ?1 AND site = ?2 AND id NOT IN (SELECT id FROM user_keys WHERE user_id = ?1 AND site = ?2 ORDER BY id DESC LIMIT #{KEYS_PER_SITE - 1})", user.id, site)
     end
-    raise Refusal.new(409, "You’ve reached the limit of #{MAX_KEYS} keys. Revoke one under Settings, then API.") if DB.first("SELECT COUNT(*) AS n FROM user_keys WHERE user_id = ?", user.id)[:n] >= MAX_KEYS
+    raise Refusal.new(409, "Limit of #{MAX_KEYS} keys reached. Revoke one in Settings → API.") if DB.first("SELECT COUNT(*) AS n FROM user_keys WHERE user_id = ?", user.id)[:n] >= MAX_KEYS
     key = "tdp_" + Helios.random_token(24)
     row = DB.first("INSERT INTO user_keys (user_id, name, hash, hint, site, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id", user.id, name, Auth.key_hash(key), key[0, 9], site, Helios.now_ms)
     { id: row[:id], name: name, hint: key[0, 9], key: key }
@@ -43,8 +43,8 @@ module PublicApi
   def answer(request)
     call = "#{request.request_method} #{request.original_fullpath.split("?", 2).first.delete_prefix("/api/public/v1")}"
     return Profile.json($1) if call =~ %r{\AGET /users/([^/]+)\z}
-    raise Refusal.new(401, "Send a read key as a bearer token. Make one on your helios site under Settings, then API.") unless request.headers["Authorization"].to_s.match?(/\ABearer tdp_/)
-    user = Auth.user_key_user(request) or raise Refusal.new(401, "That read key is not valid. It may have been revoked.")
+    raise Refusal.new(401, "Missing bearer token. Create a read key in Settings → API.") unless request.headers["Authorization"].to_s.match?(/\ABearer tdp_/)
+    user = Auth.user_key_user(request) or raise Refusal.new(401, "Invalid or revoked read key.")
     raise Refusal.new(403, Staff.ban_message) if user.ban
     case call
     when "GET /me"
@@ -58,7 +58,7 @@ module PublicApi
       since = request.query_parameters["since"].to_s
       { days: per_day.keys.sort.select { |d| d >= since }.map { |d| { date: d, engaged_seconds: per_day[d] } } }
     else
-      raise Refusal.new(404, "Not found. Available calls: GET /me, /projects, /days, /users/{handle}, and /users/{handle}/badge.svg, and POST /token.")
+      raise Refusal.new(404, "Not found. Available: GET /me, /projects, /days, /users/{handle}, /users/{handle}/badge.svg; POST /token.")
     end
   end
 end

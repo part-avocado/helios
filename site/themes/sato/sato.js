@@ -227,7 +227,7 @@
 				<p class="s-msg${saying.bad ? ' bad' : ''}" role="status"${saying.key === p.key && saying.text ? '' : ' hidden'}>${esc(saying.key === p.key ? saying.text : '')}</p>
 				<div class="s-switch"><button type="button" class="s-tg" role="switch" aria-checked="${mine.shown}" aria-labelledby="s-pub-label" data-public></button><div><span id="s-pub-label">${t('project.public')}</span><p>${t(mine.shown ? 'sato.p.on' : 'sato.p.off')}</p></div></div>`
 		}
-		html += `</div><div class="s-acts"><a class="btn small primary" href="${esc(dashURL(p.key))}">${t('sato.p.open')}</a><span class="s-msg">${esc(t('sato.p.openP', { name: p.name }))}</span></div></div>`
+		html += `</div><div class="s-acts"><a class="btn small primary" href="${esc(dashURL(p.key))}">${t('sato.p.open')}</a></div></div>`
 		return html
 	}
 
@@ -253,7 +253,7 @@
 					<span class="s-vis${mine?.shown ? ' pub' : ''}">${mine ? `<i></i>${t(mine.shown ? 'project.public' : 'sato.p.private')}` : ''}</span>
 				</button>${on ? projectDetail(p, step, details) : ''}`
 			}).join('') +
-			`<div class="s-leg"><span>${t('sato.p.legend')}</span><span>${t('common.less')} ${[0, 0.25, 0.5, 0.75, 1].map((v) => `<i style="background:${v ? ramp(0.12 + 0.88 * v) : 'var(--soft)'}"></i>`).join('')} ${t('common.more')}</span></div>`
+			`<div class="s-leg"><span>${t('common.less')} ${[0, 0.25, 0.5, 0.75, 1].map((v) => `<i style="background:${v ? ramp(0.12 + 0.88 * v) : 'var(--soft)'}"></i>`).join('')} ${t('common.more')}</span></div>`
 		if (focused) box.querySelector(`.s-prow[data-key="${CSS.escape(focused)}"]`)?.focus()
 
 		if (box.dataset.sato) return

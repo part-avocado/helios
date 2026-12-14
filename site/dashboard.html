@@ -16,7 +16,7 @@
 </head>
 <body class="app">
 <!-- The logo, its rays lighting in turn, over the page until its first numbers arrive (ready, in site.js). -->
-<div id="loader" class="loader" role="status" aria-label="Loading…" data-i18n-attr="aria-label:common.loading"><span class="loader-logo"></span></div>
+<div id="loader" class="loader" role="status" aria-label="Loading..." data-i18n-attr="aria-label:common.loading"><span class="loader-logo"></span></div>
 <nav class="nav" aria-label="Main" data-i18n-attr="aria-label:nav.main">
 	<a class="brand" href="index.html"><img class="logo" src="logo.png" alt="">helios</a>
 	<div class="links">
@@ -63,16 +63,16 @@
 <main class="wrap dash">
 	<div class="ban-banner" id="ban-banner" role="alert" hidden>
 		<svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m3.8 3.8 8.4 8.4"/></svg>
-		<div><h2 data-i18n="ban.title">Your account has been banned</h2><p id="ban-text"></p></div>
+		<div><h2 data-i18n="ban.title">You have been banned from Helios.</h2><p id="ban-text"></p></div>
 	</div>
 	<div class="profile-note" id="profile-note" hidden>
-		<p data-i18n="dash.profileNote">Your profile is public at <a id="profile-note-link"></a>. <a href="settings.html#profile">Change this</a> any time.</p>
+		<p data-i18n="dash.profileNote">Your profile is public at <a id='profile-note-link'></a>. <a href='settings.html#profile'>Change this</a></p>
 		<button class="btn small" type="button" id="profile-note-ok" data-i18n="dash.gotIt">Got it</button>
 	</div>
 	<div class="dash-head">
 		<div class="dash-title">
 			<h1 id="title" data-i18n="dash.yourStats">Your stats</h1>
-			<p class="status-line"><span class="status" id="status"></span><span class="status fetching" id="fetching" role="status" hidden data-i18n="common.fetching">Fetching data…</span><span class="status" id="live-now" aria-live="polite" hidden></span></p>
+			<p class="status-line"><span class="status" id="status"></span><span class="status fetching" id="fetching" role="status" hidden data-i18n="common.fetching">Fetching data...</span><span class="status" id="live-now" aria-live="polite" hidden></span></p>
 		</div>
 		<div class="seg" id="range" role="group" aria-label="Range" data-i18n-attr="aria-label:dash.timeRange">
 			<button data-days="7" data-i18n="dash.range7">7 days</button>
@@ -85,7 +85,7 @@
 	<div id="setup" class="empty" hidden>
 		<div id="setup-steps"></div>
 		<p class="waiting" role="status"><span class="dot live"></span><span data-i18n="dash.setup.waiting">Waiting for your first sync…</span></p>
-		<p class="muted fine" data-i18n="dash.setup.upload">Can't reach this site from that computer? <a href="settings.html#data">Upload a stats file</a>.</p>
+		<p class="muted fine" data-i18n="dash.setup.upload">Can't sync from that computer? <a href='settings.html#data'>Upload a stats file</a></p>
 	</div>
 
 	<!-- Nothing to show, and nothing the visitor can set up from here. -->
@@ -141,7 +141,6 @@
 	<!-- `helios dashboard` has no settings page, so its theme experiments are picked here. -->
 	<section class="panel look-local app-only local-only">
 		<h2 data-i18n="look.h2">Theme experiments</h2>
-		<p class="muted" data-i18n="look.leadLocal">Try another look for this dashboard and its pages. It is saved on this computer.</p>
 		<div data-look-picker></div>
 	</section>
 </main>

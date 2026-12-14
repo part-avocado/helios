@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title data-i18n="home.title">helios</title>
-	<meta name="description" content="helios tracks the time you spend with Claude Code, Codex, Amp, Copilot, Cursor, OpenCode, and Antigravity. Free and open source." data-i18n-attr="content:home.description">
+	<meta name="description" content="helios tracks your work when using Claude Code, Codex, Amp, Copilot, Cursor, OpenCode, and Antigravity." data-i18n-attr="content:home.description">
 	<link rel="icon" href="favicon.svg">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,19 +63,17 @@
 		<div class="tab-panel" data-tab="mac"><div class="cmd"><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.sh | sh</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
 		<div class="tab-panel" data-tab="linux"><div class="cmd"><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.sh | sh</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
 		<div class="tab-panel" data-tab="windows"><div class="cmd ps"><code>irm https://<wbr>raw.githubusercontent.com/<wbr>part-avocado/<wbr>helios/<wbr>main/<wbr>install.ps1 | iex</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
-		<p class="note" data-i18n="home.installNote">Downloads and sets up helios! Admin rights not required.</p>
+		<p class="note" data-i18n="home.installNote">Downloads and sets up helios!</p>
 	</div>
-	<p class="web guest-only"><span data-i18n="home.web"><b>On the web:</b> sign in to see live hours from everywhere you work, a public profile, and a README badge.</span> <a class="link" href="dashboard.html" data-i18n="home.web.open">Open dashboard</a></p>
+	<p class="web guest-only"><span data-i18n="home.web">Sign in to see live hours from your sources, access your public profile, and get your own README badge.</span> <a class="link" href="dashboard.html" data-i18n="home.web.open">Open dashboard</a></p>
 	<p class="web hosted-only"><span data-i18n="home.webHosted">Welcome back! </span> <a class="link" href="dashboard.html" data-i18n="home.webHosted.open">Go to your projects</a></p>
-	<p class="under" data-i18n="home.under">Free and open source. Made for <a href="https://hackclub.com">Hack Club</a>. New here? <a href="docs.html#quick-start">Quick start</a>.</p>
+	<p class="under" data-i18n="home.under">New here? <a href='docs.html#quick-start'>Quick start</a>.</p>
 
 	<figure class="stage">
-		<div class="day" id="day" role="img" aria-label="A sample day on the helios dashboard: active time in each session, by tool" data-i18n-attr="aria-label:home.card.label">
+		<div class="day" id="day" role="img" aria-label="Example" data-i18n-attr="aria-label:home.card.label">
 			<!-- home.js draws the sample day here. Until it does, or without scripts, the card keeps its size. -->
 		</div>
-		<p class="hand late" aria-hidden="true"><span data-i18n="home.note.late">00:24, yes. Go to sleep.</span><svg viewBox="0 0 90 60"><path d="M6 8 C 40 6, 70 22, 82 50 m -9 -4 l 9 4 l 2 -10"/></svg></p>
-		<p class="hand evening" aria-hidden="true"><span data-i18n="home.note.evening">that's one whole evening on helios itself</span><svg viewBox="0 0 90 60"><path d="M60 4 C 50 30, 30 44, 6 50 m 9 -7 l -9 7 l 10 3"/></svg></p>
-		<figcaption data-i18n="home.card.sample">Sample day, not real data.</figcaption>
+		<figcaption data-i18n="home.card.sample">This is an example.</figcaption>
 	</figure>
 </div>
 </header>
@@ -91,27 +89,27 @@
 		<li style="--c: var(--t-opencode)"><i></i>OpenCode</li>
 		<li style="--c: var(--t-antigravity)"><i></i>Antigravity</li>
 	</ul>
-	<p class="works" data-i18n="home.works"><b>Claude Code</b> and <b>Codex</b>: helios reads their logs, past sessions included. <b>Amp</b>, <b>GitHub Copilot</b>, <b>Cursor</b>, <b>OpenCode</b>, and <b>Antigravity</b>: time counts from setup on, through hooks or a plugin. Other tools: <a href="docs.html#own-harness">send events</a> with <code>helios hook</code>.</p>
 </div></section>
 
 <section class="bento-sec"><div class="wrap">
-	<h2 data-i18n="home.get.h2">Your work in numbers</h2>
+	<h2 data-i18n="home.get.h2">Your work</h2>
 	<div class="bento">
 		<article class="card term-card">
-			<h3 data-i18n="home.get.term.h">In your terminal</h3>
-			<p data-i18n="home.get.term.p">Run <code>helios</code> for a timeline of every session. No account needed.</p>
-<pre class="term" aria-label="Example report" data-i18n-attr="aria-label:home.termLabel"><span class="d">$</span> helios
-TIME           PROJECT  ACTIVE   SPAN    PROMPTS  TOOLS
-<span class="h">Fri Nov 20</span>
-  09:00-09:41  cs2-web  38m      41m     9        claude-code
-  13:05-13:22  notes    14m      17m     3        codex
-  16:40-17:58  cs2-web  1h11m    1h18m   21       amp, claude-code
+			<h3 data-i18n="home.get.term.h">Locally available</h3>
+			<p data-i18n="home.get.term.p">Run <code>helios</code> timelines of your coding progress.</p>
+<pre class="term" aria-label="Example" data-i18n-attr="aria-label:home.termLabel"><span class="d">$</span> helios
+TIME           PROJECT   ACTIVE  SPAN  PROMPTS  TOKENS IN/OUT  TOOLS
+<span class="h">Sun Dec 6</span>
+  21:47-21:52  helios    4m      5m    1        78/27.2k       claude-code
 
-<span class="g">Total active: 2h03m</span> across 2 projects</pre>
+PROJECT   ACTIVE  SESSION TIME  PROMPTS  TOKENS IN/OUT  LINES +/-  KEPT  COMMITTED
+helios    4m      27h41m        1        110/32.4k      +0/-0      0     0
+
+<span class="g">Active: 4m (1 projects, 12 sessions)</span></pre>
 		</article>
 		<article class="card stat-card">
 			<h3 data-i18n="home.get.streak.h">Streaks and live time</h3>
-			<p data-i18n="home.get.streak.p">The dashboard shows every source's hours, live as you work.</p>
+			<p data-i18n="home.get.streak.p">The dashboard pulls live data as they get pushed from your sources.</p>
 			<div class="mini-stats">
 				<div><span class="k" data-i18n="common.streak">Streak</span><b>16</b><span class="u" data-i18n="home.get.days">days</span></div>
 				<div><span class="k" data-i18n="home.get.week">This week</span><b>14h 16m</b></div>
@@ -119,8 +117,8 @@ TIME           PROJECT  ACTIVE   SPAN    PROMPTS  TOOLS
 			<div class="mini-heat" id="mini-heat" aria-hidden="true"></div>
 		</article>
 		<article class="card profile-card">
-			<h3 data-i18n="home.get.profile.h">Your very own profile</h3>
-			<p data-i18n="home.get.profile.p">At <code>/@you</code>, hello, you!</p>
+			<h3 data-i18n="home.get.profile.h">Your profile</h3>
+			<p data-i18n="home.get.profile.p">Hi <code>/@you</code>!</p>
 			<div class="mock-profile" aria-hidden="true">
 				<span class="avatar mock-pic">a</span>
 				<div><b>@partavocado</b><span>212h - <span data-i18n="home.get.liveNow">active</span></span></div>
@@ -128,8 +126,8 @@ TIME           PROJECT  ACTIVE   SPAN    PROMPTS  TOOLS
 			</div>
 		</article>
 		<article class="card badge-card">
-			<h3 data-i18n="home.get.badge.h">A README badge</h3>
-			<p data-i18n="home.get.badge.p">Show your hours on any project you ship.</p>
+			<h3 data-i18n="home.get.badge.h">Your README badge</h3>
+			<p data-i18n="home.get.badge.p">Present your hours!</p>
 			<span class="mock-badge" aria-hidden="true"><span>helios</span><span>212 hours</span></span>
 		</article>
 	</div>
@@ -138,18 +136,17 @@ TIME           PROJECT  ACTIVE   SPAN    PROMPTS  TOOLS
 <section class="start" id="start"><div class="wrap">
 	<h2 data-i18n="home.start.h2">Get started</h2>
 	<ol class="how">
-		<li><h3 data-i18n="home.step1.h">Install</h3><p data-i18n="home.step1.p">Paste <a href='#install'>the command above</a> into a terminal. That's it.</p></li>
-		<li><h3 data-i18n="home.step2.h">Answer a few questions</h3><p data-i18n="home.step2.p"><code>helios setup</code> runs next. It finds your tools and asks before changing anything.</p></li>
-		<li><h3 data-i18n="home.step3.h">Code as usual</h3><p data-i18n="home.step3.p"><code>helios</code> shows your timeline, <code>helios -l</code> keeps it live, and <code>helios dashboard</code> opens charts in your browser.</p></li>
-		<li class="guest-only"><h3 data-i18n="home.step4.h">See it on the web</h3><p data-i18n="home.step4.p">Sign in to the <a href="dashboard.html">dashboard</a>, run the command it shows, and enter the code from your terminal. You get live hours from everywhere you work, a public profile, and a README badge.</p></li>
+		<li><h3 data-i18n="home.step1.h">Install</h3><p data-i18n="home.step1.p">Paste <a href='#install'>the command above</a> into a terminal of your choice.</p></li>
+		<li><p data-i18n="home.step2.p">Run <code>helios setup</code> to automatically gather and upload historic data.</p></li>
+		<li><h3 data-i18n="home.step3.h">Be agentic as usual</h3><p data-i18n="home.step3.p"><code>helios</code> shows your timeline, and to have it automatically refresh, use <code>helios -l</code>. To see your dashboard, go to <a href="dashboard.html">helios.partavocado.cc</a>.</p></li>
 	</ol>
 </div></section>
 
 <section class="faq" id="questions"><div class="wrap">
 	<h2 data-i18n="home.faq.h2">Common questions</h2>
 	<div class="grid">
-		<div><h3 data-i18n="home.faq1.h">Is it really free?</h3><p data-i18n="home.faq1.p">Obviously :D</p></div>
-		<div><h3 data-i18n="home.faq2.h">Do I need an account?</h3><p data-i18n="home.faq2.p">Technically no, but what's the fun in that?</p></div>
+		<div><h3 data-i18n="home.faq1.h">Is this really free?</h3><p data-i18n="home.faq1.p">Obviously :D</p></div>
+		<div><h3 data-i18n="home.faq2.h">Do I need an account?</h3><p data-i18n="home.faq2.p">Yes.</p></div>
 		<div><h3 data-i18n="home.faq3.h">Does it read my prompts?</h3><p data-i18n="home.faq3.p">Except in certain situations (eg. Amp) where other methods are not possible, we strive to not read your prompts. If we do, they are read by a script and are deleted instantly after.</p></div>
 		<div><h3 data-i18n="home.faq4.h">Can people fake their numbers?</h3><p data-i18n="home.faq4.p">You can try.</p></div>
 		<div><h3 data-i18n="home.faq5.h">Does helios work with &lt;insert niche tool here&gt;?</h3><p data-i18n="home.faq5.p">Probably! If it doesn't, dm <a href="https://hackclub.enterprise.slack.com/team/U0A06EPFV45">@partavocado</a> on Slack!</p></div>
@@ -160,7 +157,7 @@ TIME           PROJECT  ACTIVE   SPAN    PROMPTS  TOOLS
 	<canvas class="scene" data-scene="close" aria-hidden="true"></canvas>
 	<h2 data-i18n="home.close.h2">What will you build next?</h2>
 	<p class="local-only" data-i18n="home.close.p">Quite simple, really. It's just a lil one-liner!</p>
-	<p class="hosted-only" data-i18n="home.close.pHosted">Live hours from everywhere you work, in one place.</p>
+	<p class="hosted-only" data-i18n="home.close.pHosted">Live hours from all of your AI tools, in one place.</p>
 	<div class="actions local-only">
 		<a class="btn primary" href="#install" data-i18n="home.close.install">Install helios</a>
 		<a class="btn" href="docs.html#quick-start" data-i18n="home.close.quick">Quick start</a>
@@ -173,7 +170,7 @@ TIME           PROJECT  ACTIVE   SPAN    PROMPTS  TOOLS
 </main>
 
 <footer><div class="wrap">
-	<span data-i18n="footer.credit">helios * AGPLv3 * made by <a href="https://github.com/part-avocado">part-avocado</a> for <a href="https://hackclub.com">Hack Club</a></span>
+	<span data-i18n="footer.credit">helios - AGPLv3 - made by <a href='https://github.com/part-avocado'>part-avocado</a></span>
 	<span><a href="docs.html" data-i18n="nav.docs">Docs</a> * <a href="docs.html#privacy" data-i18n="footer.privacy">Privacy</a> * <a href="https://github.com/part-avocado/helios" data-i18n="nav.github">GitHub</a> * <a href="https://github.com/part-avocado/helios/issues" data-report-problem data-i18n="footer.report">Report a problem</a></span>
 </div></footer>
 

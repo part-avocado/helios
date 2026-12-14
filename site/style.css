@@ -327,6 +327,7 @@ td > .tag:first-child { margin-left: 0; }
 .setup-flow > h3 { margin: 0 0 6px; font: 400 22px/1.2 var(--display); letter-spacing: -0.01em; }
 .setup-body > p { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 .setup-body > p.fine { margin: 12px 0 0; }
+.setup-body > p.callout { margin: 16px 0 0; color: var(--text); }
 .setup-nav { display: flex; justify-content: space-between; gap: 10px; margin: 24px 0 0; padding-top: 18px; border-top: var(--sep); }
 .setup-nav .btn.primary { margin-left: auto; }
 .setup-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }

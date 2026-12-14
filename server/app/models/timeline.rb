@@ -285,8 +285,8 @@ module Timeline
     out = []
     long = day_totals.select { |d| d[:witnessed_seconds] >= LONG_DAY || d[:uncapped_seconds].to_i != 0 }
     if long.any?
-      days = long.map { |d| d[:uncapped_seconds].to_i != 0 ? "#{d[:day]} (its records held #{hours(d[:uncapped_seconds] * 1000)})" : d[:day] }.join(", ")
-      out << { kind: "long-day", text: "16 or more witnessed hours in a day across their computers, or a day capped at 16 credited hours, on #{days}." }
+      days = long.map { |d| d[:uncapped_seconds].to_i != 0 ? "#{d[:day]} (#{hours(d[:uncapped_seconds] * 1000)} recorded)" : d[:day] }.join(", ")
+      out << { kind: "long-day", text: "16+ hours in a day on #{days}." }
     end
     prompts = stable_sort(recs.select { |r| r["human"] }) { |r| r["t"] }
     gaps = prompts.each_cons(2).map { |a, b| b["t"] - a["t"] }.select { |g| g < 30 * 60_000 }
@@ -294,9 +294,9 @@ module Timeline
       mean = gaps.sum.fdiv(gaps.length)
       sd = Math.sqrt(gaps.sum { |g| (g - mean)**2 } / gaps.length)
       if sd / mean < 0.05
-        out << { kind: "steady-gaps", text: "The gaps between #{gaps.length + 1} prompts barely vary (about #{js_round(mean / 1000)} seconds each)." }
+        out << { kind: "steady-gaps", text: "#{gaps.length + 1} prompts at near-identical intervals (~#{js_round(mean / 1000)}s each)." }
       elsif gaps.length >= 20 && sd / mean < 0.15
-        out << { kind: "even-gaps", text: "The gaps between #{gaps.length + 1} prompts vary little: about #{js_round(mean / 1000)} seconds, give or take #{js_round(sd / 1000)}." }
+        out << { kind: "even-gaps", text: "#{gaps.length + 1} prompts at even intervals (~#{js_round(mean / 1000)}s, ±#{js_round(sd / 1000)}s)." }
       end
     end
     turns = quick = asked = unanswered = 0
@@ -313,8 +313,8 @@ module Timeline
         unanswered += 1 if nxt && nxt["human"]
       end
     end
-    out << { kind: "quick-replies", text: "#{pct(quick.fdiv(turns))} of #{turns} prompts came within 15 seconds of the agent's reply, before it could be read." } if turns >= 30 && quick.fdiv(turns) > 0.3
-    out << { kind: "unanswered", text: "#{pct(unanswered.fdiv(asked))} of #{asked} prompts were followed by another prompt before the agent answered." } if asked >= 20 && unanswered < asked && unanswered.fdiv(asked) > 0.25
+    out << { kind: "quick-replies", text: "#{pct(quick.fdiv(turns))} of #{turns} prompts sent within 15s of the agent's reply." } if turns >= 30 && quick.fdiv(turns) > 0.3
+    out << { kind: "unanswered", text: "#{pct(unanswered.fdiv(asked))} of #{asked} prompts sent before the agent replied." } if asked >= 20 && unanswered < asked && unanswered.fdiv(asked) > 0.25
     times = recs.map { |r| r["t"] }.sort
     longest = 0
     from = times[0] || 0
@@ -336,16 +336,16 @@ module Timeline
     end
     most = most_in(spans, 24 * 3_600_000)
     out << { kind: "rolling-day", text: "#{hours(most)} credited within 24 hours." } if most > ROLLING_DAY
-    out << { kind: "no-turn-ends", text: "#{prompts.length} prompts and no turn ends: the agent never answered." } if prompts.length >= 5 && recs.none? { |r| !r["human"] }
+    out << { kind: "no-turn-ends", text: "#{prompts.length} prompts with no agent replies." } if prompts.length >= 5 && recs.none? { |r| !r["human"] }
     silent = recs.select { |r| !r["human"] && r["tool"] == "amp" && r["event"] == "agent.end" && (r["in"] || 0) == 0 && (r["out"] || 0) == 0 }
     out << { kind: "no-tokens", text: "#{silent.length} Amp turns ended with no tokens, which Amp always reports." } if silent.length >= 3
     skewed = recs.select { |r| (r["skew"] || 0).abs > WITNESS }
     if skewed.any?
       most_skew = skewed.map { |r| r["skew"].abs }.max
-      out << { kind: "clock-skew", text: "#{skewed.length} record#{skewed.length == 1 ? "" : "s"} came from a computer whose clock was off by more than 5 minutes (up to #{js_round(most_skew / 60_000.0)} minutes). Only 5 minutes can be corrected, so the rest is unwitnessed." }
+      out << { kind: "clock-skew", text: "#{skewed.length} record#{skewed.length == 1 ? "" : "s"} had a clock off by over 5m (up to #{js_round(most_skew / 60_000.0)}m); excess time is unwitnessed." }
     end
     clamped = all.count { |r| r["clamped"] }
-    out << { kind: "clamped", text: "#{clamped} record#{clamped == 1 ? "" : "s"} claimed more than 200 million tokens or a million lines, and #{clamped == 1 ? "was" : "were"} cut to that." } if clamped > 0
+    out << { kind: "clamped", text: "#{clamped} record#{clamped == 1 ? "" : "s"} exceeded 200M tokens or 1M lines and #{clamped == 1 ? "was" : "were"} capped." } if clamped > 0
     out
   end
 

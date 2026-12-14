@@ -397,7 +397,6 @@ html[data-look="product"] .back { font-size: 13px; }
 /* ---------- Home ---------- */
 html[data-look="product"] body.home :is(h1, h2) { font-family: var(--sans); font-weight: 500; letter-spacing: -0.03em; }
 html[data-look="product"] body.home :is(h1, h2) i { font-style: normal; color: var(--accent); }
-html[data-look="product"] body.home .hand { font-family: var(--sans); font-size: 13px; }
 html[data-look="product"] body.home :is(.card, .install) { border-radius: 10px; box-shadow: none; }
 html[data-look="product"] body.home .day { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
 html[data-look="product"] body.home .hero .scene { opacity: 0.35; }

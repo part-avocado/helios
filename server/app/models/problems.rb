@@ -29,23 +29,23 @@ module Problems
   # a Linear issue, and returns its identifier, such as HEL-12. via says from
   # where: "website" or "cli".
   def report(user, text, via:, base_url:)
-    raise Refusal.new(503, "This site can’t take reports. Open an issue at https://github.com/part-avocado/helios/issues instead.") unless enabled?
+    raise Refusal.new(503, "Reports are disabled on this site. Open an issue at https://github.com/part-avocado/helios/issues.") unless enabled?
     raise Refusal.new(403, Staff.ban_message) if user.ban
     body = (JSON.parse(text) rescue nil)
     raise Refusal.new(400, 'Send {"description": "...", "trace": {...}} as JSON.') unless body.is_a?(Hash) && body["description"].is_a?(String) && (body["trace"].nil? || body["trace"].is_a?(Hash))
     description = redact(body["description"].strip)
-    raise Refusal.new(400, "Say what went wrong.") if description.empty?
-    raise Refusal.new(413, "That’s too long. Keep it under #{MAX_TEXT} characters.") if description.length > MAX_TEXT
+    raise Refusal.new(400, "Describe what happened.") if description.empty?
+    raise Refusal.new(413, "Too long (max #{MAX_TEXT} characters).") if description.length > MAX_TEXT
     trace = body["trace"] && redact(JSON.pretty_generate(body["trace"]))
-    raise Refusal.new(413, "The trace is too large.") if trace && trace.bytesize > MAX_TRACE
+    raise Refusal.new(413, "Trace too large.") if trace && trace.bytesize > MAX_TRACE
     limit!(user.id)
     who = [user.name.presence, user.handle.presence && "@#{user.handle}"].compact.join(" ").presence || "account #{user.id}"
     markdown = <<~MD
-      Reported from the #{via == "cli" ? "helios CLI" : "website"} by [#{who.gsub(/[\[\]]/, "")}](#{base_url}/review/#/person/id:#{user.id}), account #{user.id}.
+      #{via == "cli" ? "CLI" : "Website"} report by [#{who.gsub(/[\[\]]/, "")}](#{base_url}/review/#/person/id:#{user.id}), account #{user.id}.
 
       #{fence(description, "text")}
     MD
-    markdown += "\n**Trace**, as shown to them before sending:\n\n#{fence(trace, "json")}\n" if trace
+    markdown += "\n**Trace:**\n\n#{fence(trace, "json")}\n" if trace
     { id: create_issue(description.lines.first.strip.truncate(80), markdown) }
   end
 
@@ -62,8 +62,8 @@ module Problems
         ON CONFLICT (key, window) DO UPDATE SET n = n + 1 RETURNING n
       SQL
     ]).map { |r| r[:rows].first&.dig(:n) }
-    raise Refusal.new(429, "You’ve sent #{PER_ACCOUNT} reports today, the most one account can. Try again tomorrow.", { "Retry-After" => "3600" }) if mine > PER_ACCOUNT
-    raise Refusal.new(429, "This site has had too many reports today. Try again tomorrow, or open an issue at https://github.com/part-avocado/helios/issues.", { "Retry-After" => "3600" }) if site.nil? || site > PER_SITE
+    raise Refusal.new(429, "Daily limit of #{PER_ACCOUNT} reports reached. Try again tomorrow.", { "Retry-After" => "3600" }) if mine > PER_ACCOUNT
+    raise Refusal.new(429, "Site report limit reached for today. Try tomorrow or open an issue at https://github.com/part-avocado/helios/issues.", { "Retry-After" => "3600" }) if site.nil? || site > PER_SITE
   end
 
   # redact takes out anything that looks like a key, should one be pasted or logged.
@@ -116,6 +116,6 @@ module Problems
   # failed logs why a report didn't reach Linear, and is what the person is told.
   def failed(why)
     Rails.logger.error(JSON.generate(message: "a problem report did not reach Linear", error: why))
-    Refusal.new(502, "Your report didn’t go through. Try again in a few minutes.")
+    Refusal.new(502, "Failed to send report. Try again shortly.")
   end
 end

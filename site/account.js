@@ -154,7 +154,7 @@ function renderSetup(el, again = false, start = null) {
 
 	const keyText = () => made ? made.key : t('setup.key.placeholder')
 	const install = () => mode === 'agent'
-		? `<p>${t('setup.agent.p')}</p>${promptBox(prompt)}<p class="fine">${t('setup.agent.fine')}</p>`
+		? `<p>${t('setup.agent.p')}</p>${promptBox(prompt)}`
 		: `<p>${t('setup.install.p')}</p>
 			<div class="cmdbox setup-cmd" data-tabs${os ? ` data-default="${os}"` : ''}>
 				<div class="tabs" role="tablist">
@@ -186,8 +186,7 @@ function renderSetup(el, again = false, start = null) {
 		computer: [
 			{
 				h: () => t('setup.choose.h'),
-				body: () => `<p>${t('setup.choose.p')}</p>
-					<div class="setup-choices">
+				body: () => `<div class="setup-choices">
 						<button type="button" class="setup-choice" data-mode="self"><b>${t('setup.mode.self')}</b><span>${t('setup.choose.self')}</span></button>
 						<button type="button" class="setup-choice" data-mode="agent"><b>${t('setup.mode.agent')}</b><span>${t('setup.choose.agent')}</span></button>
 					</div>`,
@@ -215,7 +214,7 @@ function renderSetup(el, again = false, start = null) {
 						<input name="user_code" aria-label="${esc(t('setup.connect.label'))}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="12" required>
 						<button class="btn primary">${t('setup.connect.go')}</button>
 					</form>
-					<p class="fine">${t('setup.connect.fine')}</p>
+					<p class="callout warning">${t('setup.connect.fine')}</p>
 					<p class="fine">${t('setup.connect.ping')}</p>`,
 			},
 		],
@@ -273,8 +272,7 @@ function renderSetup(el, again = false, start = null) {
 	}
 	const where = {
 		h: () => t('setup.where.h'),
-		body: () => `<p>${t('setup.where.p')}</p>
-			<div class="setup-choices setup-where">${SETUP_PATHS.map((p) => `<button type="button" class="setup-choice" data-path="${p}"><b>${t(`setup.where.${p}`)}</b><span>${t(`setup.where.${p}.p`)}</span></button>`).join('')}</div>`,
+		body: () => `<div class="setup-choices setup-where">${SETUP_PATHS.map((p) => `<button type="button" class="setup-choice" data-path="${p}"><b>${t(`setup.where.${p}`)}</b><span>${t(`setup.where.${p}.p`)}</span></button>`).join('')}</div>`,
 	}
 	const steps = () => [where, ...paths[path ?? 'computer']]
 

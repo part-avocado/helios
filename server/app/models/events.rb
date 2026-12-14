@@ -45,7 +45,7 @@ module Events
       SQL
       ["#{day.sub("COUNT(*)", "COUNT(*) AS n")}", user.id, now]
     ])
-    raise Refusal.new(429, "This account hit today’s cloud event limit. The rest will be sent again later.") if after[:rows].first[:n] - added[:changes] + rows.length > MAX_A_DAY
+    raise Refusal.new(429, "Daily cloud event limit reached.") if after[:rows].first[:n] - added[:changes] + rows.length > MAX_A_DAY
     added[:changes]
   end
 

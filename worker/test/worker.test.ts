@@ -247,7 +247,7 @@ test('an account past its upload limits is told to wait, and its records are kep
 		// Recent records: five a day. One claims more tokens and lines than a record can, and is cut down.
 		const recent = [0, 1, 2, 3, 4].map((i) => line(now - 60_000 + i, i, i === 0 ? { in: 5e8, added: 2e6 } : {}))
 		assert.deepEqual(await (await post(recent)).json(), { stored: 0, records: 5 })
-		await refused(await post([line(now - 1000, 9)]), /limit of 5 records from the last two days/, 86400)
+		await refused(await post([line(now - 1000, 9)]), /Daily limit of 5 recent records reached/, 86400)
 		// Older records have their own count: four of these five are kept before it is reached.
 		const day = 86400_000
 		await refused(await post([0, 1, 2, 3, 4].map((i) => line(now - 3 * day + i, 10 + i))), /limit of 4 older records/, 86400)
@@ -257,7 +257,7 @@ test('an account past its upload limits is told to wait, and its records are kep
 		assert.deepEqual(burst.filter((r) => r.status !== 200 && r.status !== 429).map((r) => r.status), [])
 		const over = burst.find((r) => r.status === 429)
 		assert.ok(over, 'one of six uploads at once is refused')
-		await refused(over, /too many uploads at once/, 2)
+		await refused(over, /Too many uploads at once/, 2)
 
 		const id = (await env.DB.prepare('SELECT id FROM users WHERE slack_id = ?').bind('UDEV').first<{ id: number }>())!.id
 		let text = ''
@@ -274,7 +274,7 @@ test('an account past its upload limits is told to wait, and its records are kep
 		const signed = computer()
 		const report = (i: number) => site.fetch('/api/v1/reports', { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: signed({ engaged_seconds: 600, blocks: [block(now - 9000)], pad: 'x'.repeat(1000) }, now - 3000 + i) })
 		assert.deepEqual([(await report(0)).status, (await report(1)).status], [200, 200])
-		await refused(await report(2), /hit today’s report limit/, 3600)
+		await refused(await report(2), /Daily report limit reached/, 3600)
 		const kept = await env.DB.prepare(`SELECT COUNT(*) AS n FROM account_log WHERE user_id = ? AND report_key IS NOT NULL`).bind(id).first<{ n: number }>()
 		assert.equal(kept!.n, 2)
 	} finally {
@@ -522,7 +522,7 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	// A first report has nothing to be compared with: noted, not flagged.
 	let row = await sync({ engaged_seconds: 4200, blocks: [], days: days({ 10: 3600, 4: 600 }) }, now - 3 * DAY)
 	assert.deepEqual([row.event, row.flagged, row.findings.length, row.engaged_seconds], ['sync', 0, 0, 4200])
-	assert.equal(row.remarks[0], 'First sync: 1h 10m of earlier history, unchecked.')
+	assert.equal(row.remarks[0], 'First sync: 1h 10m prior history (unchecked).')
 	assert.equal((await review()).unchecked_seconds, 4200)
 
 	// Three days later: today's work, and half an hour that moved to the day
@@ -534,12 +534,12 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	row = await sync({ engaged_seconds: 9600, blocks: [], days: days({ 11: 1800, 10: 5400, 4: 600, 0: 1800 }) }, now - 2000)
 	assert.deepEqual([row.flagged, row.past_added_seconds], [1, 3600])
 	assert.match(row.findings.join(' '), /1h 00m to days that had already ended/)
-	assert.match(row.findings.join(' '), /only 0m had passed/)
+	assert.match(row.findings.join(' '), /only 0m elapsed/)
 
 	// More time today than has passed since the last report.
 	row = await sync({ engaged_seconds: 9600 + 7200, blocks: [], days: days({ 11: 1800, 10: 5400, 4: 600, 0: 9000 }) }, now - 1000)
 	assert.deepEqual([row.flagged, row.past_added_seconds, row.findings.length], [1, 0, 1])
-	assert.match(row.findings[0]!, /Added 2h 00m of engaged time, but only 0m had passed/)
+	assert.match(row.findings[0]!, /Added 2h 00m active time, but only 0m elapsed/)
 
 	// Refused reports are in the log too. An edited one is flagged; a late one is not.
 	const edited = JSON.parse(signed({ engaged_seconds: 600, blocks: [] }, now))
@@ -547,10 +547,10 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	assert.equal((await call('/api/reports', { method: 'POST', body: JSON.stringify(edited), cookie, origin: SITE })).status, 400)
 	row = (await review()).log[0]!
 	assert.deepEqual([row.event, row.flagged, row.engaged_seconds], ['upload', 1, 99999])
-	assert.match(row.refusal, /changed after it was made/)
+	assert.match(row.refusal, /contents modified/)
 	assert.equal((await call('/api/v1/reports', { method: 'POST', body: signed({ blocks: [] }, now - 5000), key })).status, 409)
 	row = (await review()).log[0]!
-	assert.deepEqual([row.flagged, row.refusal], [0, 'The server already has a newer report from this computer.'])
+	assert.deepEqual([row.flagged, row.refusal], [0, 'A newer report already exists for this computer.'])
 
 	// Removing a computer is logged, and doesn't give it a clean start.
 	const id = (await review()).computers[0]!.id
@@ -559,8 +559,8 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	assert.deepEqual([row.event, row.computer_id, row.engaged_seconds], ['remove', id, 16800])
 	row = await sync({ engaged_seconds: 16800 + 36000, blocks: [], days: days({ 5: 36000 + 16800 }) }, now)
 	assert.equal(row.flagged, 1)
-	assert.match(row.findings.join(' '), /Added 10h 00m of engaged time/)
-	assert.match(row.remarks.join(' '), /removed and added again/)
+	assert.match(row.findings.join(' '), /Added 10h 00m active time/)
+	assert.match(row.remarks.join(' '), /removed and re-added/)
 
 	// The counts, and the log narrowed to what was flagged or refused.
 	const all = await review()
@@ -579,7 +579,7 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	const both = await review()
 	assert.equal(both.log[0]!.flagged, 0)
 	assert.equal(both.impossible_days.length, 1)
-	assert.match(both.impossible_days[0]!, new RegExp(`^${day(now - 5 * DAY)}: their computers add up to 28h 40m`))
+	assert.match(both.impossible_days[0]!, new RegExp(`^${day(now - 5 * DAY)}: 28h 40m across computers \\(over 24h\\)`))
 
 	// A day that left the report's window doesn't hide time added to a later
 	// one, and a new version of helios is pointed out.
@@ -591,7 +591,7 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	assert.equal((await call('/api/v1/reports', { method: 'POST', body: third(slid, now, 'v0-next'), key })).status, 200)
 	row = (await review()).log[0]!
 	assert.deepEqual([row.flagged, row.past_added_seconds], [1, 3600])
-	assert.match(row.remarks.join(' '), /helios changed from v0.0.1 to v0-next.*helios v0-next, which is not a released version/)
+	assert.match(row.remarks.join(' '), /helios version changed \(v0\.0\.1 → v0-next\).*Unreleased build: helios v0-next\./)
 
 	// Deleting the account signs the person out and keeps what it sent for reviewers.
 	const before = await review()
@@ -763,7 +763,7 @@ test('every report is kept in full, refused ones too, after the account is delet
 		if (typeof got === 'number') continue
 		assert.deepEqual([got.entry, got.id, got.refusal, got.signature, got.report], [entry, id, refusal, JSON.parse(sent).key, JSON.parse(JSON.parse(sent).payload)])
 	}
-	assert.match(log[1]!.refusal, /changed after it was made/)
+	assert.match(log[1]!.refusal, /contents modified/)
 	assert.deepEqual([await kept(stray), await kept(999999), (await call('/api/review/report?entry=1e3', { cookie: admin })).status], [404, 404, 404])
 	assert.equal((await call(`/api/review/report?entry=${older}`, { cookie })).status, 403, 'not even their own')
 	assert.equal((await files(`${person.id}/${id}/`)).length, 3)
@@ -849,7 +849,7 @@ test('events from Amp\'s cloud are kept, and a cloud thread reads them back with
 	const today = { [day(now)]: 7800 }
 	let row = await sync(laptop, 7800, today)
 	assert.deepEqual([row.flagged, row.findings.length], [1, 1])
-	assert.match(row.findings[0]!, /Added 2h 00m of engaged time/)
+	assert.match(row.findings[0]!, /Added 2h 00m active time/)
 	row = await sync(cloud, 7800, today)
 	assert.deepEqual([row.flagged, row.findings], [0, []])
 	assert.match(row.remarks.join(' '), /Amp cloud threads/)
@@ -971,7 +971,7 @@ test('reviewers have levels, which decide what they read, whom they add and ban,
 	const refused = await call('/api/v1/reports', { method: 'POST', body: laptop(report(6000)), key: memberKey })
 	assert.equal(refused.status, 403)
 	const said = await refused.text()
-	assert.match(said, /banned until a reviewer lifts the ban/)
+	assert.match(said, /This account is banned/)
 	assert.doesNotMatch(said, /Edited reports/)
 	assert.equal((await call('/api/v1/events', { method: 'POST', body: '', key: memberKey })).status, 403)
 	assert.equal((await call('/api/reports', { method: 'POST', body: laptop(report(6000)), cookie: member, origin: SITE })).status, 403)
@@ -1779,7 +1779,7 @@ test('a person has several sync keys at once, and revoking one leaves the rest',
 	const old = 'tdk_' + 'o'.repeat(32)
 	await db.prepare(`UPDATE users SET api_key = ? WHERE slack_id = 'UMANYKEYS'`).bind(old).run()
 	assert.ok(await works(old))
-	const adopted = (await keys()).find((k) => k.name === 'Account key (from before)')
+	const adopted = (await keys()).find((k) => k.name === 'Legacy account key')
 	assert.ok(adopted && old.startsWith(adopted.hint) && adopted.last_used_at)
 	assert.ok(await works(old), 'it works the same from the list')
 	await revokeSyncKey(cookie, old)
@@ -1787,7 +1787,7 @@ test('a person has several sync keys at once, and revoking one leaves the rest',
 	// One never used joins the list when the list is read.
 	const unused = 'tdk_' + 'u'.repeat(32)
 	await db.prepare(`UPDATE users SET api_key = ? WHERE slack_id = 'UMANYKEYS'`).bind(unused).run()
-	assert.ok((await keys()).some((k) => k.name === 'Account key (from before)' && unused.startsWith(k.hint)))
+	assert.ok((await keys()).some((k) => k.name === 'Legacy account key' && unused.startsWith(k.hint)))
 	await revokeSyncKey(cookie, unused)
 	// No one revokes another person's key.
 	const other = await signIn('notmine')
@@ -1844,7 +1844,7 @@ test('helios login connects a computer once, only by a typed code, and never for
 	const check = await form({ user_code: login.user_code.replace('-', ' ').toLowerCase() })
 	const checkPage = await check.text()
 	assert.deepEqual([check.status, /td-abcdef012345/.test(checkPage)], [200, true])
-	assert.match(checkPage, /asked to connect to your account just now/, 'the page says when the login was asked for')
+	assert.match(checkPage, /requested access just now/, 'the page says when the login was asked for')
 	assert.equal((await pollKey(login.code)).status, 'pending')
 	assert.equal((await form({ user_code: login.user_code, decision: 'allow' })).status, 200)
 	// The computer gets a sync key of its own, not the account's.
@@ -1951,7 +1951,7 @@ test('a report from a computer that sends records is refused, and its time count
 	// A newer report can't put the report's time back on top of the records'.
 	const again = await report(now - 1000)
 	assert.equal(again.status, 409)
-	assert.match(await again.text(), /already sends its time live/)
+	assert.match(await again.text(), /already syncs live/)
 	assert.deepEqual(await engaged(), [120, 120, 120])
 	// Nor does a row left that way by an older site count twice.
 	await env.DB.prepare(`UPDATE computers SET since = '365d', engaged_seconds = 600, days = ? WHERE id = ?`).bind(JSON.stringify({ [new Date(now).toISOString().slice(0, 10)]: 600 }), pc).run()
@@ -2021,9 +2021,9 @@ test('a day past 16 hours is cut to them, and reviewers still see what its recor
 	const stats = (await (await call('/api/review/stats?slack=UMARATHON&flags=true', { cookie: admin })).json()) as { days: { date: string; witnessed_seconds: number; unwitnessed_seconds: number; uncapped_seconds?: number }[]; flags: { kind: string; text: string }[] }
 	assert.deepEqual(stats.days.map((d) => [d.date, d.witnessed_seconds + d.unwitnessed_seconds, d.uncapped_seconds]), [[day, 16 * 3600, held]])
 	const long = stats.flags.find((f) => f.kind === 'long-day')
-	assert.match(long?.text ?? '', new RegExp(`${day} \\(its records held 18 hours\\)`))
+	assert.match(long?.text ?? '', new RegExp(`${day} \\(18 hours recorded\\)`))
 	const seen = (await (await call('/api/review/person?slack=UMARATHON', { cookie: admin })).json()) as { impossible_days: string[] }
-	assert.deepEqual(seen.impossible_days, [`${day}: their records add up to 17h 59m, capped at 16 credited hours.`])
+	assert.deepEqual(seen.impossible_days, [`${day}: 17h 59m recorded (capped at 16h).`])
 })
 
 test('a profile takes only so many live sockets, and closes them when it stops being public', async () => {
@@ -2087,7 +2087,7 @@ test('reports whose key does not match are kept only so many at a time', async (
 	}
 	const { person, log } = (await (await call('/api/review/person?slack=UFORGER&order=newest', { cookie: admin })).json()) as { person: { id: number }; log: (LogRow & { has_report: boolean })[] }
 	// Every one is logged and flagged; the newest twenty are kept in full.
-	assert.equal(log.filter((r) => /changed after it was made/.test(r.refusal) && r.flagged).length, 23)
+	assert.equal(log.filter((r) => /contents modified/.test(r.refusal) && r.flagged).length, 23)
 	assert.deepEqual(log.map((r) => r.has_report), [...Array(20).fill(true), false, false, false])
 	const bucket = (await server.getWorker<{ REPORTS: { list(options: { prefix: string }): Promise<{ objects: { key: string }[] }> } }>().getEnv()).REPORTS
 	assert.equal((await bucket.list({ prefix: `${person.id}/` })).objects.length, 20)
@@ -2249,8 +2249,8 @@ test('a chat app connects with OAuth and adds a chat\'s time, witnessed as it ar
 
 	// A reply's start and end are records of the app, timed by the site's own clock, so they are witnessed.
 	const log = (phase: string, more = {}) => rpc('tools/call', { name: 'helios_log', arguments: { phase, conversation: 'refactor-auth', ...more } }, session)
-	assert.match((await log('start', { prompt_words: 12, project: 'https://github.com/kid/site.git' })).body.result.content[0].text, /Logged the start/)
-	assert.match((await log('end', { project: 'https://github.com/kid/site.git' })).body.result.content[0].text, /Logged the end/)
+	assert.match((await log('start', { prompt_words: 12, project: 'https://github.com/kid/site.git' })).body.result.content[0].text, /Logged reply start/)
+	assert.match((await log('end', { project: 'https://github.com/kid/site.git' })).body.result.content[0].text, /Logged reply end/)
 	assert.equal((await log('middle')).body.result.isError, true)
 	// The site credits the gap the way it does for any harness, and the app's chats read as their own project.
 	const stats = (await rpc('tools/call', { name: 'helios_stats', arguments: { days: 1 } }, session)).body.result.structuredContent as { engaged_hours: number; days: { prompts: number }[]; projects: { name: string }[] }
@@ -2312,7 +2312,7 @@ test('a reported problem becomes a Linear issue with its trace, without keys, an
 	const key = await newSyncKey(cookie)
 	const cli = await call('/api/v1/problems', { method: 'POST', key, body: JSON.stringify({ description: 'sync fails', trace: { version: 'v1.0.0' } }) })
 	assert.equal(cli.status, 200)
-	assert.match(linearIssues.at(-1)!.description, /helios CLI/)
+	assert.match(linearIssues.at(-1)!.description, /^CLI report by/)
 
 	// Five a day for an account; the next is refused, and Linear never hears of it. Others still report.
 	for (let i = 0; i < 3; i++) assert.equal((await send({ description: `again ${i}` })).status, 200)

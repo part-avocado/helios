@@ -8,7 +8,7 @@ module Auth
   # The most sync keys one person has.
   MAX_SYNC_KEYS = 50
   # The name an account's old key takes when it joins the person's other sync keys.
-  OLD_KEY_NAME = "Account key (from before)"
+  OLD_KEY_NAME = "Legacy account key"
 
   # A person with an account. level is their place in the review app: 0 for
   # a superadmin, 1 for a neoadmin, 2 for a reviewer, nil for none; a banned
@@ -191,7 +191,7 @@ module Auth
       SQL
       ["DELETE FROM sync_keys WHERE ?4 = 1 AND user_id = ?1 AND name = ?2 AND hash != ?3 AND EXISTS (SELECT 1 FROM sync_keys WHERE hash = ?3)", user.id, name, hash, replace ? 1 : 0]
     ]).first[:rows].first
-    raise Refusal.new(409, "You’ve reached the limit of #{MAX_SYNC_KEYS} sync keys. Revoke one under Settings, then Setup.") unless made
+    raise Refusal.new(409, "Limit of #{MAX_SYNC_KEYS} sync keys reached. Revoke one in Settings → Setup.") unless made
     { id: made[:id], name: name, hint: hint, key: key }
   end
 

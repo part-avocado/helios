@@ -26,17 +26,17 @@
 	const WORDS = {
 		en: {
 			activeToday: 'Active today', activeOn: 'Active · {date}', blocks_one: '1 work block', blocks_other: '{n} work blocks',
-			parallel: '{t} in parallel, counted once', solid: 'Solid part = active time', twoAtOnce: 'Two at once, each in its own row, counted once',
+			parallel: '{t} in parallel, counted once', solid: 'Solid part = active time', twoAtOnce: 'Overlapping blocks, counted once',
 			alongside: 'alongside {tools}', onlyProject: 'Only this project', showAll: 'Show all', on: '{tool} on {project}',
-			toolsMore: 'Tools ran side by side, so these rows add up to more than the total.', thisWeek: 'This week', today: 'Today', yesterday: 'Yesterday',
-			hover: 'Hover a block', running: 'running now', noWeek: 'Nothing in the last 7 days.', clickProject: 'Click to show only this project', unknown: 'Unknown tool',
+			toolsMore: 'Overlapping time counts once in the total.', thisWeek: 'This week', today: 'Today', yesterday: 'Yesterday',
+			hover: 'Hover a block', running: 'running now', noWeek: 'Nothing in the last 7 days.', clickProject: 'Only this project', unknown: 'Unknown tool',
 		},
 		ja: {
 			activeToday: '今日のアクティブ', activeOn: 'アクティブ · {date}', blocks_one: '作業ブロック 1 件', blocks_other: '作業ブロック {n} 件',
-			parallel: '並行 {t}（一度だけ数えます）', solid: '塗りつぶし部分 = アクティブ時間', twoAtOnce: '同時に 2 つ：それぞれ別の行に、一度だけ数えます',
+			parallel: '並行 {t}（一度だけ数えます）', solid: '塗りつぶし部分 = アクティブ時間', twoAtOnce: '重なったブロック（一度だけ数えます）',
 			alongside: '{tools} と同時', onlyProject: 'このプロジェクトだけ', showAll: 'すべて表示', on: '{project} で {tool}',
-			toolsMore: 'ツールを並行して使ったため、各行の合計は全体より多くなります。', thisWeek: '今週', today: '今日', yesterday: '昨日',
-			hover: 'ブロックにカーソルを合わせる', running: '実行中', noWeek: '過去 7 日間の記録はありません。', clickProject: 'クリックでこのプロジェクトだけを表示', unknown: '不明なツール',
+			toolsMore: '重なった時間は合計で一度だけ数えます。', thisWeek: '今週', today: '今日', yesterday: '昨日',
+			hover: 'ブロックにカーソルを合わせる', running: '実行中', noWeek: '過去 7 日間の記録はありません。', clickProject: 'このプロジェクトだけ', unknown: '不明なツール',
 		},
 	}
 	const w = (key, params = {}) => {

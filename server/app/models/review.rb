@@ -61,7 +61,7 @@ module Review
     who = if id.match?(/\A\d{1,15}\z/) then DB.first("#{columns} WHERE u.id = ?", id.to_i)
     elsif !slack.empty? then DB.first("#{columns} WHERE #{SAME_SLACK} ORDER BY u.deleted_at IS NOT NULL, u.id DESC LIMIT 1", slack)
     end
-    raise Refusal.new(404, slack.empty? ? "No such person." : "No one with the Slack ID #{slack[0, 32]} has signed in.") unless who
+    raise Refusal.new(404, slack.empty? ? "No such person." : "No account found for Slack ID #{slack[0, 32]}.") unless who
     who
   end
 
@@ -103,7 +103,7 @@ module Review
   # account number, so it reads the database once.
   def entries(params)
     id = params["id"].to_s
-    raise Refusal.new(400, "Give the person's account number as id.") unless id.match?(/\A\d{1,15}\z/)
+    raise Refusal.new(400, "Pass the account number as id.") unless id.match?(/\A\d{1,15}\z/)
     f = AccountLog.filter(params)
     rows = DB.prefetch([AccountLog.page_query(id.to_i, f, LOG_PAGE), AccountLog.archives_query(id.to_i)]) { AccountLog.page(id.to_i, f, LOG_PAGE) }
     log_page(rows, LOG_PAGE)
@@ -154,8 +154,8 @@ module Review
       totals[:days].each { |c| c.each { |date, s| per_day[date] += s } }
       cut = capped.to_h { |d| [d[:day], d[:uncapped_seconds]] }
       impossible = (per_day.keys.select { |d| per_day[d] > LONGEST_DAY } | cut.keys).sort.reverse.map do |date|
-        per_day[date] > LONGEST_DAY ? "#{date}: their computers add up to #{AccountLog.dur(per_day[date])}, more than 24 hours." :
-          "#{date}: their records add up to #{AccountLog.dur(cut[date])}, capped at 16 credited hours."
+        per_day[date] > LONGEST_DAY ? "#{date}: #{AccountLog.dur(per_day[date])} across computers (over 24h)." :
+          "#{date}: #{AccountLog.dur(cut[date])} recorded (capped at 16h)."
       end
       {
         signed_in: true,
@@ -220,7 +220,7 @@ module Review
     who = lookup(params, level < 2)
     start = params["start"].presence || "0000-01-01"
     finish = params["end"].presence || "9999-12-31"
-    { "start" => start, "end" => finish }.each { |name, v| raise Refusal.new(400, "Give #{name} as a date, such as 2026-01-31.") unless day?(v) }
+    { "start" => start, "end" => finish }.each { |name, v| raise Refusal.new(400, "Invalid #{name} date (use YYYY-MM-DD).") unless day?(v) }
     raise Refusal.new(400, "start is after end.") if start > finish
     wanted = params["project"].to_s.split(",").map(&:strip).reject(&:empty?)
     picked = ->(key) { wanted.empty? || wanted.include?(project_name(key)) || (level < 2 && wanted.include?(key)) }
@@ -264,7 +264,7 @@ module Review
 
   # record_flags reads the records of the days given, of the projects picked, and flags them.
   def record_flags(user_id, days, picked)
-    raise Refusal.new(400, "Flags cover at most #{FLAG_DAYS} days, but this asks for #{days.length}. Narrow start and end.") if days.length > FLAG_DAYS
+    raise Refusal.new(400, "Flags cover at most #{FLAG_DAYS} days (requested #{days.length}).") if days.length > FLAG_DAYS
     recs = []
     days.each do |d|
       text = Store.get_text(Hub.day_key(user_id, d[:date])) or next

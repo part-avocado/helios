@@ -128,7 +128,7 @@ module Profile
   # update_project changes one of the owner's projects: public, and repos.
   def update_project(user, body)
     key = body["key"]
-    raise Refusal.new(400, "Send the project’s key.") unless key.is_a?(String)
+    raise Refusal.new(400, "Missing project key.") unless key.is_a?(String)
     raise Refusal.new(404, "No such project.") unless Reports.person_projects(user.id).any? { |p| p[:key] == key }
     ch = choices(user.id)
     shown = shown?(key, ch)
@@ -143,12 +143,12 @@ module Profile
       repos = []
       body["repos"].each do |r|
         one = r.is_a?(String) ? github_repo(r) : nil
-        raise Refusal.new(400, "#{AccountLog.js_string(r)[0, 80]} is not a GitHub repository. Write it as github.com/owner/name.") unless one
+        raise Refusal.new(400, "Invalid GitHub repo: #{AccountLog.js_string(r)[0, 80]}. Use github.com/owner/name.") unless one
         next if seen[one.downcase]
         seen[one.downcase] = true
         repos << one
       end
-      raise Refusal.new(400, "A project can link at most #{MAX_REPOS} repositories.") if repos.length > MAX_REPOS
+      raise Refusal.new(400, "Limit of #{MAX_REPOS} repositories per project.") if repos.length > MAX_REPOS
     end
     DB.run("INSERT INTO project_settings (user_id, project_key, shown, repos) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (user_id, project_key) DO UPDATE SET shown = ?3, repos = ?4",
       user.id, key, shown ? 1 : 0, repos && JSON.generate(repos))
@@ -159,8 +159,8 @@ module Profile
     changes = []
     if body.key?("handle")
       handle = AccountLog.js_string(body["handle"]).strip.downcase
-      raise Refusal.new(400, "Handles must be 3 to 30 letters, digits, or hyphens, and start and end with a letter or digit.") unless handle.match?(HANDLE)
-      raise Refusal.new(409, "That handle is taken. Try another.") if DB.first("SELECT 1 AS y FROM users WHERE handle = ? AND id != ?", handle, user.id)
+      raise Refusal.new(400, "Handles must be 3–30 letters, digits, or hyphens, starting and ending with a letter or digit.") unless handle.match?(HANDLE)
+      raise Refusal.new(409, "Handle is already taken.") if DB.first("SELECT 1 AS y FROM users WHERE handle = ? AND id != ?", handle, user.id)
       changes << ["UPDATE users SET handle = ? WHERE id = ?", handle, user.id]
     end
     if body.key?("public")
@@ -174,7 +174,7 @@ module Profile
     if body["refresh_avatar"] == true || (body["avatar_public"] == true && user.avatar_url.to_s.empty?)
       found = Avatar.find(user.slack_id)
       if found then changes << ["UPDATE users SET avatar_url = ? WHERE id = ?", found, user.id]
-      elsif body["refresh_avatar"] == true then raise Refusal.new(404, "No picture was found for your Slack account. Set one on Slack, then try again.")
+      elsif body["refresh_avatar"] == true then raise Refusal.new(404, "No Slack profile picture found. Set one on Slack first.")
       end
     end
     if body.key?("look")
@@ -183,10 +183,10 @@ module Profile
     end
     if body.key?("projects")
       projects = body["projects"]
-      raise Refusal.new(400, "Send projects as an object of project keys to true or false.") unless projects.is_a?(Hash)
+      raise Refusal.new(400, "projects must map project keys to true or false.") unless projects.is_a?(Hash)
       theirs = Reports.person_projects(user.id).map { |p| p[:key] }
       projects.each do |key, shown|
-        raise Refusal.new(400, "Send projects as an object of project keys to true or false.") unless [true, false].include?(shown)
+        raise Refusal.new(400, "projects must map project keys to true or false.") unless [true, false].include?(shown)
         raise Refusal.new(404, "No such project.") unless theirs.include?(key)
         changes << ["INSERT INTO project_settings (user_id, project_key, shown) VALUES (?1, ?2, ?3) ON CONFLICT (user_id, project_key) DO UPDATE SET shown = ?3", user.id, key, shown ? 1 : 0]
       end
@@ -195,7 +195,7 @@ module Profile
     begin
       DB.batch(changes)
     rescue => e
-      raise Refusal.new(409, "That handle is taken. Try another.") if e.message.include?("UNIQUE")
+      raise Refusal.new(409, "Handle is already taken.") if e.message.include?("UNIQUE")
       raise
     end
     Hub.for(user.id).close_public if body["public"] == false
