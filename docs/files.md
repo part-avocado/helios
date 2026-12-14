@@ -25,6 +25,7 @@ helios keeps its files in one data folder:
 | Mistral Vibe hooks | The block between the `# helios:` lines in `~/.vibe/hooks.toml`, or `$VIBE_HOME/hooks.toml`. |
 | T3 Code's ACP agents | `~/.t3/userdata/settings.json`, or `$T3CODE_HOME/userdata/settings.json`. |
 | Worktrees seen | `worktrees`: each worktree's folder and project, so a deleted one still counts toward its repository. |
+| Folder projects | `hook-projects.json`: the project of each folder hooks ran in, so they don't ask git each time. Looked up again when the repository's git config changes. |
 | Amp plugin | `~/.config/amp/plugins/helios.ts` |
 | OpenCode plugin | `~/.config/opencode/plugins/helios.ts` |
 | Settings backups | `settings.json.helios-backup`, next to the original. |

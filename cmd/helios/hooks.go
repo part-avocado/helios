@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -364,7 +365,7 @@ func runHookFrom(args []string, stdin io.Reader) {
 	// The site gets the record as it happens, so it can witness it: with the
 	// project's key in place of the folder.
 	if siteSet() {
-		p, _ := resolveProject(ev.Cwd, "")
+		p := hookProject(ev.Cwd)
 		ev.Git, ev.Cwd = p.Key, ""
 		if queueRelay(localOutbox, ev) == nil {
 			relaySoon(false)
@@ -372,6 +373,96 @@ func runHookFrom(args []string, stdin io.Reader) {
 	}
 	syncSoon(turnEnds[tool][ev.Event] || ended || interrupted || notify)
 	updateSoon()
+}
+
+// hookProjectsFile is where hooks remember each folder's project.
+const hookProjectsFile = "hook-projects.json"
+
+type hookProjectNote struct {
+	Stamp   string           `json:"stamp"`
+	Project timeline.Project `json:"project"`
+}
+
+// hookProject is resolveProject(cwd, "")'s project. Hooks run on every
+// prompt, and in some tools on every file edit, and git is slow to start on
+// an old Windows laptop, so this asks git only when cwd is new or its git
+// config changed since a hook last asked (gitStamp).
+func hookProject(cwd string) timeline.Project {
+	stamp, ok := gitStamp(cwd)
+	if !ok {
+		p, _ := resolveProject(cwd, "")
+		return p
+	}
+	path := filepath.Join(dataDir(), hookProjectsFile)
+	notes := map[string]hookProjectNote{}
+	if b, err := os.ReadFile(path); err == nil {
+		json.Unmarshal(b, &notes)
+	}
+	if n, found := notes[cwd]; found && n.Stamp == stamp {
+		return n.Project
+	}
+	p, _ := resolveProject(cwd, "")
+	if len(notes) >= 500 {
+		clear(notes) // folders long gone; the ones in use are noted again
+	}
+	notes[cwd] = hookProjectNote{stamp, p}
+	if b, err := json.Marshal(notes); err == nil {
+		// Written whole and renamed into place, so a parallel hook never reads half of it.
+		tmp := path + "." + rand.Text()
+		if os.WriteFile(tmp, b, 0o600) != nil || os.Rename(tmp, path) != nil {
+			os.Remove(tmp)
+		}
+	}
+	return p
+}
+
+// gitStamp names the git config that decides cwd's project, as its path,
+// size, and time, or "none" when cwd is in no repository. ok is false when
+// that can't be told without git: then the project is looked up every time.
+func gitStamp(cwd string) (stamp string, ok bool) {
+	if cwd == "" || !exists(cwd) || os.Getenv("GIT_DIR") != "" {
+		return "", false
+	}
+	for d := filepath.Clean(cwd); ; {
+		dotgit := filepath.Join(d, ".git")
+		info, err := os.Stat(dotgit)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return "", false
+		}
+		if err == nil {
+			config := filepath.Join(dotgit, "config")
+			if !info.IsDir() {
+				// A worktree's or a submodule's: "gitdir: <its folder in the repository's .git>".
+				b, _ := os.ReadFile(dotgit)
+				line, _, _ := strings.Cut(string(b), "\n")
+				gitdir, found := strings.CutPrefix(strings.TrimSpace(line), "gitdir:")
+				if !found {
+					return "", false
+				}
+				gitdir = filepath.FromSlash(strings.TrimSpace(gitdir))
+				if !filepath.IsAbs(gitdir) {
+					gitdir = filepath.Join(d, gitdir)
+				}
+				common := gitdir
+				if c, err := os.ReadFile(filepath.Join(gitdir, "commondir")); err == nil {
+					if common = filepath.FromSlash(strings.TrimSpace(string(c))); !filepath.IsAbs(common) {
+						common = filepath.Join(gitdir, common)
+					}
+				}
+				config = filepath.Join(common, "config")
+			}
+			st, err := os.Stat(config)
+			if err != nil {
+				return "", false
+			}
+			return fmt.Sprintf("%s %d %d", config, st.Size(), st.ModTime().UnixNano()), true
+		}
+		parent := filepath.Dir(d)
+		if parent == d {
+			return "none", true
+		}
+		d = parent
+	}
 }
 
 // repeatedHook reports whether ev is the event the journal last holds for its

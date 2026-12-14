@@ -287,6 +287,35 @@ func TestSiteSet(t *testing.T) {
 	}
 }
 
+// A hook remembers a folder's project, but not past a change to its
+// repository's remote, which renames the project.
+func TestHookProject(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	t.Setenv("HELIOS_DATA_DIR", t.TempDir())
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	sub := filepath.Join(root, "pkg")
+	os.MkdirAll(sub, 0o755)
+	git := func(args ...string) {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	if p := hookProject(sub); p.Key != folderKey(root) {
+		t.Fatalf("before a remote: %q, want %q", p.Key, folderKey(root))
+	}
+	git("remote", "add", "origin", "git@github.com:ada/orbit.git")
+	if p := hookProject(sub); p.Key != "github.com/ada/orbit" {
+		t.Fatalf("after adding a remote: %q, want github.com/ada/orbit", p.Key)
+	}
+	git("remote", "set-url", "origin", "https://github.com/ada/kite")
+	if p := hookProject(sub); p.Key != "github.com/ada/kite" {
+		t.Fatalf("after changing the remote: %q, want github.com/ada/kite", p.Key)
+	}
+}
+
 func TestSetupProject(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")

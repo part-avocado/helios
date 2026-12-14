@@ -73,6 +73,9 @@ func queueRelay(outbox string, ev sources.JournalEvent) error {
 // turn ended, counts the person's cloud threads after. Hooks call it, so it
 // never waits.
 func relaySoon(count bool) {
+	if !count && relayBusy() {
+		return // the relay running sends this event too, once it is done (runRelay)
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return
@@ -87,6 +90,53 @@ func relaySoon(count bool) {
 	}
 }
 
+// relayLock is held by the `helios relay` that is sending the outboxes. A
+// hook that finds it held starts no relay, so a burst of hooks, such as one
+// per file an agent edits, starts one relay rather than one each.
+const relayLock = "relay.lock"
+
+// relayLockLife is how long the lock lasts without being renewed, in case
+// its relay died.
+const relayLockLife = time.Minute
+
+// relayBusy reports whether a relay holds the lock.
+func relayBusy() bool {
+	info, err := os.Stat(filepath.Join(dataDir(), relayLock))
+	if err != nil {
+		return false
+	}
+	age := time.Since(info.ModTime())
+	return age < relayLockLife && age > -relayLockLife
+}
+
+// holdRelayLock takes the relay lock unless a live relay holds it, and
+// keeps it fresh until release is called.
+func holdRelayLock() (release func(), ok bool) {
+	path := filepath.Join(dataDir(), relayLock)
+	if !relayBusy() {
+		os.Remove(path) // left by a relay that died
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return nil, false
+	}
+	f.Close()
+	stop := make(chan struct{})
+	go func() {
+		tick := time.NewTicker(relayLockLife / 4)
+		defer tick.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case now := <-tick.C:
+				os.Chtimes(path, now, now)
+			}
+		}
+	}()
+	return func() { close(stop); os.Remove(path) }, true
+}
+
 // runRelay sends the outbox to the site named by $HELIOS_SERVER, as the
 // person whose sync key is in $HELIOS_KEY. Without both it does nothing,
 // and the events wait. With -count it then counts the person's cloud threads
@@ -96,8 +146,13 @@ func runRelay(args []string) {
 	count := fs.Bool("count", false, txtFlagCount)
 	verbose := fs.Bool("verbose", false, txtFlagRelayVerbose)
 	fs.Parse(args)
+	// A relay that hooks started leaves the sending to one that is running.
+	release, held := holdRelayLock()
+	if !held && relayBusy() && !*count && !*verbose {
+		return
+	}
 	future := 0 // this computer's records the site refused as dated in its future
-	counted, err := func() (bool, error) {
+	send := func(count bool) (bool, error) {
 		server, err := serverURL("")
 		if err != nil {
 			return false, err
@@ -128,11 +183,24 @@ func runRelay(args []string) {
 		err = sendOutbox(dataDir(), relayOutbox, func(lines []byte) (int, error) {
 			return relayRequestWith(client, "POST", server+"/api/v1/events", key, lines, nil, header)
 		})
-		if err != nil || !*count {
+		if err != nil || !count {
 			return false, err
 		}
 		return true, countCloud(client, server, key, time.Now())
-	}()
+	}
+	counted, err := send(*count)
+	// Hooks that found the lock held while this sent started no relay, so
+	// their events wait in the outboxes. They wrote them before looking at
+	// the lock, and this looks after letting it go, so it finds them.
+	for held {
+		release()
+		if err != nil || !hasFile(localOutbox) && !hasFile(relayOutbox) {
+			break
+		}
+		if release, held = holdRelayLock(); held {
+			_, err = send(false)
+		}
+	}
 	keepError("relay", err)
 	upgradeIfRefused(err, &http.Client{Timeout: 5 * time.Minute}, releasesURL)
 	if *verbose {
