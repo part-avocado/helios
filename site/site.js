@@ -183,6 +183,82 @@ for (const box of document.querySelectorAll('[data-look-picker]')) {
 	})
 }
 
+// Report a problem: a link to GitHub issues, in the account menu, the
+// sidebar, and the footer. On a site that files reports (the server marks
+// the page data-problems, for someone signed in) it opens a popup instead.
+// What the person writes goes with a trace of this page, with no prompt
+// text, keys, or numbers from it: its address without the query, its look,
+// the browser, its recent requests with how long each took (their
+// Server-Timing), and its recent script errors (heliosErrors, theme.js).
+// POST /api/problems files it, and the popup closes.
+document.addEventListener('click', (e) => {
+	const link = e.target.closest?.('[data-report-problem]')
+	if (!link || !('problems' in document.documentElement.dataset)) return
+	e.preventDefault()
+	link.closest('details')?.removeAttribute('open')
+	reportProblem()
+})
+
+function problemTrace() {
+	const path = (u) => { try { return new URL(u, location.href).pathname } catch { return '' } }
+	const timing = (list) => (list || []).map((s) => `${s.name}${s.description ? `;desc="${s.description}"` : ''};dur=${Math.round(s.duration)}`).join(', ')
+	const requests = performance.getEntriesByType('navigation').concat(performance.getEntriesByType('resource').filter((r) => new URL(r.name).origin === location.origin && ['fetch', 'xmlhttprequest'].includes(r.initiatorType)))
+		.slice(-15)
+		.map((r) => ({ path: path(r.name), status: r.responseStatus || undefined, ms: Math.round(r.duration), at_ms: Math.round(r.startTime), timing: timing(r.serverTiming) || undefined }))
+	return {
+		page: location.pathname,
+		look: heliosLook || 'current',
+		theme: document.documentElement.dataset.theme || 'dark',
+		language: LANG,
+		window: `${innerWidth}x${innerHeight}`,
+		browser: navigator.userAgent.slice(0, 200),
+		requests,
+		errors: heliosErrors.slice(),
+	}
+}
+
+function reportProblem() {
+	let dialog = document.getElementById('problem-dialog')
+	if (!dialog) {
+		document.body.insertAdjacentHTML('beforeend', `<dialog class="modal problem" id="problem-dialog" aria-labelledby="problem-title">
+			<h2 id="problem-title">${t('problem.title')}</h2>
+			<p>${t('problem.lead')}</p>
+			<form class="problem-form">
+				<textarea id="problem-text" aria-label="${t('problem.label')}" rows="5" maxlength="4000" required placeholder="${t('problem.placeholder')}"></textarea>
+				<p class="msg bad" role="alert" hidden></p>
+				<div class="actions"><button class="btn small" type="button" value="cancel">${t('common.cancel')}</button><button class="btn small primary" type="submit">${t('problem.send')}</button></div>
+			</form>
+		</dialog>`)
+		dialog = document.getElementById('problem-dialog')
+		const form = dialog.querySelector('form')
+		const text = dialog.querySelector('textarea')
+		const msg = dialog.querySelector('.msg')
+		const send = form.querySelector('[type=submit]')
+		form.querySelector('[value=cancel]').addEventListener('click', () => dialog.close())
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault()
+			send.disabled = true
+			send.setAttribute('aria-busy', 'true')
+			try {
+				const res = await fetch('/api/problems', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ description: text.value.trim(), trace: dialog.trace }) })
+				if (!res.ok) throw new Error((await res.text()).trim() || t('api.serverAnswered', { status: res.status }))
+				text.value = ''
+				dialog.close()
+			} catch (err) {
+				Object.assign(msg, { textContent: err.message, hidden: false })
+			} finally {
+				send.disabled = false
+				send.removeAttribute('aria-busy')
+			}
+		})
+	}
+	// A new trace each time it opens, so it holds what happened up to now.
+	dialog.trace = problemTrace()
+	dialog.querySelector('.msg').hidden = true
+	dialog.showModal()
+	dialog.querySelector('textarea').focus()
+}
+
 // The account menu closes when the visitor clicks elsewhere or presses Escape.
 for (const menu of document.querySelectorAll('details.account')) {
 	document.addEventListener('click', (e) => menu.open && !menu.contains(e.target) && (menu.open = false))

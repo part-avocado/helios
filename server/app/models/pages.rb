@@ -2,7 +2,8 @@
 # data-web, which `helios dashboard` does not, so the nav offers a visitor
 # who is not signed in a way to sign in rather than this computer's
 # dashboard. For a signed-in visitor it marks the page, so it shows their
-# account menu from the first paint, and the theme experiment they picked
+# account menu from the first paint, whether the site takes problem reports
+# (data-problems, see Problems), and the theme experiment they picked
 # in Settings, as data-look, which site/theme.js loads. The Worker did this
 # with HTMLRewriter; the markers it fills are simple, empty elements, so the
 # page is edited as text and is otherwise sent as it is in ../site.
@@ -21,6 +22,7 @@ module Pages
     end
     attrs = ["data-web", "data-hosted"]
     attrs << "data-staff" unless user.level.nil?
+    attrs << "data-problems" if Problems.enabled?
     html = mark(html, attrs)
     html = html.sub(/<html\b([^>]*)>/) { "<html#{set_attr($1, "data-look", user.look)}>" } if Profile::LOOKS.include?(user.look) && !user.look.empty?
     name = user.handle.to_s.empty? ? (user.name.to_s.empty? ? "Account" : user.name) : "@#{user.handle}"

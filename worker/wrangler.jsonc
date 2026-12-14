@@ -95,11 +95,18 @@
 		// (server/app/models/reports.rb); each is kept in R2. Empty is 16 of the largest
 		// report, 256 MB.
 		"REPORT_BYTES_PER_DAY": "",
+		// Where "Report a problem" and `helios report` file issues
+		// (server/app/models/problems.rb): the Linear team's key, such as "HEL",
+		// and labels for each issue, comma-separated. Reports also need a
+		// LINEAR_API_KEY secret; without it or the team, the site links to
+		// GitHub issues instead.
+		"LINEAR_TEAM": "HEL",
+		"LINEAR_LABELS": "Bug",
 		// Local testing only: signs every visitor in as this Slack user ID. Set
 		// it in .dev.vars. It is ignored on any address but localhost.
 		"DEV_LOGIN": ""
 	},
-	// Secrets (SESSION_SECRET, HCA_CLIENT_ID, HCA_CLIENT_SECRET, ADMINS) are not
+	// Secrets (SESSION_SECRET, HCA_CLIENT_ID, HCA_CLIENT_SECRET, ADMINS, and optional ones such as LINEAR_API_KEY) are not
 	// listed here, so a first deploy works before they exist. Set them in the
 	// dashboard, under the Worker's Settings, Variables and Secrets. For local
 	// runs they come from .dev.vars.
@@ -142,6 +149,8 @@
 			"RECENT_RECORDS_PER_DAY": "30000",
 			"OLD_RECORDS_PER_DAY": "100000",
 			"REPORT_BYTES_PER_DAY": "",
+			"LINEAR_TEAM": "",
+			"LINEAR_LABELS": "",
 			"DEV_LOGIN": ""
 		},
 		"durable_objects": {

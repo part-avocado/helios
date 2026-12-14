@@ -40,6 +40,7 @@
 			<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
 			<button class="menu-toggle" type="button" data-theme-toggle data-i18n="nav.theme">Toggle theme</button>
 			<button class="menu-toggle" type="button" data-lang-toggle>日本語</button>
+			<a href="https://github.com/part-avocado/helios/issues" data-report-problem data-i18n="footer.report">Report a problem</a>
 			<form method="post" action="/logout"><button data-i18n="nav.signOut">Sign out</button></form>
 		</div>
 	</details>
@@ -862,6 +863,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
 		<tr><td><code>helios doctor</code></td><td>Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key.</td></tr>
 		<tr><td><code>helios ping</code></td><td>Check, end to end, that time recorded here reaches your site: which source it counts as, that the site knows the sync key, that the clocks agree, and that your agent's hooks have run on this machine. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the hook of that prompt has just run.</td></tr>
+		<tr><td><code>helios report</code></td><td>Report a problem to the helios team through your site. It asks what went wrong (or takes <code>-m TEXT</code>) and sends it with a short trace: helios's version, the OS, what <code>helios doctor</code> finds, kept background errors, and the end of <code>sync.log</code>, with your home folder written as <code>~</code>. <code>-dry-run</code> prints what it would send and sends nothing.</td></tr>
 		<tr><td><code>helios hook -check &lt;tool&gt;</code></td><td>Print the record a hook payload on stdin would make. Writes nothing.</td></tr>
 	</table>
 	<p><code>helios setup</code> takes <code>-yes</code> and <code>-remove-hooks</code>, before or after a tool name. It also takes <code>-auto-update on|off</code> and <code>-auto-sync on|off</code>, which turn automatic <a href="#automatic-updates">updates</a> and <a href="#auto-sync">sync</a> on or off. Both are on by default.</p>
@@ -919,6 +921,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<h3>Sent</h3>
 	<p>Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, and word counts. Never its text.</p>
 	<p>Each upload names its helios version. <code>helios sync</code> also sends the computer's operating system and version, processor architecture, model, and core count, and memory rounded to gigabytes, so reviewers can tell your computers apart. Never the computer's name, your username, serial numbers, or network addresses.</p>
+	<p><strong>Problem reports</strong> go out only when you send one, with "Report a problem" on the site or <code>helios report</code>. The site's sends what you wrote, the page's address without its query, its look, your browser, its recent requests with how long each took, and its recent script errors. The CLI's sends what you wrote, helios's version, the OS, what <code>helios doctor</code> finds, recent sync errors, and the end of <code>sync.log</code>. Neither sends prompt text, stats, or file contents, and anything that looks like a key is removed. Each becomes an issue in the helios team's Linear, linked to your account; the site keeps only a count, so one account can send 5 a day.</p>
 	<h3>Kept</h3>
 	<ul>
 		<li><strong>Records</strong> are kept in R2 for good.</li>
@@ -930,6 +933,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<ul>
 		<li><code>helios sync -dry-run</code> prints the records and computer details the next sync would send, without sending.</li>
 		<li><code>helios hook -check &lt;tool&gt;</code> prints what a hook payload on stdin would record.</li>
+		<li><code>helios report -dry-run</code> prints the problem report it would send, without sending.</li>
 	</ul>
 
 	<h2 id="troubleshooting">Troubleshooting</h2>
@@ -963,6 +967,8 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<p>Run <code>helios help</code> to list commands, and <code>helios help &lt;command&gt;</code>, such as <code>helios help sync</code>, for one command's flags.</p>
 	<h3>My hours look too low or too high</h3>
 	<p><a href="https://github.com/part-avocado/helios/issues">Open an issue</a> with your ACTIVE time and how long you think you worked.</p>
+	<h3>Still stuck</h3>
+	<p>Report it. On the site, choose <strong>Report a problem</strong> in the account menu or the footer. On your computer, run <code>helios report</code>. What you write reaches the helios team with a short trace that helps find the cause. Without an account, or on a site that doesn't take reports, open an issue on <a href="https://github.com/part-avocado/helios/issues">GitHub</a>.</p>
 
 	<h2 id="uninstall">Uninstall</h2>
 	<pre><code>helios uninstall</code></pre>
@@ -1054,6 +1060,9 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 		<tr><td><code>AVATAR_LOOKUP</code></td><td>Where profile pictures are looked up by Slack ID, as Hack Club Auth suggests. Defaults to <code>https://cachet.dunkirk.sh</code>. Empty turns pictures off.</td></tr>
 		<tr><td><code>SLACK_TOKEN</code></td><td>Optional secret. A Slack bot token with <code>users:read</code>. When it's set, pictures come from Slack first, then from <code>AVATAR_LOOKUP</code>.</td></tr>
 		<tr><td><code>GITHUB_TOKEN</code></td><td>Optional secret. Lets the hourly check ask GitHub which claimed commits exist, with their dates and accounts. Without it, commits are linked but not checked, and the review app says so.</td></tr>
+		<tr><td><code>LINEAR_API_KEY</code></td><td>Optional secret. A Linear API key, which files each problem report (<strong>Report a problem</strong> on the site, <code>helios report</code>) as an issue. Without it or <code>LINEAR_TEAM</code>, the site's <strong>Report a problem</strong> links to GitHub issues.</td></tr>
+		<tr><td><code>LINEAR_TEAM</code></td><td>Optional variable. The key of the Linear team that gets reports, such as <code>HEL</code>.</td></tr>
+		<tr><td><code>LINEAR_LABELS</code></td><td>Optional variable. Labels to put on each report, comma-separated, such as <code>Bug, From users</code>. Labels Linear doesn't have are skipped and logged.</td></tr>
 		<tr><td><code>MIN_VERSION</code></td><td>Optional variable, such as <code>v0.6.0</code>. Older versions (and ones too old to report a version) are told to run <code>helios update</code> and can't sync until they do. Empty accepts every version. Raise it only when a fix needs it: records held back on those computers arrive too late to be credited.</td></tr>
 		<tr><td><code>UPLOAD_BURST</code></td><td>Uploads one account may send at once: 1,000, refilled one a second.</td></tr>
 		<tr><td><code>RECENT_RECORDS_PER_DAY</code></td><td>Records dated in the last two days, per account per day: 30,000.</td></tr>
@@ -1070,6 +1079,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 	<ul>
 		<li>On Cloudflare, change secrets later in the dashboard. To use your own domain, add a <a href="https://developers.cloudflare.com/workers/configuration/routing/custom-domains/">custom domain</a> to the Worker and use it in the redirect URI.</li>
 		<li>Cloudflare accepts uploads up to 100 MB.</li>
+		<li>An account may send 5 problem reports a day, and the whole site 200, so reports can't flood Linear. Each costs one D1 trip and one or two calls to Linear, and the site keeps only the count.</li>
 	</ul>
 	<h3 id="review-app">The review app</h3>
 	<p>Reviewers use the app at <code>/review/</code> (API under <code>/api/review/</code>), linked as Review in the top bar.</p>
@@ -1228,7 +1238,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 
 <footer><div class="wrap">
 	<span data-i18n="footer.creditDocs">helios * AGPLv3 * made for <a href="https://hackclub.com">Hack Club</a></span>
-	<span><a href="index.html" data-i18n="footer.home">Home</a> * <a href="https://github.com/part-avocado/helios/issues" data-i18n="footer.report">Report a problem</a></span>
+	<span><a href="index.html" data-i18n="footer.home">Home</a> * <a href="https://github.com/part-avocado/helios/issues" data-report-problem data-i18n="footer.report">Report a problem</a></span>
 </div></footer>
 </body>
 </html>

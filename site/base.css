@@ -275,6 +275,10 @@ dialog.modal .cmd code { user-select: all; white-space: pre-wrap; overflow-wrap:
 dialog.modal .cmd .copy { background: var(--panel); }
 dialog.modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0 0; }
 dialog.modal form { margin: 0; }
+/* Report a problem (site.js): what the person writes, and why it didn't send. */
+dialog.problem textarea { width: 100%; }
+dialog.problem .msg { margin: 14px 0 0; padding: 10px 14px; border-radius: var(--r-md); font-size: 14px; }
+dialog.problem .msg.bad { border: 1px solid var(--bad-line); background: var(--bad-soft); color: var(--bad); }
 @media (max-width: 520px) {
 	dialog.modal { padding: 22px 20px 20px; }
 	dialog.modal h2 { font-size: 21px; }

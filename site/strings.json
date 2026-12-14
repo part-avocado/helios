@@ -42,6 +42,11 @@
 		"footer.home": "Home",
 		"footer.privacy": "Privacy",
 		"footer.report": "Report a problem",
+		"problem.title": "Report a problem",
+		"problem.lead": "Say what went wrong and what you expected.",
+		"problem.label": "What went wrong",
+		"problem.placeholder": "The charts stayed blank after I picked Year…",
+		"problem.send": "Send report",
 		"footer.credit": "helios * AGPLv3 * made by <a href='https://github.com/part-avocado'>part-avocado</a> for <a href='https://hackclub.com'>Hack Club</a>",
 		"footer.creditDocs": "helios * AGPLv3 * made for <a href='https://hackclub.com'>Hack Club</a>",
 
@@ -580,6 +585,11 @@
 		"footer.home": "ホーム",
 		"footer.privacy": "プライバシー",
 		"footer.report": "問題を報告する",
+		"problem.title": "問題を報告する",
+		"problem.lead": "何が起きて、何を期待していたかを書いてください。",
+		"problem.label": "起きたこと",
+		"problem.placeholder": "「1年」を選んだらグラフが空のままでした…",
+		"problem.send": "報告を送る",
 		"footer.credit": "helios * AGPLv3 * <a href='https://github.com/part-avocado'>part-avocado</a> が <a href='https://hackclub.com'>Hack Club</a> のために制作",
 		"footer.creditDocs": "helios * AGPLv3 * <a href='https://hackclub.com'>Hack Club</a> のために制作",
 

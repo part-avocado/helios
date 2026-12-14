@@ -105,6 +105,7 @@ Set up and check:
   helios status             show setup and sync status
   helios doctor             find problems and how to fix them
   helios ping               check that this machine's time reaches your site
+  helios report             report a problem to the helios team
 
 Your account:
   helios login -server URL  connect this computer to your account
@@ -544,6 +545,21 @@ const (
 	txtHookOther         = "point to another helios, at %s"
 	txtHookOtherFix      = "Run `helios setup %s` with the helios you use."
 	txtHookInstalled     = "installed"
+)
+
+// helios report (problem.go).
+const (
+	txtReportUsage = "Usage: helios report [-m TEXT] [-dry-run]\n" +
+		"       Reports a problem to the helios team through your site, with a short trace from this\n" +
+		"       computer to help find it. Never prompt text, keys, or file contents.\n" +
+		"\n"
+	txtFlagReportMessage = "what went wrong; without it, helios asks"
+	txtFlagReportDryRun  = "print what would be sent, and send nothing"
+	txtReportAsk         = "What went wrong? Write it, then press Enter on an empty line:\n"
+	txtReportEmpty       = "nothing to report: say what went wrong with -m, or type it when asked"
+	txtReportNoTerminal  = "no terminal to ask in: say what went wrong with -m"
+	txtReportSent        = "Sent. Thanks.\n"
+	txtReportOff         = "%s doesn't take reports. Open an issue at https://github.com/part-avocado/helios/issues instead, and paste what `helios report -dry-run` prints"
 )
 
 // helios ping (ping.go).

@@ -1,3 +1,16 @@
+// The page's last few script errors, for "Report a problem" (site.js), kept
+// from here because this runs first: each one's message, file, and line, and
+// nothing about what was on the page.
+const heliosErrors = []
+{
+	const keep = (message, file, line) => {
+		heliosErrors.push({ t: new Date().toISOString(), message: String(message).slice(0, 300), file: String(file || '').replace(/^.*\//, '').slice(0, 80), line: line || 0 })
+		if (heliosErrors.length > 10) heliosErrors.shift()
+	}
+	addEventListener('error', (e) => e.message && keep(e.message, e.filename, e.lineno))
+	addEventListener('unhandledrejection', (e) => keep(e.reason?.message ?? e.reason, '', 0))
+}
+
 // The site is dark unless the visitor chose light with the switch. Each page
 // loads this in <head>, so the theme is in place before the page is first drawn.
 {

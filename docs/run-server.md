@@ -99,6 +99,9 @@ These apply to both ways of running it. On Cloudflare they're the Worker's varia
 | `AVATAR_LOOKUP` | Where profile pictures are looked up by Slack ID, as Hack Club Auth suggests. Defaults to `https://cachet.dunkirk.sh`. Empty turns pictures off. |
 | `SLACK_TOKEN` | Optional secret. A Slack bot token with `users:read`. When it's set, pictures come from Slack first, then from `AVATAR_LOOKUP`. |
 | `GITHUB_TOKEN` | Optional secret. Lets the hourly check ask GitHub which claimed commits exist, with their dates and accounts. Without it, commits are linked but not checked, and the review app says so. |
+| `LINEAR_API_KEY` | Optional secret. A Linear API key, which files each problem report (**Report a problem** on the site, `helios report`) as an issue. Without it or `LINEAR_TEAM`, the site's **Report a problem** links to GitHub issues. |
+| `LINEAR_TEAM` | Optional variable. The key of the Linear team that gets reports, such as `HEL`. |
+| `LINEAR_LABELS` | Optional variable. Labels to put on each report, comma-separated, such as `Bug, From users`. Labels Linear doesn't have are skipped and logged. |
 | `MIN_VERSION` | Optional variable, such as `v0.6.0`. Older versions (and ones too old to report a version) are told to run `helios update` and can't sync until they do. Empty accepts every version. Raise it only when a fix needs it: records held back on those computers arrive too late to be credited. |
 | `UPLOAD_BURST` | Uploads one account may send at once: 1,000, refilled one a second. |
 | `RECENT_RECORDS_PER_DAY` | Records dated in the last two days, per account per day: 30,000. |
@@ -115,6 +118,7 @@ Also:
 
 - On Cloudflare, change secrets later in the dashboard. To use your own domain, add a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) to the Worker and use it in the redirect URI.
 - Cloudflare accepts uploads up to 100 MB.
+- An account may send 5 problem reports a day, and the whole site 200, so reports can't flood Linear. Each costs one D1 trip and one or two calls to Linear, and the site keeps only the count.
 
 <a id="review-app"></a>
 ## The review app

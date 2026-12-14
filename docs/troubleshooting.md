@@ -47,3 +47,7 @@ Run `helios help` to list commands, and `helios help <command>`, such as `helios
 ## My hours look too low or too high
 
 [Open an issue](https://github.com/part-avocado/helios/issues) with your ACTIVE time and how long you think you worked.
+
+## Still stuck
+
+Report it. On the site, choose **Report a problem** in the account menu or the footer. On your computer, run `helios report`. What you write reaches the helios team with a short trace that helps find the cause. Without an account, or on a site that doesn't take reports, open an issue on [GitHub](https://github.com/part-avocado/helios/issues).

@@ -20,6 +20,10 @@ HCA_CLIENT_SECRET=
 # for the hourly check of claimed commits. Without it, commits aren't checked.
 GITHUB_TOKEN=
 
+# Optional: a Linear API key, for "Report a problem" and `helios report`, with
+# LINEAR_TEAM set in wrangler.jsonc. Without it, the site links to GitHub issues.
+LINEAR_API_KEY=
+
 # Optional: a Slack bot token with users:read, asked for profile pictures
 # before AVATAR_LOOKUP. Without it, pictures come from AVATAR_LOOKUP alone.
 SLACK_TOKEN=

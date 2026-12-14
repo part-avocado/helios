@@ -14,6 +14,8 @@ Hooks and plugins, including Amp's cloud plugin, send your site each prompt's ti
 
 Each upload names its helios version. `helios sync` also sends the computer's operating system and version, processor architecture, model, and core count, and memory rounded to gigabytes, so reviewers can tell your computers apart. Never the computer's name, your username, serial numbers, or network addresses.
 
+**Problem reports** go out only when you send one, with "Report a problem" on the site or `helios report`. The site's sends what you wrote, the page's address without its query, its look, your browser, its recent requests with how long each took, and its recent script errors. The CLI's sends what you wrote, helios's version, the OS, what `helios doctor` finds, recent sync errors, and the end of `sync.log`. Neither sends prompt text, stats, or file contents, and anything that looks like a key is removed. Each becomes an issue in the helios team's Linear, linked to your account; the site keeps only a count, so one account can send 5 a day.
+
 ## Kept
 
 - **Records** are kept in R2 for good.
@@ -25,3 +27,4 @@ Each upload names its helios version. `helios sync` also sends the computer's op
 
 - `helios sync -dry-run` prints the records and computer details the next sync would send, without sending.
 - `helios hook -check <tool>` prints what a hook payload on stdin would record.
+- `helios report -dry-run` prints the problem report it would send, without sending.

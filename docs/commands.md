@@ -30,6 +30,7 @@ Flags for `helios`:
 | `helios status` | Show the synced account, each tool's hooks, records waiting to send, and the last sync. |
 | `helios doctor` | Check everything that affects whether your time counts (binary, site and key, clock, hooks, waiting records, last background error, updates, automatic update and sync) and print a fix for each problem. Exits 1 if something needs fixing. Never prints your key. |
 | `helios ping` | Check, end to end, that time recorded here reaches your site: which source it counts as, that the site knows the sync key, that the clocks agree, and that your agent's hooks have run on this machine. The site shows the ping on the Settings page. Exits 1 if something needs fixing. Run it from your agent in a cloud session, so the hook of that prompt has just run. |
+| `helios report` | Report a problem to the helios team through your site. It asks what went wrong (or takes `-m TEXT`) and sends it with a short trace: helios's version, the OS, what `helios doctor` finds, kept background errors, and the end of `sync.log`, with your home folder written as `~`. `-dry-run` prints what it would send and sends nothing. |
 | `helios hook -check <tool>` | Print the record a hook payload on stdin would make. Writes nothing. |
 
 `helios setup` takes `-yes` and `-remove-hooks`, before or after a tool name. It also takes `-auto-update on|off` and `-auto-sync on|off`, which turn automatic [updates](install.md#automatic-updates) and [sync](sync.md#auto-sync) on or off. Both are on by default.

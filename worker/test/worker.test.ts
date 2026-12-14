@@ -17,6 +17,9 @@ const DAY = 86400_000
 // A sign-in code "code-ada" belongs to the person "ada", whose Slack ID is "UADA".
 /** The author date GitHub gives each commit it has, by SHA. */
 const githubDates: Record<string, string> = {}
+/** The issues reported to the fake Linear, and how often the site looked up its team and labels. */
+const linearIssues: { teamId: string; title: string; description: string; labelIds: string[] }[] = []
+let linearLookups = 0
 const fake = createServer(async (req, res) => {
 	let body = ''
 	for await (const chunk of req) body += chunk
@@ -38,6 +41,18 @@ const fake = createServer(async (req, res) => {
 	const sha = req.url?.split('/repos/kid/site/commits/')[1] ?? ''
 	if (githubDates[sha]) return reply({ sha, commit: { author: { date: githubDates[sha] } }, author: sha[0] === 'a' ? { login: 'kid' } : null })
 	if (req.url?.startsWith('/repos/kid/site/commits/')) return res.writeHead(422).end()
+	// A stand-in for Linear: team HEL, the labels Bug (for every team) and Site (HEL's, and another team's of the same name), and each issue made.
+	if (req.url === '/graphql') {
+		if (req.headers.authorization !== 'lin_api_test') return res.writeHead(401).end()
+		const { query, variables } = JSON.parse(body)
+		if (query.includes('issueCreate')) {
+			linearIssues.push(variables.input)
+			return reply({ data: { issueCreate: { success: true, issue: { identifier: `HEL-${linearIssues.length}` } } } })
+		}
+		linearLookups++
+		const labels = [{ id: 'l-bug', name: 'Bug', team: null }, { id: 'l-site', name: 'Site', team: { id: 't-hel' } }, { id: 'l-other', name: 'Site', team: { id: 't-other' } }]
+		return reply({ data: { teams: { nodes: variables.team === 'hel' ? [{ id: 't-hel' }] : [] }, issueLabels: { nodes: labels.filter((l) => variables.labels.includes(l.name)) } } })
+	}
 	res.writeHead(404).end()
 })
 
@@ -51,8 +66,8 @@ before(async () => {
 		workers: [
 			{
 				configPath: new URL('../wrangler.jsonc', import.meta.url),
-				vars: { HCA_URL: fakeURL, AVATAR_LOOKUP: fakeURL, DEV_LOGIN: 'UDEV' },
-				secrets: { SESSION_SECRET: 'test-session-secret', HCA_CLIENT_ID: 'hca-id', HCA_CLIENT_SECRET: 'hca-secret', ADMINS: 'UADMIN, UOTHER' },
+				vars: { HCA_URL: fakeURL, AVATAR_LOOKUP: fakeURL, DEV_LOGIN: 'UDEV', LINEAR_API: `${fakeURL}/graphql`, LINEAR_TEAM: 'hel', LINEAR_LABELS: 'Bug, Site, Missing' },
+				secrets: { SESSION_SECRET: 'test-session-secret', HCA_CLIENT_ID: 'hca-id', HCA_CLIENT_SECRET: 'hca-secret', ADMINS: 'UADMIN, UOTHER', LINEAR_API_KEY: 'lin_api_test' },
 			},
 		],
 	})
@@ -2273,4 +2288,37 @@ test('a Slack picture is found at sign-in and shown on the profile until its own
 	const evil = await signIn('evil')
 	assert.equal(((await (await call('/api/me', { cookie: evil })).json()) as { avatar: string | null }).avatar, null)
 	assert.equal((await call('/api/profile', { method: 'POST', cookie: evil, origin: SITE, body: JSON.stringify({ refresh_avatar: true }) })).status, 404)
+})
+
+test('a reported problem becomes a Linear issue with its trace, without keys, and one account can send only so many', async () => {
+	const cookie = await signIn('reporter')
+	const id = (await (db as unknown as { prepare(sql: string): { bind(...v: unknown[]): { first<T>(): Promise<T | null> } } }).prepare('SELECT id FROM users WHERE slack_id = ?').bind('UREPORTER').first<{ id: number }>())!.id
+	assert.match(await (await call('/dashboard', { cookie })).text(), /<html[^>]*\sdata-problems/, 'pages say reports are on')
+	const send = (body: unknown, init: Init = { cookie, origin: SITE }) => call('/api/problems', { method: 'POST', body: JSON.stringify(body), ...init })
+	const before = linearIssues.length
+
+	assert.equal((await send({ description: '  ', trace: {} })).status, 400, 'a report says what went wrong')
+	assert.equal((await send({ description: 'x' }, { cookie, origin: 'https://evil.example' })).status, 403, 'only from this site')
+	const res = await send({ description: 'Charts are blank\nsince today. My key is tdk_abcdefghijklmnopqrstuvwx', trace: { page: '/dashboard', requests: [{ path: '/api/dashboard', status: 500, timing: 'app;dur=12' }] } })
+	assert.equal(res.status, 200)
+	const issue = linearIssues.at(-1)!
+	assert.equal((await res.json() as { id: string }).id, `HEL-${linearIssues.length}`)
+	assert.deepEqual([issue.teamId, issue.title, issue.labelIds.sort()], ['t-hel', 'Charts are blank', ['l-bug', 'l-site']])
+	assert.ok(issue.description.includes(`${SITE}/review/#/person/id:${id}`), 'it links to the person')
+	assert.ok(issue.description.includes('app;dur=12') && issue.description.includes('"/api/dashboard"'), 'it carries the trace')
+	assert.ok(!issue.description.includes('tdk_abc') && issue.description.includes('[removed]'), 'a key is taken out')
+
+	// From the CLI, with a sync key.
+	const key = await newSyncKey(cookie)
+	const cli = await call('/api/v1/problems', { method: 'POST', key, body: JSON.stringify({ description: 'sync fails', trace: { version: 'v1.0.0' } }) })
+	assert.equal(cli.status, 200)
+	assert.match(linearIssues.at(-1)!.description, /helios CLI/)
+
+	// Five a day for an account; the next is refused, and Linear never hears of it. Others still report.
+	for (let i = 0; i < 3; i++) assert.equal((await send({ description: `again ${i}` })).status, 200)
+	const sixth = await send({ description: 'one too many' })
+	assert.equal(sixth.status, 429)
+	assert.equal(linearIssues.length - before, 5)
+	assert.equal((await send({ description: 'mine' }, { cookie: await signIn('reporter2'), origin: SITE })).status, 200)
+	assert.equal(linearLookups, 1, 'the team and labels are looked up once')
 })

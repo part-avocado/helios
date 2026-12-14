@@ -108,6 +108,8 @@ class ApplicationController < ActionController::API
       reply[:replaced] = records[:replaced] if records[:replaced]
       return json(reply)
     end
+    # `helios report`.
+    return json(Problems.report(need_key, read_text(Problems::MAX_BODY), via: "cli", base_url: request.base_url)) if call == "POST /api/v1/problems"
     return json(Connect.start(request, read_text(4 << 10), client_ip, place)) if call == "POST /api/v1/login"
     return json(Connect.poll(path.delete_prefix("/api/v1/login/"))) if method == "GET" && path.start_with?("/api/v1/login/")
     if call == "GET /api/v1/whoami"
@@ -226,6 +228,7 @@ class ApplicationController < ActionController::API
       done = clock.()
       timing = %(read;dur=#{read - started}, sum;dur=#{summed - read}, encode;dur=#{done - summed}, blocks;desc="#{blocks.length}")
       return reply(200, { "content-type" => "application/json", "cache-control" => "no-store", "server-timing" => timing }, body)
+    when "POST /api/problems" then return json(Problems.report(user, read_text(Problems::MAX_BODY), via: "website", base_url: request.base_url))
     when "POST /api/reports"
       raise Refusal.new(403, Staff.ban_message) if user.ban
       return json(computer: Reports.store(user, read_text(Reports::MAX_REPORT_BYTES), "upload"))

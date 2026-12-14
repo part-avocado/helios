@@ -27,6 +27,8 @@ const DEFAULTS: Record<string, string> = {
 	RECENT_RECORDS_PER_DAY: '30000',
 	OLD_RECORDS_PER_DAY: '100000',
 	REPORT_BYTES_PER_DAY: '',
+	LINEAR_TEAM: '',
+	LINEAR_LABELS: '',
 	DEV_LOGIN: '',
 }
 
