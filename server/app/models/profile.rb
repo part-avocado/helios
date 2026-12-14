@@ -79,12 +79,6 @@ module Profile
 
   def escape_xml(s) = s.gsub(/[&<>"']/, "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", '"' => "&quot;", "'" => "&apos;")
 
-  def hours_text(seconds)
-    h = Timeline.js_round(seconds / 3600.0)
-    return "#{Timeline.js_round(seconds / 60.0)} min" if seconds < 3600
-    h == 1 ? "1 hour" : "#{h.to_s.reverse.scan(/\d{1,3}/).join(",").reverse} hours"
-  end
-
   # badge answers GET /api/public/v1/users/{handle}/badge.svg: the profile's hours, in all or in one project it names.
   def badge(handle, project)
     user = visible_owner(handle) or raise Refusal.new(404, "No such profile.")
@@ -101,7 +95,8 @@ module Profile
     else
       seconds = Reports.person_engaged(user.id)
     end
-    value = hours_text(seconds)
+    # The same "44h 45m" the profile page shows.
+    value = AccountLog.dur(seconds)
     w = ->(s) { Timeline.js_round(s.length * 7 + 12) }
     lw, vw = w.call(label), w.call(value)
     l, v = escape_xml(label), escape_xml(value)

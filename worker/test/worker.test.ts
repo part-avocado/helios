@@ -1151,9 +1151,9 @@ test('every profile is public by default, and shows no name, Slack ID, or folder
 	const all = await badge(handle)
 	assert.ok(typeof all === 'object')
 	assert.deepEqual([all.type, all.cache], ['image/svg+xml; charset=utf-8', 'public, max-age=300'])
-	assert.match(all.svg, /<text[^>]*>helios<\/text><text[^>]*>1 hour<\/text>/)
+	assert.match(all.svg, /<text[^>]*>helios<\/text><text[^>]*>1h 23m<\/text>/, "the same 1h 23m as the profile, for 5000 seconds")
 	const one = await badge(handle, 'github.com/kid/site')
-	assert.match(typeof one === 'object' ? one.svg : '', /helios: site<\/text><text[^>]*>1 hour</)
+	assert.match(typeof one === 'object' ? one.svg : '', /helios: site<\/text><text[^>]*>1h 00m</)
 	assert.equal(await badge(handle, 'game'), 404, 'a folder the profile only counts')
 	assert.equal(await badge(handle, '/home/kid/game'), 404)
 	assert.equal(await badge('u-000000000000'), 404)
@@ -1161,7 +1161,7 @@ test('every profile is public by default, and shows no name, Slack ID, or folder
 	// The owner names or hides each project, but only their own.
 	assert.equal((await settings({ projects: { '/home/kid/game': true, 'github.com/kid/site': false } })).status, 200)
 	assert.deepEqual(await named(handle), { names: [['game', null]], other: { count: 1, engaged_seconds: 3600 } })
-	assert.match(String(((await badge(handle, 'game')) as { svg: string }).svg), /helios: game<\/text><text[^>]*>30 min</)
+	assert.match(String(((await badge(handle, 'game')) as { svg: string }).svg), /helios: game<\/text><text[^>]*>30m</)
 	assert.equal(await badge(handle, 'github.com/kid/site'), 404, 'a project the owner hid')
 	// A project's name is the computer's to send, so it is escaped.
 	const marked = { key: 'github.com/kid/x', name: '<b>&x"</b>' }
