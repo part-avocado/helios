@@ -4,14 +4,14 @@ The [Helios desktop app](https://github.com/part-avocado/helios-sdk) shows your 
 
 ## Install
 
-Download the installer from the [latest release](https://github.com/part-avocado/helios-sdk/releases/latest):
+On your site, the setup page links the installer next to the install command. Or download it from the [latest release](https://github.com/part-avocado/helios-sdk/releases/latest):
 
 | System | File |
 | --- | --- |
-| Windows | `helios-app_<version>_windows_<arch>_setup.exe`. No admin rights needed. |
-| macOS | `helios-app_<version>_macos.dmg`. Drag Helios to Applications. |
-| Debian, Ubuntu | `helios-app_<version>_<arch>.deb` |
-| Other Linux | `helios-app_<version>_linux_<arch>.tar.gz`. Run `helios-app` from the folder. |
+| Windows | `helios-app_windows_<arch>_setup.exe`. No admin rights needed. |
+| macOS | `helios-app_macos.dmg`. Drag Helios to Applications. |
+| Debian, Ubuntu | `helios-app_<arch>.deb` |
+| Other Linux | `helios-app_linux_<arch>.tar.gz`. Run `helios-app` from the folder. |
 
 > [!NOTE]
 > The installers aren't signed yet. On Windows, choose **More info**, then **Run anyway**. On macOS, open Helios once, then allow it under System Settings, Privacy & Security.
