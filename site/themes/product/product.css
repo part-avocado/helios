@@ -161,8 +161,8 @@ html[data-look="product"] .btn.danger.fill { box-shadow: none; }
 html[data-look="product"] :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea) { height: 32px; padding: 0 10px; border-color: var(--line-2); border-radius: 6px; font: 13px var(--sans); }
 html[data-look="product"] :where(select) { padding-right: 30px; background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%; background-size: 4px 4px; }
 html[data-look="product"] :where(textarea) { height: auto; padding: 8px 10px; }
-/* The review app's search fields are bare inputs in a styled box: they keep its height and the room beside its icon. */
-html[data-look="product"] :is(.rv-find, .pfind, .pal-input) input { height: 100%; padding: 0; }
+/* The review app's search fields are bare inputs in a styled box: they keep its height and the room beside its icon, and the box shows the focus. */
+html[data-look="product"] :is(.rv-find, .pfind, .pal-input) input { height: 100%; padding: 0; outline: 0; }
 html[data-look="product"] :where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus { outline-width: 3px; outline-color: color-mix(in srgb, var(--accent) 22%, transparent); }
 html[data-look="product"] :where(input[type="checkbox"], input[type="radio"]) { width: 16px; height: 16px; }
 html[data-look="product"] .copy { height: 26px; min-width: 60px; padding: 0 10px; border-radius: 6px; font: 500 12px var(--sans); }
