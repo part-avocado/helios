@@ -1,95 +1,71 @@
 # Amp
 
 > [!WARNING]
-> Amp plugins are in beta, with limited support. Your data may be inaccurate, and submitting to YSWSes may fail. Tools that write logs to *your disk*, like Codex and Claude Code, are far more reliable.
+> Amp plugins are in beta with limited support. Stats may be inaccurate and YSWS submissions may fail. Codex and Claude Code are more reliable because they save logs locally.
 
-Amp keeps threads on its servers, so helios can't read them from your computer. Instead, `helios setup` (or `helios setup amp`) writes a plugin to `~/.config/amp/plugins/helios.ts`.
+Amp stores threads on its servers. To count threads on this computer, run `helios setup` or `helios setup amp`. This installs `~/.config/amp/plugins/helios.ts`. Start a new thread or run `plugins:reload` in an open thread.
 
-The plugin records each thread's start, prompts, and end, and syncs to your site. It only covers Amp running **on this computer**, not on another computer, [Amp for Web](https://ampcode.com), or your phone.
-
-To load it, start a new Amp thread, or run `plugins:reload` in an open one.
+The plugin records thread starts, prompts, and thread ends and syncs them to your site. Other computers need their own setup. For [Amp for Web](https://ampcode.com) or your phone, use the cloud plugin.
 
 <a id="amp-cloud"></a>
-## Cloud threads
+## Amp cloud threads
 
-Threads started in the Amp app or on [ampcode.com](https://ampcode.com) run in Amp's cloud, where the local plugin can't see them. A second plugin, [`helios-cloud.ts`](https://github.com/part-avocado/helios/blob/main/amp/helios-cloud.ts), runs inside your cloud threads and counts them. No computer needs to be on, and you don't need helios installed anywhere.
+The Amp app and [ampcode.com](https://ampcode.com) use a separate plugin, [`helios-cloud.ts`](https://github.com/part-avocado/helios/blob/main/amp/helios-cloud.ts). It runs in the cloud without a local install or a computer left on.
 
 ### Install
 
-1. On your site, open [Settings](../site/settings.html#amp-cloud), Setup. Choose **Amp app or ampcode.com**.
-2. Choose **Make the key**. Copy the key: it's shown once.
-3. Copy the prompt under the key and paste it into any Amp thread.
-4. When Amp asks for `HELIOS_KEY`, paste the key. Amp asks in a private box, so the key stays out of the thread.
+1. Open [Settings](../site/settings.html#amp-cloud), Setup, **Amp app or ampcode.com**.
+2. Choose **Make the key**. Copy it now. It only appears once.
+3. Paste the prompt below the key into any Amp thread.
+4. When Amp asks for `HELIOS_KEY`, paste the key **only in the private box**. Keep it out of the thread.
 
 ### The key
 
-A sync key lets Amp send your hours to your site. It can't read your stats.
+Amp uses the key to send your hours and read back your cloud events. It can't sign in or change your account.
 
-- It's listed under Settings, Setup, Sync keys, as “Cloud sessions”.
-- Making a new key stops the old one. Set the new one as `HELIOS_KEY` in Amp.
-- To stop counting, revoke it.
+Find "Cloud sessions" in Settings, Setup, Sync keys. **Making a new key disables the old one.** Update `HELIOS_KEY` in Amp. To stop tracking, revoke the key.
 
 ### Manual install
 
-The prompt has Amp add three things to your Amp settings. To add them yourself:
+To set up Amp without the prompt, add these in Amp settings:
 
-| Item | Where in Amp | Value |
+| Item | Where | Value |
 | --- | --- | --- |
-| `helios-cloud.ts` | Your personal plugins | [The file](https://github.com/part-avocado/helios/blob/main/amp/helios-cloud.ts), unchanged. |
-| `HELIOS_SERVER` | Secrets & Env Vars, as an environment variable | Your site's address, such as `https://helios.partavocado.cc`. |
-| `HELIOS_KEY` | Secrets & Env Vars, as a secret | The key. |
+| `helios-cloud.ts` | Personal plugins | [Plugin file](https://github.com/part-avocado/helios/blob/main/amp/helios-cloud.ts), unchanged |
+| `HELIOS_SERVER` | Secrets & Env Vars, environment variable | Your site's address, such as `https://helios.partavocado.cc` |
+| `HELIOS_KEY` | Secrets & Env Vars, secret | Your sync key |
 
 <a id="amp-cloud-check"></a>
 ### Check
 
-1. Start a new thread in the Amp app or on ampcode.com, send a prompt, and wait for Amp to finish.
-2. Reload [Settings](../site/settings.html). You should see:
-
-- Setup, Sync keys: the “Cloud sessions” key has a last-used time.
-- Sources: an entry named “Cloud sessions”.
-- Dashboard: the time.
-
-If not:
+Send a prompt in a new thread in the Amp app or on ampcode.com. When Amp finishes, reload [Settings](../site/settings.html). Look for a last-used time under Setup, Sync keys and "Cloud sessions" under Sources. Check your time on the dashboard.
 
 | Problem | Fix |
 | --- | --- |
-| The key says “never used”. | Amp isn't running the plugin, or the plugin has no key. Check the three items above, with those exact names, then start a new thread. If a value is missing, the plugin only logs `helios: not counting this cloud thread`. |
-| The key was used, but there's no “Cloud sessions” under Sources. | Time counts when a turn ends or you stop it, so wait for the turn. A new thread also downloads helios first, which can delay its first record. |
-| It worked, then stopped. | The key was replaced or revoked. Make a new one in Settings, Setup, **Amp app or ampcode.com**, and set it as `HELIOS_KEY` in Amp. |
-| A thread on your own computer isn't counted. | This plugin only runs in Amp's cloud. Local threads need the local plugin: `helios setup amp`. |
+| Key says "never used" | Check all three names and values above, then start a new thread. Missing settings log `helios: not counting this cloud thread`. |
+| Key used but "Cloud sessions" missing | Finish or stop the turn. The first record may take longer while the plugin downloads helios. |
+| Tracking stopped | If the key was replaced or revoked, make a new one in Settings, Setup, **Amp app or ampcode.com**. Update `HELIOS_KEY` in Amp. |
+| Local thread missing | Install the local plugin with `helios setup amp`. |
 
 ### What it sends
 
-The plugin downloads helios and checks its checksum. helios runs at each prompt and when Amp finishes, and each run sends your site one line:
+The plugin downloads helios and verifies its checksum. At each prompt and turn end, helios sends the time, thread, folder, repository, and prompt word counts and fingerprint. Your site keeps these events for a year.
 
-- **Every line:** time, thread, folder, repository, and the prompt's word counts and fingerprint. Never its text.
-- **When Amp finishes:** also the turn's tokens and the lines its edits added and removed. Never the code.
-
-Your site keeps these lines for a year.
-
-At each turn end helios also sends your commits in the thread's repository, as `helios sync` does. They show in the review app's graphs and can be checked against GitHub.
+At turn end, helios also sends token counts, lines added and removed, and commit details as in `helios sync`. Reviewers can see commits in graphs and check them against GitHub. helios never sends prompt text or code.
 
 ### How it counts
 
-When a turn ends or you stop it, helios in that thread reads back all your cloud lines from your site, counts them with the usual rules, and syncs the result.
-
-- Time when several threads ran at once counts once.
-- All cloud threads show as one source: “Cloud sessions”.
-
-> [!NOTE]
-> Cloud time reaches your dashboard when a turn ends or you stop it. Days split at midnight UTC, because a cloud thread doesn't know your time zone.
+When a turn finishes or you stop it, helios reads your cloud events from the site and updates the dashboard. Overlapping time counts once. All threads share one source, "Cloud sessions". Days start at midnight UTC.
 
 ### Threads on your Mac
 
-The Mac app can run threads on your Mac instead of the cloud: open App Settings, Runner, turn it on, and pick “This Mac” when starting a thread. The local plugin records those.
+In the Mac app, turn on App Settings, Runner. Choose **This Mac** when starting a thread. The local plugin counts it.
 
 <a id="agent-prompt"></a>
 ## Set up with a prompt
 
-Your agent can set helios up for you.
-
-1. On the dashboard, or under Settings, Setup, choose **Start setup** (or **Add one** if you already have a source).
+1. On the dashboard or in Settings, Setup, choose **Start setup**, or **Add one** if you already have a source.
 2. Choose **Let your agent do it**.
-3. Paste the prompt into Claude Code, Codex, or Amp. Your server is already filled in.
+3. Paste the prompt into Claude Code, Codex, or Amp. It includes your server address and no key.
 
-The agent installs helios, runs `helios setup -yes` (an agent can't answer setup's questions), and runs `helios login`. Type the code it shows on the last setup step. The prompt holds no key, so nothing secret enters the thread.
+The agent installs helios and runs `helios setup -yes` and `helios login`. Enter the code it shows in the last setup step on your site.

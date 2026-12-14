@@ -1,26 +1,25 @@
 # The dashboard
 
-A timeline of the day by tool, an activity heatmap, daily totals, projects, tools, and recent work blocks. Use it [on the site](#account) with an account, or [on your computer](#local) without one.
+Your day by tool, an activity heatmap, daily totals, projects, tools, and recent work blocks. Use it [on the site](#account) with an account, or [on your computer](#local) without one.
 
 ## Graphs
 
-- **Hover** a day, bar, or tool for details.
-- **Click a day** or bar to list its work blocks and show that day on the timeline. On the yearly chart, a bar is a week.
-- **Click a project** to show only that project. Click it again, or the chip at the top, to clear.
+- **Click a day** or bar to list its work blocks. On the yearly chart, a bar is a week.
+- **Click a project** to show only that project.
 
 <a id="account"></a>
 ## Website
 
 The [dashboard on the site](../site/dashboard.html) adds up all your sources. Only you and your server's reviewers can see it. Your [public profile](#profile) shows a summary to anyone.
 
-1. Open the [dashboard](../site/dashboard.html) and choose **Sign in with Hack Club**. This creates your account.
+1. Open the [dashboard](../site/dashboard.html) and choose **Sign in with Hack Club**.
 2. Choose **Start setup** and run the command shown. Type the code your terminal prints and choose **Connect**.
 3. On each other computer: Settings, Setup, **Add one**.
-4. Keep working. The page fills in after the first sync. helios syncs each time a reply finishes, or when you stop one in Claude Code or Amp. Run `helios sync` to update now.
+4. Keep working. helios syncs each time a reply finishes or you stop one. Run `helios sync` to update now.
 
 ### Projects
 
-[Projects](../site/projects.html) lists every project. Open one to see it alone and change:
+[Projects](../site/projects.html) lists every project. Open one to change:
 
 - **Public**: whether your [public profile](#profile) names it.
 - **Repositories**: the GitHub repositories linked to it.
@@ -31,28 +30,26 @@ The [dashboard on the site](../site/dashboard.html) adds up all your sources. On
 
 | Pane | Purpose |
 | --- | --- |
-| Setup | Add another source, set up [Amp cloud threads](amp.md#amp-cloud), and manage sync keys. |
+| Setup | Add a source, set up [Amp cloud threads](amp.md#amp-cloud), and manage sync keys. |
 | Profile | Your [public profile](#profile): handle, visibility, and a README badge. |
-| Sources | Each synced source and its last sync. Remove one to drop its hours. |
+| Sources | Each synced source and its last sync. Removing one drops its hours. |
 | Data | Upload a stats file from a computer that can't reach the site: make it with `helios export -o stats.json` and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file. |
 | API | Read keys, for a script or another site to read your stats. See [Public API](run-server.md#public-api). |
-| Account | Name, Slack ID, and join date from Hack Club Auth. Sign out. Delete your account, which signs you out, stops your sync keys, and takes down your profile. Reviewers keep its data. |
+| Account | Name, Slack ID, and join date. Sign out. Delete your account; reviewers keep its data. |
 
-A sync key is a password that lets one source send your hours. It can't read your stats. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only what uses it.
-
-Sign out from the sidebar, or the top-right menu on a narrow window.
+A sync key lets one source send your hours. It can also read your hours and Amp cloud events, but can't sign in or change your account. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only that source.
 
 A source syncs to one account. To move it to another, remove it under Sources first.
 
 <a id="local"></a>
 ## Local
 
-`helios dashboard` opens the same charts with live data from this computer, refreshed every 30 seconds. No account needed. It serves `localhost` only and refuses requests from other sites.
+`helios dashboard` shows the same charts with live data from this computer, refreshed every 30 seconds. No account needed. It serves `localhost` only and refuses requests from other sites.
 
 <a id="profile"></a>
 ## Public profile
 
-Every account has a profile at `/@handle` that anyone can see without signing in.
+Every account has a profile at `/@handle` that anyone can see.
 
 - **Shown:** handle, join month, hours in the past year, a year of days, and projects.
 - **Shown unless you turn it off:** your Slack picture.
@@ -60,12 +57,12 @@ Every account has a profile at `/@handle` that anyone can see without signing in
 
 ### Picture
 
-The site looks up your picture from the Hack Club Slack each time you sign in. You see it in the menu and sidebar. Your profile shows it too, unless you turn off **Show my Slack picture on my profile** under Settings, Profile. **Update from Slack** looks it up again after you change it there. The picture is served from the site, so visitors' browsers never contact Slack.
+Your picture comes from the Hack Club Slack each time you sign in. To hide it from your profile, turn off **Show my Slack picture on my profile** under Settings, Profile. The site serves the picture itself, so visitors' browsers never contact Slack.
 
 ### Which projects it names
 
-- A repository on a public host, such as `github.com/you/site`, is public by default. The profile names it and links it.
-- Other projects are only counted under "other projects" until you make them public.
+- Repositories on a public host, such as `github.com/you/site`, are public by default. The profile names and links them.
+- Other projects count under "other projects" until you make them public.
 
 Toggle **Public** on each project's page.
 
@@ -80,14 +77,14 @@ Under Settings, Profile, you can:
 - change your handle;
 - make the profile private: turn off **Public profile**;
 - show or hide your Slack picture;
-- copy a badge of your hours for a README, linked to your profile.
+- copy a README badge of your hours.
 
-A private profile answers "no such profile", the same as a banned or deleted account, so its address doesn't reveal that the account exists.
+A private profile answers "no such profile", like a banned or deleted account.
 
 <a id="verification-keys"></a>
 ## Verification keys
 
-Every sync and export is signed with your account's key (Ed25519). The signature covers the report's numbers, when it was made, and when it expires. Change anything and it no longer matches.
+Every sync and export is signed with your account's key (Ed25519). The signature covers the numbers, when they were made, and when they expire.
 
 The site refuses a report that:
 
@@ -95,7 +92,7 @@ The site refuses a report that:
 - is over 7 days old;
 - is dated in the future, or has activity after it was made.
 
-Each computer makes its key at its first sync or export and keeps it as `account.key` in the data folder. Settings lists sources by that key's ID, such as `td-4283292a8f76`.
+Each computer makes its key at its first sync or export, saved as `account.key` in the data folder. Settings lists sources by its ID, such as `td-4283292a8f76`.
 
 > [!WARNING]
 > A signature only proves a file wasn't edited after `helios export` made it. The key lives on your computer, so a file alone can't prove the numbers are real. For hours that count, [sync](sync.md).

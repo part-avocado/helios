@@ -1,6 +1,6 @@
 # Mistral Vibe
 
-`helios setup` (or `helios setup vibe`) adds hooks to Mistral Vibe's hooks file, `~/.vibe/hooks.toml`, or `$VIBE_HOME/hooks.toml` if set. The `vibe` CLI, the desktop app, and `vibe-acp` in an editor all run them. helios's hooks sit between two `# helios:` lines, and the rest of the file is kept as it was.
+`helios setup` (or `helios setup vibe`) adds hooks to `~/.vibe/hooks.toml` (or `$VIBE_HOME/hooks.toml`), keeping your own. The `vibe` CLI, desktop app, and `vibe-acp` all run them.
 
 ## Events
 
@@ -8,28 +8,27 @@ Each hook runs `helios hook vibe`:
 
 | Vibe hook | Recorded as |
 | --- | --- |
-| `pre_agent`, for the main agent | Your prompt, read on your computer, then discarded. |
-| `notification`, when a turn completes or fails | Turn end. |
+| `pre_agent` (main agent) | Your prompt, read on your computer, then discarded. |
+| `notification` (turn complete or failed) | Turn end. |
 | `session_end` | Session end. |
-| `post_tool`, for `edit` and `write_file` | Lines the edit changed. |
+| `post_tool` (`edit`, `write_file`) | Lines changed. |
 
-- A turn Vibe starts on its own, such as when a background task finishes, counts as the agent's work, not your prompt.
-- Subagents run no prompt hook. Their edits count toward the session that started them.
-- An interrupted turn runs no hook, so it ends at your next prompt.
-- Other tool calls start no helios, so the hooks stay cheap on slow computers.
-- The hooks report no tokens, so turns have no token counts.
-- A session in one of Vibe's worktrees counts toward the repository it came from.
-- Time counts from setup on. helios doesn't read Vibe's saved sessions, so past sessions don't count.
+- Turns Vibe starts on its own (such as when a background task finishes) count as agent work, not your prompt.
+- Subagents don't log prompts. Their edits count toward the parent session.
+- Interrupted turns end at your next prompt.
+- No token counts (Vibe hooks don't report them).
+- Vibe worktrees count toward their repository.
+- Only new sessions count; past sessions aren't read.
 
 ## Editors and T3 Code
 
-`vibe-acp` runs the same hooks, so a Vibe session in Zed, a JetBrains IDE, or T3 Code counts once. `helios acp` passes Vibe through without recording it.
+`vibe-acp` runs the same hooks in Zed, JetBrains IDEs, and T3 Code. `helios acp` skips Vibe so sessions count once.
 
 ## Check
 
-`helios doctor` lists **Mistral Vibe hooks** and says whether they run this helios.
+`helios doctor` checks **Mistral Vibe hooks**.
 
-If your `hooks.toml` keeps its hooks in a `hooks = [...]` array, setup can't add to it. Write them as `[[hooks]]` tables, then rerun `helios setup vibe`.
+If `hooks.toml` uses a `hooks = [...]` array, setup can't edit it. Rewrite them as `[[hooks]]` tables and rerun `helios setup vibe`.
 
 ## Remove
 

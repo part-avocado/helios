@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with `helios doctor`. It checks the common causes below and prints a fix for each problem.
+Start with `helios doctor`. It checks the common causes below and prints a fix for each.
 
 ## “No activity in the last 7d”
 
@@ -10,17 +10,17 @@ Start with `helios doctor`. It checks the common causes below and prints a fix f
 
 ## “helios: command not found”
 
-Open a new terminal so the PATH change applies. On Windows, the PowerShell window you installed from already works; restart any others.
+Open a new terminal. On Windows, the PowerShell window you installed from already works; restart any others.
 
 ## “skipped N log files that could not be read”
 
-Usually a tool is still writing them. `helios -verbose` lists them. The rest of the report is fine.
+Usually a tool is still writing them. `helios -verbose` lists them; the rest of the report is fine.
 
 ## My time doesn't show on the site
 
-1. Run `helios status` to see the synced account, records waiting to send, and the last sync.
+1. Run `helios status`: synced account, records waiting to send, last sync.
 2. Not connected? On the site, open Settings, Setup, and follow the steps.
-3. On the site, open Settings, Sources. If this computer is missing, run `helios sync` and read its output.
+3. On the site, open Settings, Sources. If this computer is missing, run `helios sync` and read what it prints.
 
 If the server asks for your sync key, it was revoked. Run `helios login` again.
 
@@ -34,7 +34,7 @@ See [Check](claude-code.md#claude-code-web-check). Ask Claude to run `~/.local/b
 
 ## “Your clock is N minutes ahead of (or behind) the site's”
 
-Your computer's clock is off. `helios sync` warns at 2 minutes. Turn on automatic time in your system's date and time settings, then sync again.
+Your computer's clock is off; `helios sync` warns at 2 minutes. Turn on automatic time in your system's date and time settings, then sync again.
 
 ## Codex prompts count late or not at all
 
@@ -42,7 +42,7 @@ Codex ignores new hooks until you trust them. Open Codex, run `/hooks`, and trus
 
 ## “unknown command”
 
-Run `helios help` to list commands, and `helios help <command>`, such as `helios help sync`, for one command's flags.
+Run `helios help` to list commands, or `helios help <command>` for its flags.
 
 ## My hours look too low or too high
 
@@ -50,4 +50,4 @@ Run `helios help` to list commands, and `helios help <command>`, such as `helios
 
 ## Still stuck
 
-Report it. On the site, choose **Report a problem** in the account menu or the footer. On your computer, run `helios report`. What you write reaches the helios team with a short trace that helps find the cause. Without an account, or on a site that doesn't take reports, open an issue on [GitHub](https://github.com/part-avocado/helios/issues).
+Report it: **Report a problem** in the site's account menu or footer, or `helios report` on your computer. Without an account, or on a site that doesn't take reports, open an issue on [GitHub](https://github.com/part-avocado/helios/issues).

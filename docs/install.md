@@ -15,35 +15,33 @@ irm https://raw.githubusercontent.com/part-avocado/helios/main/install.ps1 | iex
 ## What the installer does
 
 1. Downloads the binary for your computer.
-2. Checks it against the release's `checksums.txt`. This needs `sha256sum`, `shasum`, or `openssl`; without one, nothing is installed.
+2. Checks it against the release's `checksums.txt`. Needs `sha256sum`, `shasum`, or `openssl`; without one, nothing is installed.
 3. Installs to `~/.local/bin`, or `%LOCALAPPDATA%\Programs\helios` on Windows. No admin rights needed.
 4. Adds that folder to your PATH.
 5. Runs `helios setup`.
 
-Then open a new terminal before running `helios`. On Windows, the PowerShell window you installed from works right away.
+Then open a new terminal. On Windows, the PowerShell window you installed from works right away.
 
 ## Update
 
 | Command | Action |
 | --- | --- |
-| `helios update` | Install the latest version. Same as running the installer again. |
+| `helios update` | Install the latest version. |
 | `helios update -check` | Only check for a newer version. |
 | `helios update v0.5.0` | Install a specific version, even an older one. |
 
-Both `helios update` and the installer rerun `helios setup` to refresh hooks and plugins.
+Both `helios update` and the installer rerun `helios setup`.
 
 <a id="automatic-updates"></a>
 ### Automatic updates
 
-helios updates itself. Once a day, the first hook that runs, at a prompt or the end of a turn, starts a background check for a new release. Nothing waits for it, and you don't need to be logged in. A failed check is silent and tries again the next day.
+helios checks for a new release once a day, in the background. It installs one only if it matches the release's checksums. The old version is kept beside it, ending in `.old`.
 
-A new release is installed once it matches the release's checksums and runs as that version. The old version is kept beside it with `.old` on the end, and `helios` mentions the update for three days. Run `helios setup` afterwards to refresh hooks and plugins.
+If your site needs a newer helios, it checks at the next sync instead of waiting a day.
 
-If your site needs a newer helios than you have, the next background sync checks right away instead of waiting for the next day.
+To be told about new releases instead: `helios setup -auto-update off` (or `helios update -auto off`). `-auto-update on` turns it back on. `helios doctor` shows whether it's on and when it last checked.
 
-To only be told about new releases, turn it off with `helios setup -auto-update off` (or `helios update -auto off`). `-auto-update on` turns it back on. `helios doctor` shows whether it's on and when it last checked.
-
-The checksums come from the same release as the binary, so automatic updates trust GitHub and the release workflow, as the installer does.
+Automatic updates trust GitHub and the release workflow, as the installer does.
 
 ## Installer options
 

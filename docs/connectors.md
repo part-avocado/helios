@@ -1,16 +1,14 @@
 # Connectors
 
-Chat apps have no hooks, but they can add a connector (a remote MCP server). Your site is one, at `/mcp`. Add it, and that app's chats count toward your hours.
-
-Works with claude.ai, the Claude desktop and mobile apps, ChatGPT, and any app that supports remote MCP servers with OAuth.
+Your site acts as a remote MCP server at `/mcp` so chat apps can log hours. Works with claude.ai, Claude desktop and mobile, ChatGPT, and any app supporting remote MCP servers with OAuth.
 
 ## Add
 
-1. In Claude, open Settings, Connectors, Add custom connector. Other apps have a similar place.
-2. Enter your site's address plus `/mcp`, such as `https://helios.example/mcp`.
-3. The app sends you to your site, which shows what the connector will do. Choose Allow.
+1. Open your app's connector settings (in Claude: Settings, Connectors, Add custom connector).
+2. Enter your site URL plus `/mcp` (such as `https://helios.example/mcp`).
+3. The app sends you to your site. Choose **Allow**.
 
-Your site makes the app a sync key named after it, such as "Claude connector". To disconnect, revoke that key under Settings, Setup.
+This creates a sync key named after the app (such as "Claude connector"). Revoke it under Settings, Setup to disconnect.
 
 ## What it records
 
@@ -18,16 +16,16 @@ The connector gives the model two tools:
 
 | Tool | Action |
 | --- | --- |
-| `helios_log` | Called with `start` when a reply begins and `end` when it finishes. Each call is one record, like the records hooks send. |
-| `helios_stats` | Reads your hours per day and per project, for questions like "how much did I work this week?" |
+| `helios_log` | Logs a record on reply `start` and `end`. |
+| `helios_stats` | Reads your hours per day and project. |
 
-A record holds a hash of the name the model gives the conversation, your message's word count, and the repository if you name one. Never your message or the reply.
+A record holds a hash of the conversation name, your message's word count, and the repository if named. Never your message or the reply.
 
 ## How it counts
 
-- **Time.** The site timestamps each record when it arrives, so chat time counts like any other.
-- **Tool.** Chats count under the app's name, such as `claude-ai` or `chatgpt`, so reviewers can tell chat time from coding time.
-- **Project.** None, unless the model passes a repository, such as `github.com/owner/name`. Otherwise it shows as the app's chats.
+- **Time:** stamped by the site on arrival.
+- **Tool:** logged under the app's name (such as `claude-ai` or `chatgpt`), so reviewers see it separately from coding tools.
+- **Project:** none unless the model passes a repository (such as `github.com/owner/name`); otherwise shown as the app's chats.
 
 > [!NOTE]
 > The model decides when to call the tools. If it doesn't, the chat adds nothing. Ask it to log the conversation with helios.

@@ -2,29 +2,20 @@
 
 ## Logs
 
-helios reads Codex's session logs from `$CODEX_HOME` or `~/.codex`, including:
+helios reads `sessions` and `archived_sessions` under `$CODEX_HOME` or `~/.codex`. It supports compressed `.jsonl.zst` files and both log formats, before and since Codex 0.147.
 
-- both `sessions` and `archived_sessions`;
-- compressed `.jsonl.zst` files;
-- both the old and current (0.147 and later) formats.
-
-Subagent and reviewer sessions never count as your prompts.
+Subagent and reviewer sessions don't count as your prompts.
 
 ## Hooks and notify
 
-`helios setup` adds:
+`helios setup` adds hooks to `~/.codex/hooks.json` to send prompt and turn-end events to your site as they happen.
 
-- **Hooks** in `~/.codex/hooks.json`, which send each prompt and turn end to your site as it happens.
-- **A `notify` line** in `~/.codex/config.toml`, which syncs when a turn ends. If you already have a `notify` program, it's left alone.
+**Run `/hooks` in Codex and trust the helios hooks.** Codex ignores them until you do.
 
-> [!IMPORTANT]
-> Codex ignores new hooks until you trust them. Open Codex, run `/hooks`, and trust helios's.
-
-The `notify` line doesn't need trusting, so Codex syncs either way.
+Unless you already have a `notify` program, setup adds one to `~/.codex/config.toml`. It syncs after each turn without hook approval.
 
 ## Remote machines and the cloud
 
-Set up as in [Remote sessions](cloud.md#claude-code-in-the-cloud-codespaces-and-remote-machines), with two differences:
+Follow [Remote sessions](cloud.md#claude-code-in-the-cloud-codespaces-and-remote-machines). Run `/hooks` in each new container and trust the helios hooks. A setup script can't do this.
 
-- **Trust the hooks.** A setup script can't do it. Run `/hooks` once in each new container.
-- **Untrusted hooks earn no time.** Only `notify` runs, and it reports turn ends, not prompts. Cloud mode has no sync to read the logs later.
+**Cloud time won't count until you trust the hooks.** `notify` reports only turn ends. Cloud mode can't recover prompts from logs later.

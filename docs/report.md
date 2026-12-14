@@ -9,7 +9,7 @@ It shows two tables: work blocks, then project totals.
 | ACTIVE | Time you spent working with your AI tools. The number that matters. |
 | SPAN / SESSION TIME | Clock time from first to last activity. |
 | PROMPTS | Prompts you sent. |
-| TOKENS IN/OUT | Uncached input tokens the model read and tokens it wrote. Prompt-cache writes and reads, where the model resends the whole conversation on every tool call, are left out because they dwarf the rest; `-json` gives them as `tokens_cached`. |
+| TOKENS IN/OUT | Uncached input tokens and output tokens. Prompt-cache reads and writes are left out because they dwarf the rest; `-json` gives them as `tokens_cached`. |
 | TOOLS | AI tools used in the block. |
 
 Flags:
@@ -27,6 +27,6 @@ A project is named by the first of these it has:
 
 So one repository adds up across tools and clones.
 
-Folders in your home folder are written as `~/code/app`, and the home folder itself as `home`, so a project name never includes your username.
+Folders in your home folder show as `~/code/app`, and the home folder as `home`, so project names never include your username.
 
-Older versions named projects by full folder path. Those projects show twice on your site: the old name holds time from before the change, the new name time since. Nothing is counted twice.
+Older versions named projects by full folder path, so some projects show twice on your site: the old name before the change, the new name after. Nothing is counted twice.

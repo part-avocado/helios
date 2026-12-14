@@ -15,7 +15,7 @@ helios keeps its files in one data folder:
 | Journal | The data folder. Hooks write a line here for each event. |
 | Server and sync key | `server` and `key` in the data folder. `HELIOS_SERVER` and `HELIOS_KEY` override them. |
 | Account key | `account.key` in the data folder. Keep it private. Deleting it starts a new account. |
-| Project words | `vocab` in the data folder: names used in your projects from the past week, so hooks count them as words. Updated once a day. Never leaves your computer. |
+| Project words | `vocab`: names used in your projects from the past week, so hooks count them as words. Updated once a day. Never leaves your computer. |
 | Claude Code hooks | The `hooks` setting in Claude Code's `settings.json`. |
 | Codex hooks | `~/.codex/hooks.json`, plus a `notify` line in `~/.codex/config.toml`. |
 | Copilot hooks | `~/.copilot/hooks/helios.json` |
@@ -24,7 +24,7 @@ helios keeps its files in one data folder:
 | fx hooks | `~/.fx/hooks.json`, or `$FX_HOME/hooks.json`. |
 | Mistral Vibe hooks | The block between the `# helios:` lines in `~/.vibe/hooks.toml`, or `$VIBE_HOME/hooks.toml`. |
 | T3 Code's ACP agents | `~/.t3/userdata/settings.json`, or `$T3CODE_HOME/userdata/settings.json`. |
-| Worktrees seen | `worktrees` in the data folder: each worktree's folder and project, so a deleted one still counts toward its repository. |
+| Worktrees seen | `worktrees`: each worktree's folder and project, so a deleted one still counts toward its repository. |
 | Amp plugin | `~/.config/amp/plugins/helios.ts` |
 | OpenCode plugin | `~/.config/opencode/plugins/helios.ts` |
 | Settings backups | `settings.json.helios-backup`, next to the original. |

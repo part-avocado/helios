@@ -1,15 +1,15 @@
 # Running a server
 
-The site is a Ruby on Rails app, in the `server` folder of the [repository](https://github.com/part-avocado/helios), which serves the pages in `site`. It keeps:
+The site is a Ruby on Rails app in the `server` folder of the [repository](https://github.com/part-avocado/helios), serving the pages in `site`. It keeps:
 
 - a database of summaries;
 - every report and record, in a folder or a bucket;
-- each account's newest records, which it takes as they arrive and pushes to open dashboards.
+- each account's newest records, pushed to open dashboards as they arrive.
 
 Run it in two ways:
 
-- [With Docker](#docker), anywhere: one container, with a SQLite database and its files on a volume.
-- [On Cloudflare](#cloudflare): a Worker runs the same image as a container, and keeps its data in D1 and R2.
+- [With Docker](#docker), anywhere: one container, SQLite database and files on a volume.
+- [On Cloudflare](#cloudflare): a Worker runs the same image as a container, with its data in D1 and R2.
 
 ## Run locally
 
@@ -23,9 +23,9 @@ npm install
 npm run dev
 ```
 
-The first `npm run dev` copies `.dev.vars.example` to `.dev.vars`, which signs every visitor in as the Slack user ID in `DEV_LOGIN`, on localhost only, as a superadmin. Open the printed address and follow the dashboard's setup steps.
+The first `npm run dev` copies `.dev.vars.example` to `.dev.vars`: every visitor is signed in as the Slack user ID in `DEV_LOGIN`, on localhost only, as a superadmin. Open the printed address and follow the setup steps.
 
-To see the dashboard and the review app with data, run `npm run seed` in another terminal while the site runs. It adds made-up people and three weeks of their records, some of them scripted so that the review checks fire. Run it again to add more, or `npm run seed -- --people 20 --days 30`.
+To see the dashboard and the review app with data, run `npm run seed` in another terminal while the site runs. It adds made-up people and three weeks of their records, some scripted to fire the review checks. Run it again for more, or `npm run seed -- --people 20 --days 30`.
 
 <a id="docker"></a>
 ## Deploy with Docker
@@ -37,13 +37,13 @@ docker build -t helios .
 docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios
 ```
 
-`helios.env` holds the [settings](#settings), one `NAME=value` per line. At least `SESSION_SECRET`, `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, and `ADMINS`; until they're set, the site says it isn't set up yet.
+Put the [settings](#settings) in `helios.env`, one `NAME=value` per line. You need at least `SESSION_SECRET`, `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, and `ADMINS`; until then, the site says it isn't set up.
 
-Or run the whole site from one file, without the repository: copy [`compose.yaml`](https://github.com/part-avocado/helios/blob/main/compose.yaml) into an empty folder, put the settings in a `.env` file beside it, and run `docker compose up -d`. Compose builds the image from the repository on GitHub and keeps the data on a `helios` volume. `HELIOS_PORT` changes the port it listens on, 8080 by default.
+Or run the whole site from one file, without the repository: copy [`compose.yaml`](https://github.com/part-avocado/helios/blob/main/compose.yaml) into an empty folder, put the settings in a `.env` beside it, and run `docker compose up -d`. Compose builds the image from the repository on GitHub and keeps the data on a `helios` volume. `HELIOS_PORT` changes the port it listens on, 8080 by default.
 
 Everything the site keeps is under `/data`: the SQLite database and every report and record. Keep it on a volume and back it up.
 
-- Run one container per site. Each account's records are kept in order inside that one process.
+- Run one container per site; each account's records are kept in order inside that one process.
 - Put it behind a proxy that serves HTTPS and sets `X-Forwarded-Host` and `X-Forwarded-Proto`.
 - New versions apply their database migrations when they start.
 
@@ -57,14 +57,14 @@ Everything the site keeps is under `/data`: the SQLite database and every report
 <a id="cloudflare"></a>
 ## Deploy to Cloudflare
 
-The Worker in the `worker` folder serves the pages that need no account straight from `site`, and passes everything else to one [container](https://developers.cloudflare.com/containers/) running the same image. The container keeps its data in the Worker's D1 database and R2 bucket, so one that sleeps or restarts loses nothing. You need a Cloudflare account on the Workers Paid plan, which containers need.
+The Worker in the `worker` folder serves the pages that need no account straight from `site`, and passes everything else to one [container](https://developers.cloudflare.com/containers/) running the same image. Its data lives in the Worker's D1 database and R2 bucket, so a container that sleeps or restarts loses nothing. You need a Cloudflare account on the Workers Paid plan; containers need it.
 
 ### Put it online
 
-Connect the repository to Cloudflare. You don't need to install anything.
+Connect the repository to Cloudflare. Nothing to install.
 
 1. In the Cloudflare dashboard, open Workers & Pages, Create, Import a repository. Choose your fork of the [repository](https://github.com/part-avocado/helios).
-2. Name the Worker `helios`. Set root directory `worker`, build command `npm ci`, deploy command `npm run deploy`. Save and deploy. The first deploy builds the image and creates the D1 database, its tables, and the R2 bucket. Until you add the secrets, the site says it isn't set up yet.
+2. Name the Worker `helios`. Set root directory `worker`, build command `npm ci`, deploy command `npm run deploy`. Save and deploy: the first deploy builds the image and creates the D1 database, its tables, and the R2 bucket. Until you add the secrets, the site says it isn't set up.
 3. Create a Hack Club Auth app as in [Sign-in](#hca-app): scopes `openid`, `profile`, and `slack_id`; redirect URI `https://<worker>.<your-subdomain>.workers.dev/auth/callback`. Cloudflare shows the address under the Worker's Settings, Domains & Routes.
 4. Under the Worker's Settings, Variables and Secrets, add secrets: `SESSION_SECRET` (any long random text), `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET`, and `ADMINS`. Later deploys keep them. The container gets every variable and secret of the Worker.
 
@@ -78,9 +78,9 @@ If the deploy fails:
 In `worker`, run `npx wrangler login`, then `npm run deploy`. Docker must be running, to build the image. Add secrets in the dashboard or with `npx wrangler secret put <NAME>`.
 
 > [!IMPORTANT]
-> Deploy with `npm run deploy`, not `npx wrangler deploy` alone. It applies the D1 migrations before the new code goes live. Deploying by hand? Run `npx wrangler d1 migrations apply DB --remote` first.
+> Deploy with `npm run deploy`, not `npx wrangler deploy` alone: it applies the D1 migrations before the new code goes live. Deploying by hand? Run `npx wrangler d1 migrations apply DB --remote` first.
 
-The migrations are in `server/db/migrations`. New code expects the columns its migrations add. Without them, saving records fails and they wait until the migrations run. For example, without `0026_capped_days.sql`, every save of a day's records fails.
+The migrations are in `server/db/migrations`; new code expects the columns they add. Without them, saving records fails and they wait until the migrations run.
 
 ### Moving from the Worker-only site
 
@@ -89,24 +89,24 @@ Before the Rails app, each account's newest records waited in a Durable Object f
 <a id="settings"></a>
 ## Settings
 
-These apply to both ways of running it. On Cloudflare they're the Worker's variables and secrets; with Docker, the container's environment.
+These apply to both ways of running it: on Cloudflare, the Worker's variables and secrets; with Docker, the container's environment.
 
 | Setting | Meaning |
 | --- | --- |
 | `SESSION_SECRET` | Signs sign-in cookies. Changing it signs everyone out. |
 | `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET` | Your Hack Club Auth app. |
 | `ADMINS` | Slack user IDs of the superadmins, comma-separated. They add every other reviewer in [the review app](#review-app). |
-| `AVATAR_LOOKUP` | Where profile pictures are looked up by Slack ID, as Hack Club Auth suggests. Defaults to `https://cachet.dunkirk.sh`. Empty turns pictures off. |
-| `SLACK_TOKEN` | Optional secret. A Slack bot token with `users:read`. When it's set, pictures come from Slack first, then from `AVATAR_LOOKUP`. |
-| `GITHUB_TOKEN` | Optional secret. Lets the hourly check ask GitHub which claimed commits exist, with their dates and accounts. Without it, commits are linked but not checked, and the review app says so. |
-| `LINEAR_API_KEY` | Optional secret. A Linear API key, which files each problem report (**Report a problem** on the site, `helios report`) as an issue. Without it or `LINEAR_TEAM`, the site's **Report a problem** links to GitHub issues. |
+| `AVATAR_LOOKUP` | Where profile pictures are looked up by Slack ID. Defaults to `https://cachet.dunkirk.sh`. Empty turns pictures off. |
+| `SLACK_TOKEN` | Optional secret. A Slack bot token with `users:read`. With it, pictures come from Slack first, then from `AVATAR_LOOKUP`. |
+| `GITHUB_TOKEN` | Optional secret. Lets the hourly check ask GitHub which claimed commits exist. Without it, commits are linked but not checked, and the review app says so. |
+| `LINEAR_API_KEY` | Optional secret. Files each problem report (**Report a problem** on the site, `helios report`) as a Linear issue. Without it or `LINEAR_TEAM`, the site's **Report a problem** links to GitHub issues. |
 | `LINEAR_TEAM` | Optional variable. The key of the Linear team that gets reports, such as `HEL`. |
-| `LINEAR_LABELS` | Optional variable. Labels to put on each report, comma-separated, such as `Bug, From users`. Labels Linear doesn't have are skipped and logged. |
-| `MIN_VERSION` | Optional variable, such as `v0.6.0`. Older versions (and ones too old to report a version) are told to run `helios update` and can't sync until they do. Empty accepts every version. Raise it only when a fix needs it: records held back on those computers arrive too late to be credited. |
+| `LINEAR_LABELS` | Optional variable. Labels for each report, comma-separated, such as `Bug, From users`. Labels Linear doesn't have are skipped and logged. |
+| `MIN_VERSION` | Optional variable, such as `v0.6.0`. Older versions are told to run `helios update` and can't sync until they do. Empty accepts every version. Raise it only when a fix needs it: records held back on those computers arrive too late to be credited. |
 | `UPLOAD_BURST` | Uploads one account may send at once: 1,000, refilled one a second. |
 | `RECENT_RECORDS_PER_DAY` | Records dated in the last two days, per account per day: 30,000. |
 | `OLD_RECORDS_PER_DAY` | Older records per account per day: 100,000, enough for a first sync of a year. Raise it to import more. |
-| `REPORT_BYTES_PER_DAY` | Optional variable. Bytes of signed reports per account per day: 256 MB when empty. Past it, the site answers 429. For reports that fail the signature check, only each account's newest 20 are kept in full. |
+| `REPORT_BYTES_PER_DAY` | Optional variable. Bytes of signed reports per account per day: 256 MB when empty; past it, the site answers 429. For reports that fail the signature check, only each account's newest 20 are kept in full. |
 
 About the three upload limits:
 
@@ -118,7 +118,7 @@ Also:
 
 - On Cloudflare, change secrets later in the dashboard. To use your own domain, add a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) to the Worker and use it in the redirect URI.
 - Cloudflare accepts uploads up to 100 MB.
-- An account may send 5 problem reports a day, and the whole site 200, so reports can't flood Linear. Each costs one D1 trip and one or two calls to Linear, and the site keeps only the count.
+- An account may send 5 problem reports a day, and the whole site 200. The site keeps only the count.
 
 <a id="review-app"></a>
 ## The review app
@@ -137,7 +137,7 @@ Reviewers use the app at `/review/` (API under `/api/review/`), linked as Review
 
 Look up their Slack ID, then use the Access panel to set a level or the Bans panel to ban. This works even if they've never signed in.
 
-No one can add, remove, or ban someone at their own level or above, so a neoadmin can't touch another neoadmin.
+No one can add, remove, or ban someone at their own level or above.
 
 The Reviewers and Bans pages list everyone with a level and every ban.
 
@@ -164,7 +164,7 @@ A flag is a reason to ask, not proof.
 - **Search (⌘K or Ctrl K):** jump to a person, one of the open person's projects, or an action. Shift-Enter on a project adds it to the tally.
 - **Filter and order projects:** on a person's page, press `/` to filter their projects by name, and pick an order. Recently opened people are listed on Home.
 - **Step through projects:** on a project, `[` and `]` go to the previous and next one, and `U` goes back to the person.
-- **Time tally (`T`):** adds up engaged time across any of a person's projects. Set a window for all of them, trim each project to its own window, and cut stretches out, by typing times or by dragging across a project's strip (Shift-drag keeps only that stretch). Time on two projects at once can be counted once. Copy the total in hours, or a summary to paste. The tally lives in the browser tab only and is gone when the tab closes; nothing is saved or sent.
+- **Time tally (`T`):** adds up engaged time across any of a person's projects. Set a window for all of them, trim each project to its own window, and cut stretches out, by typing times or by dragging across a project's strip (Shift-drag keeps only that stretch). Time on two projects at once can be counted once. Copy the total in hours, or a summary to paste. The tally lives in the browser tab only; nothing is saved or sent.
 - **Cut on the chart (`C` on a project):** drag across the project's chart to cut that stretch from the tally, with every series in view; Shift-drag keeps only that stretch. The chart hatches each cut with the time it takes out and a button to undo it, and dims time outside the project's window. `Esc` leaves cut mode.
 - `?` lists every shortcut.
 
@@ -234,7 +234,7 @@ Notes:
 <a id="public-api"></a>
 ## Public API
 
-Read your own stats from a script, or let another site read them (for example, to list your projects when you sign in there).
+Read your own stats from a script, or let another site read them, for example to list your projects when you sign in there.
 
 Make one under Settings, API: name it and choose **New read key**. A read key:
 
@@ -320,4 +320,4 @@ Storage:
 - **R2:** every record, every report, and the account log's older rows, for good.
 - **D1:** each person's newest few hundred log rows and the day totals. Day totals reach D1's 10 GB limit in about year 6, unless old days are merged into months.
 
-These are estimates, not yet measured on a real deploy. They predate the container: add its running time at Cloudflare's container prices, about $7 a month for its basic size running all month. It sleeps after a day with no requests and no records to write.
+These are estimates, not yet measured on a real deploy, and they predate the container: add its running time at Cloudflare's container prices, about $7 a month for its basic size running all month. It sleeps after a day with no requests and no records to write.

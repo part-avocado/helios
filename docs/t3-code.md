@@ -1,48 +1,48 @@
 # T3 Code
 
-[T3 Code](https://t3.codes) runs your coding agents and gives them one window on desktop, web, and phone. A T3 Code thread is a session of the agent it runs, so its time counts under that agent, in the thread's project.
+[T3 Code](https://t3.codes) threads count under the agent they run, in that thread's project.
 
-| Agent in T3 Code | How it counts |
+| Agent | How it counts |
 | --- | --- |
-| Claude Code | helios's Claude Code hooks and transcripts, as in a terminal. A provider with its own `CLAUDE_CONFIG_DIR` is read there too. |
-| Codex | Codex's session logs, in `CODEX_HOME` or the provider's own Codex home. |
-| OpenCode, fx, Antigravity, Mistral Vibe | Their own logs, hooks, or plugin, set up by `helios setup`. |
-| Any other ACP agent | `helios acp`, which `helios setup t3` puts in front of the agent's command. See [ACP agents](#acp-agents). |
+| Claude Code | Claude Code hooks and transcripts, including a provider's own `CLAUDE_CONFIG_DIR`. |
+| Codex | Codex session logs in `CODEX_HOME` or the provider's own Codex home. |
+| OpenCode, fx, Antigravity, Mistral Vibe | Their own logs, hooks, or plugin via `helios setup`. |
+| Any other ACP agent | `helios acp`, added by `helios setup t3`. See [ACP agents](#acp-agents). |
 
-T3 Code's own chores, such as thread titles, commit messages, and pull request text, aren't prompts and don't count.
+T3 Code's own tasks (thread titles, commit messages, pull request text) aren't prompts and don't count.
 
 ## Worktrees
 
-T3 Code can give each thread its own git worktree, in `~/.t3/worktrees/<repo>/<branch>`. Time in a worktree counts toward its repository, named after the main checkout or its remote, not after the worktree's folder.
+Worktrees under `~/.t3/worktrees/<repo>/<branch>` count toward their repository (by main checkout or remote), not the worktree folder.
 
-helios remembers each worktree it sees, so a thread still counts toward its repository after T3 Code deletes the worktree. The same goes for worktrees you make yourself with `git worktree add`, with any tool.
+helios remembers seen worktrees, so deleted ones still count toward their repository. The same applies to `git worktree add` worktrees from any tool.
 
 ## Set up
 
-Run `helios setup`, or `helios setup t3` for T3 Code alone. It finds T3 Code in `~/.t3`, or in `$T3CODE_HOME`, and asks before it changes anything.
+Run `helios setup` (or `helios setup t3`). It checks `~/.t3` (or `$T3CODE_HOME`) and asks before editing.
 
-Its only change is to ACP agents you added as a local command, in T3 Code's **Settings, Providers, Local ACP command**. It edits each one in `~/.t3/userdata/settings.json` so T3 Code starts it through helios: the command becomes helios, and its arguments `acp -- <your command> <your arguments>`. T3 Code picks up the change by itself. `helios setup -remove-hooks t3` puts each command back as it was.
+Setup wraps each local ACP agent (**Settings, Providers, Local ACP command**) in `~/.t3/userdata/settings.json` to run through `helios acp -- <command> <args>`. `helios setup -remove-hooks t3` restores them.
 
-An agent added from the ACP Registry can't be counted: T3 Code starts it itself, with no command to put helios in front of. To count one, add it as a local command instead.
+Agents from the ACP Registry can't be counted because they have no local command. Add them as a local command instead.
 
 <a id="acp-agents"></a>
 ## ACP agents
 
-The [Agent Client Protocol](https://agentclientprotocol.com) is how apps such as T3 Code, Zed, and JetBrains IDEs drive a coding agent. To count an agent in any of them, put `helios acp --` in front of the agent's command in the app's settings:
+To count an [Agent Client Protocol](https://agentclientprotocol.com) agent in T3 Code, Zed, or JetBrains IDEs, prefix its command with `helios acp --`:
 
 ```
 helios acp -- dsh --profile acp
 ```
 
-helios starts the agent and passes everything between it and the app through unchanged. Along the way it records:
+helios passes everything through unchanged and records:
 
-| What it sees | Recorded as |
+| Event | Recorded as |
 | --- | --- |
-| A message you send (`session/prompt`) | Your prompt, read on your computer, then discarded. |
-| The end of the work it started | Turn end, with tokens in, out, and cached when the agent reports them. |
-| A finished tool call with a diff | Lines changed. |
+| Message sent (`session/prompt`) | Your prompt, read on your computer, then discarded. |
+| Turn finished | Turn end, with tokens in, out, and cached when reported. |
+| Tool call with a diff | Lines changed. |
 
-- An open session that nobody prompts records nothing, so idle time doesn't count.
-- The tool name is the agent's program, or the package `npx`, `uvx`, and the like start. `-tool name` sets another.
-- Agents whose logs or hooks helios already reads, such as `claude-agent-acp`, `codex-acp`, `fx`, `opencode`, and `vibe-acp`, pass through without recording, so nothing counts twice.
-- If helios can't record an event, the agent runs on as usual.
+- Idle sessions with no prompts don't count.
+- Tool name defaults to the agent binary, or the package launched by `npx` or `uvx`. Override with `-tool name`.
+- Agents helios already tracks (`claude-agent-acp`, `codex-acp`, `fx`, `opencode`, `vibe-acp`) pass through unrecorded so nothing counts twice.
+- Recording errors don't interrupt the agent.

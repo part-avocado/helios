@@ -1,16 +1,14 @@
 # Copilot and Cursor
 
-`helios setup` adds hooks for both:
+Both tools rely on hooks because helios can't read their transcripts. Connect this computer to sync time to your site.
 
-| Tool | Setup |
+| Tool | What `helios setup` does |
 | --- | --- |
 | GitHub Copilot CLI and VS Code's Copilot agent | Writes `~/.copilot/hooks/helios.json`. |
-| Cursor | Adds hooks to `~/.cursor/hooks.json`, keeping your own. Restart Cursor to load them. |
+| Cursor | Adds hooks to `~/.cursor/hooks.json` and keeps yours. Restart Cursor to load them. |
 
-helios can't read either tool's transcripts, so their time comes only from hooks. It reaches your site once this computer is connected.
-
-Copilot CLI's hooks don't name a session, so helios names one after the folder: a hash of its path, never the path.
+Copilot CLI provides no session ID. helios uses a hash of the folder path as the ID, never the path itself.
 
 ## Remote machines and the cloud
 
-See [Remote sessions](cloud.md). The hooks then send each event straight to your site.
+Follow [Remote sessions](cloud.md) to send hook events directly to your site.
