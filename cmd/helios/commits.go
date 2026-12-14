@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/part-avocado/helios/internal/hidden"
 	"github.com/part-avocado/helios/internal/sources"
 )
 
@@ -35,7 +35,7 @@ func readCommits(root string, since time.Time) *commitLines {
 	if email := gitOut(root, "config", "user.email"); email != "" {
 		args = append(args, "--author=<"+email+">")
 	}
-	cmd := exec.Command("git", args...)
+	cmd := hidden.Command("git", args...)
 	out, err := cmd.StdoutPipe()
 	if err != nil || cmd.Start() != nil {
 		return c
@@ -103,7 +103,7 @@ func listCommits(root string, since time.Time) []commit {
 	if email := gitOut(root, "config", "user.email"); email != "" {
 		args = append(args, "--author=<"+email+">")
 	}
-	out, err := exec.Command("git", args...).Output()
+	out, err := hidden.Command("git", args...).Output()
 	if err != nil {
 		return nil
 	}

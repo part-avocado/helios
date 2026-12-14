@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"unicode"
+
+	"github.com/part-avocado/helios/internal/hidden"
 )
 
 type Vocab map[string]struct{}
@@ -44,7 +45,7 @@ func RepoVocab(root string) Vocab {
 
 func listFiles(root string) []string {
 	var out []string
-	if b, err := exec.Command("git", "-C", root, "ls-files", "-z").Output(); err == nil {
+	if b, err := hidden.Command("git", "-C", root, "ls-files", "-z").Output(); err == nil {
 		for _, p := range strings.Split(string(b), "\x00") {
 			if p != "" && len(out) < maxFiles {
 				out = append(out, filepath.Join(root, p))

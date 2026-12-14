@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"runtime"
@@ -25,6 +24,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/part-avocado/helios/internal/hidden"
 	"github.com/part-avocado/helios/internal/sources"
 	"github.com/part-avocado/helios/internal/textscore"
 	"github.com/part-avocado/helios/internal/timeline"
@@ -543,7 +543,7 @@ func gitOut(dir string, args ...string) string {
 	if dir == "" || !exists(dir) {
 		return ""
 	}
-	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).Output()
+	out, err := hidden.Command("git", append([]string{"-C", dir}, args...)...).Output()
 	if err != nil {
 		return ""
 	}

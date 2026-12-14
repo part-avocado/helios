@@ -16,6 +16,7 @@ import (
 	"sync"
 	"syscall"
 
+	"github.com/part-avocado/helios/internal/hidden"
 	"github.com/part-avocado/helios/internal/sources"
 )
 
@@ -135,7 +136,7 @@ func runAcp(args []string) {
 			command[0] = filepath.Join(home, rest)
 		}
 	}
-	cmd := exec.Command(command[0], command[1:]...)
+	cmd := hidden.Command(command[0], command[1:]...)
 	cmd.Stderr = os.Stderr
 	agentIn, err1 := cmd.StdinPipe()
 	agentOut, err2 := cmd.StdoutPipe()

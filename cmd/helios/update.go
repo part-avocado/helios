@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/part-avocado/helios/internal/hidden"
 )
 
 // releasesURL is where the release workflow publishes helios's binaries,
@@ -353,7 +355,7 @@ func autoUpdate(client *http.Client, releases, exe, latest string) error {
 		return err
 	}
 	os.Chmod(try, 0o755)
-	cmd := exec.Command(try, "-version")
+	cmd := hidden.Command(try, "-version")
 	done := make(chan struct{})
 	var out []byte
 	go func() { out, err = cmd.Output(); close(done) }()
