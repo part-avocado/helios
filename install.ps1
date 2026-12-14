@@ -87,7 +87,7 @@
 		}
 		if (-not $want) { throw "checksums.txt has no entry for $asset" }
 		$got = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLower()
-		if ($got -ne $want) { throw 'the download is corrupted (checksum mismatch). Nothing was installed; try again.' }
+		if ($got -ne $want) { throw 'download corrupted (checksum mismatch); nothing installed' }
 
 		New-Item -ItemType Directory -Force -Path $dir | Out-Null
 		$exe = Join-Path $dir 'helios.exe'
@@ -129,7 +129,7 @@
 			# -in ignores case, so True and TRUE count too.
 			if (-not $env:HELIOS_SERVER -or -not $env:HELIOS_KEY) {
 				Write-Host 'Warning: HELIOS_CLOUD is set, but HELIOS_SERVER and HELIOS_KEY are not both set.'
-				Write-Host 'Add them as secrets of this environment, or its hooks will send nothing to your site.'
+				Write-Host 'Add them as secrets of this environment, or its hooks will send nothing.'
 				Write-Host ''
 			}
 			# Naming claude makes its folder on a fresh container; the second run
@@ -143,6 +143,6 @@
 	}
 	if ($newTerminal) {
 		Write-Host ''
-		Write-Host 'Other open terminals need restarting before `helios` works in them.'
+		Write-Host 'Restart open terminals to use `helios`.'
 	}
 }

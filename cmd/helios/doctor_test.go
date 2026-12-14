@@ -44,7 +44,7 @@ func TestDoctor(t *testing.T) {
 			s.whoami, s.name, s.level, s.detail, s.failsDoc = nil, "Site", levelFix, "no site set", true
 		}),
 		with(func(s *state) {
-			s.whoami, s.name, s.level, s.detail, s.failsDoc = refuse(401, "This server needs your sync key."), "Site", levelFix, "does not know this computer's sync key", true
+			s.whoami, s.name, s.level, s.detail, s.failsDoc = refuse(401, "This server needs your sync key."), "Site", levelFix, "does not recognize this computer's sync key", true
 		}),
 		with(func(s *state) {
 			s.whoami, s.name, s.level, s.detail, s.failsDoc = refuse(403, "You are banned until a reviewer lifts it."), "Site", levelFix, "You are banned until a reviewer lifts it.", true
@@ -63,7 +63,7 @@ func TestDoctor(t *testing.T) {
 			s.hookExe, s.name, s.level, s.detail, s.failsDoc = "", "Claude Code hooks", levelFix, "not installed", true
 		}),
 		with(func(s *state) {
-			s.hookExe, s.name, s.level, s.detail, s.failsDoc = "/gone/helios", "Claude Code hooks", levelFix, "/gone/helios, which is no longer there", true
+			s.hookExe, s.name, s.level, s.detail, s.failsDoc = "/gone/helios", "Claude Code hooks", levelFix, "/gone/helios, which is gone", true
 		}),
 		with(func(s *state) {
 			s.queued, s.name, s.level, s.detail = 3, "Waiting", levelNote, "3 records not sent yet"
@@ -173,9 +173,9 @@ func TestDoctorInTheCloud(t *testing.T) {
 		{name: "no key", flag: "CODESPACES", server: true, finding: "Cloud mode", level: levelNote, detail: "CODESPACES is set, but HELIOS_KEY is not", fix: "Add HELIOS_KEY as a secret"},
 		{name: "no key, so no login", flag: "CODESPACES", server: true, finding: "Site", level: levelFix, detail: "no sync key", fix: "Add HELIOS_KEY", noLoginAdvice: true},
 		{name: "no secrets", flag: "HELIOS_CLOUD", finding: "Cloud mode", level: levelNote, detail: "HELIOS_SERVER and HELIOS_KEY are not", fix: "Add HELIOS_SERVER and HELIOS_KEY"},
-		{name: "a key the site forgot", flag: "CLAUDE_CODE_REMOTE", server: true, key: true, stale: true, finding: "Site", level: levelFix, detail: "does not know the sync key in HELIOS_KEY", fix: "Replace HELIOS_KEY", noLastSync: true},
+		{name: "a key the site forgot", flag: "CLAUDE_CODE_REMOTE", server: true, key: true, stale: true, finding: "Site", level: levelFix, detail: "does not recognize the sync key in HELIOS_KEY", fix: "Replace HELIOS_KEY", noLastSync: true},
 		// The same on a machine that is kept, such as an SSH box set up by its environment.
-		{name: "a stale key on an SSH box", server: true, key: true, stale: true, finding: "Site", level: levelFix, detail: "does not know the sync key in HELIOS_KEY", fix: "Replace HELIOS_KEY"},
+		{name: "a stale key on an SSH box", server: true, key: true, stale: true, finding: "Site", level: levelFix, detail: "does not recognize the sync key in HELIOS_KEY", fix: "Replace HELIOS_KEY"},
 		{name: "not a cloud machine", server: true, key: true, finding: "Last sync", level: levelNote, detail: "never", fix: "helios sync"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

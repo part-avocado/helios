@@ -1,11 +1,11 @@
 // helios: records Amp activity in helios's local time-tracking journal.
-// Written by `helios setup`. Rerun it to update this file, and run
-// `helios setup -remove-hooks` to remove it.
+// Written by `helios setup`; rerun it to update, or run
+// `helios setup -remove-hooks` to remove.
 import type { PluginAPI } from '@ampcode/plugin'
 import { spawn } from 'node:child_process'
 
 export const description =
-	'Records when you send a prompt and when Amp finishes, with its token counts and without the prompt text, in the local helios time-tracking journal.'
+	'Records when you prompt and when Amp finishes, with token counts and no prompt text, in the local helios journal.'
 
 const helios = __HELIOS_PATH__
 

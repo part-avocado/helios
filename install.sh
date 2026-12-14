@@ -104,7 +104,7 @@ main() {
 	if [ -z "$got" ]; then
 		fail "sha256sum, shasum, or openssl is needed to verify the download. Nothing was installed."
 	elif [ "$got" != "$want" ]; then
-		fail "the download is corrupted (checksum mismatch). Nothing was installed; try again."
+		fail "download corrupted (checksum mismatch); nothing installed"
 	fi
 
 	mkdir -p "$bin_dir" || fail "could not create $bin_dir"
@@ -130,7 +130,7 @@ main() {
 		if [ -n "$cloud" ]; then
 			if [ -z "${HELIOS_SERVER:-}" ] || [ -z "${HELIOS_KEY:-}" ]; then
 				say "Warning: HELIOS_CLOUD is set, but HELIOS_SERVER and HELIOS_KEY are not both set."
-				say "Add them as secrets of this environment, or its hooks will send nothing to your site."
+				say "Add them as secrets of this environment, or its hooks will send nothing."
 				say ""
 			fi
 			# Naming claude makes its folder on a fresh container; the second run

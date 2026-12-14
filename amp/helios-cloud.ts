@@ -1,8 +1,7 @@
-// helios-cloud: counts Amp threads that run in Amp's cloud toward your
-// helios hours. Put it in your personal Amp plugins, and set HELIOS_SERVER
-// (your helios site) and HELIOS_KEY (your sync key) in Amp's Secrets &
-// Env Vars settings. It does nothing outside Amp's cloud, where the plugin
-// that `helios setup` writes records threads instead.
+// helios-cloud: counts Amp cloud threads toward your helios hours.
+// Add it to your personal Amp plugins, and set HELIOS_SERVER (your helios site)
+// and HELIOS_KEY (your sync key) in Amp's Secrets & Env Vars settings.
+// Does nothing outside Amp's cloud; `helios setup` writes the plugin for that.
 import type { PluginAPI } from '@ampcode/plugin'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -10,7 +9,7 @@ import { mkdir, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 export const description =
-	'Counts time in Amp cloud threads toward your helios hours. Sends when you prompt and when Amp finishes, with its token and line counts and never the prompt text or code, to your helios site. Needs HELIOS_SERVER and HELIOS_KEY.'
+	'Counts Amp cloud threads toward your helios hours. Sends time, token counts, and line counts (never prompt text or code) to your helios site. Needs HELIOS_SERVER and HELIOS_KEY.'
 
 const releases = 'https://github.com/part-avocado/helios/releases'
 /** The first release whose `helios hook amp -relay` sends events to a site. */
@@ -178,7 +177,7 @@ export default function (amp: PluginAPI) {
 			finding.then(
 				() => (here = true),
 				(err) => {
-					amp.logger.log('helios: could not get helios, will try again:', String(err))
+					amp.logger.log('helios: could not download helios, will retry:', String(err))
 					if (helios === finding) helios = undefined
 					failedAt = Date.now()
 				},

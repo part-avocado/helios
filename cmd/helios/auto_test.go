@@ -270,7 +270,7 @@ func TestDoctorShowsAutoChores(t *testing.T) {
 		t.Fatalf("no %s finding", name)
 		return finding{}
 	}
-	if f := find("Auto-update"); f.Level != levelOK || !strings.Contains(f.Detail, "first check") {
+	if f := find("Auto-update"); f.Level != levelOK || !strings.Contains(f.Detail, "not checked yet") {
 		t.Errorf("never checked: %+v", f)
 	}
 	os.WriteFile(filepath.Join(data, "update-checked"), nil, 0o600)
@@ -281,7 +281,7 @@ func TestDoctorShowsAutoChores(t *testing.T) {
 		t.Errorf("not logged in: %+v", f)
 	}
 	os.WriteFile(filepath.Join(data, "server"), []byte("https://site.example\n"), 0o600)
-	if f := find("Auto-sync"); f.Level != levelOK || !strings.Contains(f.Detail, "turn ends") {
+	if f := find("Auto-sync"); f.Level != levelOK || f.Detail != "on" {
 		t.Errorf("logged in: %+v", f)
 	}
 	setAutos("off", "off")

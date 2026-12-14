@@ -30,7 +30,7 @@ func TestLogin(t *testing.T) {
 		{name: "cancelled", polls: []string{`{"status":"denied"}`}, wantErr: "cancelled on the site"},
 		{name: "refused", polls: []string{"410 That login has expired or was used already."}, wantErr: "That login has expired"},
 		{name: "a page elsewhere", url: "https://evil.example/connect", wantErr: "unexpected page"},
-		{name: "a site without login", url: "404", wantErr: "no `helios login` yet"},
+		{name: "a site without login", url: "404", wantErr: "doesn't support `helios login`"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

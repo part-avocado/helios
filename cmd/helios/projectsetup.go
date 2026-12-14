@@ -83,7 +83,7 @@ func setupToolProject(dir, tool string, yes, remove bool) error {
 			script := `[ -z "$HELIOS_KEY" ] || { ` + projectInstall + `; exec helios "$@" ` + projectFlag + `; }`
 			next = renderOpenCodePluginWith("sh", []string{"-c", script, "helios-project"})
 			next = bytes.Replace(next, []byte("records OpenCode activity in helios's local time-tracking journal"), []byte("records this repository's OpenCode sessions on a cloud machine"), 1)
-			next = bytes.Replace(next, []byte("Written by `helios setup`. Rerun it to update this file, and run\n// `helios setup -remove-hooks opencode` to remove it."), []byte("Written by `helios setup opencode -project`; `-remove-hooks` removes it.\n// It does nothing unless HELIOS_KEY is set, and only records on a cloud machine."), 1)
+			next = bytes.Replace(next, []byte("Written by `helios setup`. Rerun it to update this file, and run\n// `helios setup -remove-hooks opencode` to remove it."), []byte("Written by `helios setup opencode -project`; `-remove-hooks` removes it.\n// Does nothing unless HELIOS_KEY is set."), 1)
 			changed = !bytes.Equal(old, next)
 		}
 	default:

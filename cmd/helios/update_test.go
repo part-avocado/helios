@@ -216,7 +216,7 @@ func TestAutoUpdate(t *testing.T) {
 				if string(got) != c.script || string(old) != "old helios" {
 					t.Errorf("installed %q, kept %q; want the release and the old one", got, old)
 				}
-				if n := updateNotice(); !strings.Contains(n, "updated itself from v0.9.0 to v0.10.0") {
+				if n := updateNotice(); !strings.Contains(n, "Autoupdated from v0.9.0 to v0.10.0") {
 					t.Errorf("notice %q", n)
 				}
 				return
