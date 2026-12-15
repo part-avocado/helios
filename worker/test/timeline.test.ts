@@ -28,9 +28,10 @@ test('the shared progress cases give the same engaged time as in Go, in the day 
 			]),
 		)
 		recs.push(...c.commits.map(([project, s], i) => rec(s, { project, sha: `c${i}`, added: 3, removed: 1 })))
-		const day = totals(recs, 0, 86_400_000)
-		assert.deepEqual([day.witnessed / 1000, day.unwitnessed], [c.engaged, 0], c.name)
-		assert.equal(blocks(recs, 0, 86_400_000).reduce((n, b) => n + b.engaged, 0) / 1000, c.engaged, `${c.name}: blocks`)
+		// Worked out a day at a time, as the site does, so a run across midnight checks that the days add up to it.
+		const days = [0, 86_400_000].map((from) => totals(recs, from, from + 86_400_000))
+		assert.deepEqual([days.reduce((n, d) => n + d.witnessed, 0) / 1000, days.reduce((n, d) => n + d.unwitnessed, 0)], [c.engaged, 0], c.name)
+		assert.equal([0, 86_400_000].flatMap((from) => blocks(recs, from, from + 86_400_000)).reduce((n, b) => n + b.engaged, 0) / 1000, c.engaged, `${c.name}: blocks`)
 	}
 })
 

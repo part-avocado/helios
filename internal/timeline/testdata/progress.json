@@ -96,5 +96,17 @@
 		"runs": [{"project": "a", "session": "s", "from": 0, "every": 120, "reply": 60, "count": 120}],
 		"commits": [["b", 3600], ["b", 7200], ["b", 10800], ["b", 14400]],
 		"engaged": 4935
+	},
+	{
+		"name": "the first case across midnight: the two days add up to the run, with no second grace after midnight",
+		"runs": [{"project": "a", "session": "s", "from": 79200, "every": 480, "reply": 180, "count": 30}],
+		"commits": [],
+		"engaged": 4875
+	},
+	{
+		"name": "a commit just after midnight proves the hours before it",
+		"runs": [{"project": "a", "session": "s", "from": 79200, "every": 480, "reply": 180, "count": 30}],
+		"commits": [["a", 86640]],
+		"engaged": 10455
 	}
 ]

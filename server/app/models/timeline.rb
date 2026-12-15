@@ -21,8 +21,11 @@ module Timeline
   # The version of these rules, stamped on what they compute (prompt_days.rules).
   # 3: time on two projects at once is shared between them, and a day is held
   # to DAY_CAP. 4: time no commit proves counts at 1/UNPROVEN. 5: a day keeps
-  # its part of a turn, and of a commit's proof, that crosses midnight. A
-  # sealed day keeps the version it was last worked out under.
+  # its part of a turn, and of a commit's proof, that crosses midnight, and
+  # progress proves whole stretches before they're cut to the day, so the days
+  # a run crosses add up to it, as in Go. Go has no version number: its rules
+  # are these, worked out over its whole window. A sealed day keeps the version
+  # it was last worked out under.
   RULES = 5
   COMPOSE = 5 * 60_000
   WATCH_FULL = 3 * 60_000
@@ -203,6 +206,8 @@ module Timeline
     out.select { |s| s[:end] > s[:start] }
   end
 
+  def clip(stretches, from, to) = stretches.map { |s| s.merge(start: [s[:start], from].max, end: [s[:end], to].min) }.select { |s| s[:end] > s[:start] }
+
   # prove cuts one project's stretches down where no progress proves them.
   def prove(stretches, progress)
     regions = unproven(merge(stretches), progress)
@@ -275,8 +280,7 @@ module Timeline
       sorted = stable_sort(list) { |r| r["t"] }
       k = kinds(sorted)
       project = sorted.find { |r| r["project"].to_s != "" }&.dig("project") || ""
-      clipped = credit(sorted).map { |s| s.merge(start: [s[:start], from].max, end: [s[:end], to].min) }.select { |s| s[:end] > s[:start] }
-      (by_project[project] ||= []).concat(clipped)
+      (by_project[project] ||= []).concat(credit(sorted))
       p = (t[:projects][project] ||= { witnessed: 0, unwitnessed: 0, prompts: 0 })
       sorted.each_with_index do |r, i|
         next if r["t"] < from || r["t"] >= to
@@ -291,8 +295,10 @@ module Timeline
         t[:lines_removed] += r["removed"] || 0
       end
     end
+    # Progress proves whole stretches, and only then are they cut to [from, to),
+    # so the days a run crosses add up to the run, as in Go.
     commits = commit_times(all_recs)
-    by_project.each_key { |project| all.concat(by_project[project] = prove(by_project[project], commits[project] || [])) }
+    by_project.each_key { |project| all.concat(by_project[project] = clip(prove(by_project[project], commits[project] || []), from, to)) }
     t.merge!(union(all))
     split_projects(by_project).each { |project, share| t[:projects][project].merge!(share) }
     cap_day(t, to - from)
@@ -434,10 +440,11 @@ module Timeline
     sessions_of(recs).each_value do |list|
       sorted = stable_sort(list) { |r| r["t"] }
       project = sorted.find { |r| r["project"].to_s != "" }&.dig("project") || ""
-      p = (by_project[project] ||= { s: [], recs: [] })
+      p = (by_project[project] ||= { s: [], whole: [], recs: [] })
       credit(sorted).each do |st|
         start = [st[:start], from].max
         finish = [st[:end], to].min
+        p[:whole] << st.merge(tool: sorted[0]["tool"])
         p[:s] << { start: start, end: finish, tool: sorted[0]["tool"] } if finish > start
       end
       timed_recs = sorted.select { |r| timed?(r) }
@@ -459,7 +466,7 @@ module Timeline
         end
       end
       # A block spans the clock time worked; engaged is what of it progress proved.
-      proved = prove(s, commits[project] || [])
+      proved = clip(prove(stable_sort(v[:whole]) { |x| x[:start] }, commits[project] || []), from, to)
       mine.each do |b|
         spans = proved.select { |x| x[:start] >= b[:start] && x[:end] <= b[:end] }
         b[:engaged] = merge(spans).sum { |x| x[:end] - x[:start] }
