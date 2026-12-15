@@ -360,11 +360,18 @@ class Hub
   # then forgets the working copy of sealed days. It returns the days it wrote.
   def flush = synchronize { write_days }
 
+  # A turn or a commit's proof can cross midnight, so a day is worked out with
+  # the records of the days beside it, and a changed day with records within
+  # Timeline::LEAD of an edge works out the day across that edge again too:
+  # one the working copy holds, after the person's latest submission.
   def write_days
-    days = DB.all("SELECT day FROM hub_dirty WHERE user_id = ? ORDER BY day", user_id).map { |r| r[:day] }
+    dirty = DB.all("SELECT day FROM hub_dirty WHERE user_id = ? ORDER BY day", user_id).map { |r| r[:day] }
+    held = dirty.to_h { |day| [day, held_lines(day)] }
+    near = dirty.flat_map { |day| edges_worked(day, held[day]) }.uniq - dirty
+    near = after_lock(near).select { |d| (held[d] = held_lines(d)).any? }
+    days = (dirty + near).sort
     days.each do |day|
-      lines = DB.all("SELECT rec FROM hub_recs WHERE user_id = ? AND day = ? ORDER BY t, computer, tool, session, event", user_id, day).map { |r| r[:rec] }
-      write_day(day, lines)
+      write_day(day, held[day], [-1, 1].flat_map { |n| beside(Hub.shift(day, n), held) })
       DB.run("DELETE FROM hub_dirty WHERE user_id = ? AND day = ?", user_id, day)
     end
     touched = days.flat_map { |day| DB.all("SELECT DISTINCT computer FROM hub_recs WHERE user_id = ? AND day = ?", user_id, day).map { |r| r[:computer] } }.uniq
@@ -381,6 +388,33 @@ class Hub
     days
   end
 
+  def held_lines(day) = DB.all("SELECT rec FROM hub_recs WHERE user_id = ? AND day = ? ORDER BY t, computer, tool, session, event", user_id, day).map { |r| r[:rec] }
+
+  # beside is a neighboring day's records: those of a day being written, or from
+  # the working copy, or else storage, which alone holds a sealed day; none for a day not begun.
+  def beside(day, held)
+    return held[day] if held.key?(day)
+    lines = held_lines(day)
+    lines = (read_day(day) || "").split("\n").reject(&:empty?) if lines.empty? && day <= Helios.day_of(Helios.now_ms + DAY)
+    held[day] = lines
+  end
+
+  # edges_worked is the days across each edge of day that its records come within Timeline::LEAD of.
+  def edges_worked(day, lines)
+    recs = lines.map { |l| JSON.parse(l) }
+    start = Hub.day_start(day, recs)
+    times = recs.map { |r| r["t"] }
+    [*(times.any? { |t| t < start + Timeline::LEAD } ? [Hub.shift(day, -1)] : []), *(times.any? { |t| t >= start + DAY - Timeline::LEAD } ? [Hub.shift(day, 1)] : [])]
+  end
+
+  # after_lock leaves out the days up to the person's latest submission, which stay as they were worked out.
+  def after_lock(days)
+    lock = days.any? ? DB.first(*Submissions.lock_query(user_id))&.dig(:t) : nil
+    lock ? days.select { |d| d > Helios.day_of(lock) } : days
+  end
+
+  def self.shift(day, n) = Helios.day_of(Helios.parse_time(day) + n * DAY)
+
   # day_start is when a day of records begins. Records are filed in a day by
   # the offset the account had then; the day's window is the one most were filed under.
   def self.day_start(day, recs)
@@ -390,14 +424,17 @@ class Hub
     Helios.parse_time(day) - offset * 60_000
   end
 
-  # write_day writes one day's records to storage, and its totals and commits to the database.
-  def write_day(day, lines)
+  # write_day writes one day's records to storage, and its totals and commits
+  # to the database. around is the records of the days beside it, which only
+  # complete the turns and proof that cross its edges.
+  def write_day(day, lines, around = [])
     body = lines.join("\n") + "\n"
     Store.put_text(Hub.day_key(user_id, day), body)
     hash = Helios.sha256_hex(body)
     recs = lines.map { |l| JSON.parse(l) }
     from = Hub.day_start(day, recs)
-    rows = [["", recs]] + recs.map { |r| r["computer"] }.uniq.map { |c| [c, recs.select { |r| r["computer"] == c }] }
+    all = recs + around.map { |l| JSON.parse(l) }
+    rows = [["", all]] + recs.map { |r| r["computer"] }.uniq.map { |c| [c, all.select { |r| r["computer"] == c }] }
     now = Helios.now_ms
     DB.batch(rows.map do |computer, list|
       s = Timeline.totals(list, from, from + DAY)

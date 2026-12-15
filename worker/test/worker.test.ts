@@ -2006,7 +2006,7 @@ test('a day past 16 hours is cut to them, and reviewers still see what its recor
 	const { results } = await env.DB.prepare(`SELECT computer_id, witnessed_seconds + unwitnessed_seconds AS s, uncapped_seconds, rules FROM prompt_days WHERE user_id = ? AND day = ? ORDER BY computer_id`).bind(id, day).all<{ computer_id: string; s: number; uncapped_seconds: number; rules: number }>()
 	// Each turn earns 3 minutes 30 of watching and, but for the first, a minute of writing the next prompt.
 	const held = 240 * 210 + 239 * 60
-	assert.deepEqual(results, [{ computer_id: '', s: 16 * 3600, uncapped_seconds: held, rules: 4 }, { computer_id: 'td-0000000000b1', s: 16 * 3600, uncapped_seconds: held, rules: 4 }])
+	assert.deepEqual(results, [{ computer_id: '', s: 16 * 3600, uncapped_seconds: held, rules: 5 }, { computer_id: 'td-0000000000b1', s: 16 * 3600, uncapped_seconds: held, rules: 5 }])
 	const stats = (await (await call('/api/review/stats?slack=UMARATHON&flags=true', { cookie: admin })).json()) as { days: { date: string; witnessed_seconds: number; unwitnessed_seconds: number; uncapped_seconds?: number }[]; flags: { kind: string; text: string }[] }
 	assert.deepEqual(stats.days.map((d) => [d.date, d.witnessed_seconds + d.unwitnessed_seconds, d.uncapped_seconds]), [[day, 16 * 3600, held]])
 	const long = stats.flags.find((f) => f.kind === 'long-day')
@@ -2114,8 +2114,10 @@ test('cloud-only work has work blocks, its usage counts once, and the old Amp-cl
 	type Seen = { computers: { id: string }[]; activity: { key: string; engaged_seconds: number; first_active: number; last_active: number; blocks: number[][] }[] }
 	const seen = (await (await call(`/api/review/person?slack=${slack_id}`, { cookie: admin })).json()) as Seen
 	assert.deepEqual(seen.computers.map((c) => c.id), ['cloud'])
-	// The records' work blocks, which no computers row holds, and not the report's copy of the first of them.
-	assert.deepEqual(seen.activity.map((p) => [p.key, p.engaged_seconds, p.blocks.length, p.first_active]), [[repo, 210, 1, now - 900_000]])
+	// The records' work blocks, which no computers row holds, and not the report's copy of the first of them:
+	// one block, or one each side of midnight (UTC) when the run falls just after it, with none of its time lost.
+	const days = new Set([now - 900_000, start + 90_000].map((t) => Math.floor(t / 86_400_000))).size
+	assert.deepEqual(seen.activity.map((p) => [p.key, p.engaged_seconds, p.blocks.length, p.first_active]), [[repo, 210, days, now - 900_000]])
 	assert.equal(new Set(seen.activity[0]!.blocks.map((b) => b[9])).size, 1, 'one computer sent them')
 
 	// The public API dates the project from them too.

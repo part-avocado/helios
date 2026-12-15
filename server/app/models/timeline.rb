@@ -20,9 +20,10 @@
 module Timeline
   # The version of these rules, stamped on what they compute (prompt_days.rules).
   # 3: time on two projects at once is shared between them, and a day is held
-  # to DAY_CAP. 4: time no commit proves counts at 1/UNPROVEN. A sealed day
-  # keeps the version it was last worked out under.
-  RULES = 4
+  # to DAY_CAP. 4: time no commit proves counts at 1/UNPROVEN. 5: a day keeps
+  # its part of a turn, and of a commit's proof, that crosses midnight. A
+  # sealed day keeps the version it was last worked out under.
+  RULES = 5
   COMPOSE = 5 * 60_000
   WATCH_FULL = 3 * 60_000
   WATCH = 5 * 60_000

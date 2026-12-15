@@ -194,7 +194,7 @@ test('capDay keeps what a cut day held, and a cut day is flagged as a long one',
 	const cut = flags([], [{ day: '2026-11-20', witnessed_seconds: 3 * 3600, uncapped_seconds: 18 * 3600 }, { day: '2026-11-21', witnessed_seconds: 16 * 3600 }, { day: '2026-11-22', witnessed_seconds: 15 * 3600, uncapped_seconds: null }])
 	assert.deepEqual(cut.map((f) => f.kind), ['long-day'])
 	assert.match(cut[0]!.text, /on 2026-11-20 \(18 hours recorded\), 2026-11-21\.$/)
-	assert.equal(RULES, 4)
+	assert.equal(RULES, 5)
 })
 
 test('an interrupted turn earns its gap as watching, up to 3 minutes, and silent prompts can\'t be padded', () => {

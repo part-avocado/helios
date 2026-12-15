@@ -71,6 +71,33 @@ class HubTest < ActiveSupport::TestCase
     assert_equal [["codex", 180], ["claude-code", 60]], tools.map { |t| [t["tool"], t["engaged_seconds"]] }
   end
 
+  test "a turn across midnight keeps its time on both days, even when its end arrives after its start was written" do
+    midnight = @noon + Hub::DAY / 2
+    rec = ->(t, event, human) { JSON.generate(t: Time.at(t / 1000.0).utc.iso8601(3), tool: "amp", event: event, session: "T-1", project: "p", human: human, judged: 6, real: 6) }
+    seconds = ->(day) { r = DB.first("SELECT witnessed_seconds + unwitnessed_seconds AS s FROM prompt_days WHERE user_id = ? AND computer_id = '' AND day = ?", @user, day); r && r[:s] }
+    # Prompted 3 minutes before midnight; the reply ends a minute after it.
+    Hub.for(@user).add(Reports::CLOUD, 0, [rec.(midnight - 180_000, "UserPromptSubmit", true)])
+    Hub.for(@user).flush
+    Hub.for(@user).add(Reports::CLOUD, 0, [rec.(midnight + 60_000, "Stop", false)])
+    Hub.for(@user).flush
+    # Watched in full for 3 minutes, then at half: the same 210 seconds as the turn at noon.
+    assert_equal [180, 30], [seconds.(Helios.day_of(midnight - 1)), seconds.(Helios.day_of(midnight))]
+    assert_equal Timeline::RULES, DB.first("SELECT rules FROM prompt_days WHERE user_id = ? AND computer_id = '' AND day = ?", @user, Helios.day_of(midnight - 1))[:rules]
+  end
+
+  test "a day up to the latest submission isn't worked out again for a turn that crosses into the next" do
+    midnight = @noon + Hub::DAY / 2
+    rec = ->(t, event, human) { JSON.generate(t: Time.at(t / 1000.0).utc.iso8601(3), tool: "amp", event: event, session: "T-2", project: "p", human: human, judged: 6, real: 6) }
+    Hub.for(@user).add(Reports::CLOUD, 0, [rec.(midnight - 180_000, "UserPromptSubmit", true)])
+    Hub.for(@user).flush
+    before = DB.first("SELECT * FROM prompt_days WHERE user_id = ? AND computer_id = '' AND day = ?", @user, Helios.day_of(midnight - 1))
+    DB.run("INSERT INTO submitted_hours (id, user_id, project_key, project_name, from_t, submitted_at, witnessed_seconds, unwitnessed_seconds, prompts, days, records, records_key, records_sha256) VALUES (?, ?, 'p', 'p', 0, ?, 0, 0, 1, '[]', 1, 'k', 'h')",
+      SecureRandom.hex(4), @user, midnight - 30_000)
+    Hub.for(@user).add(Reports::CLOUD, 0, [rec.(midnight + 60_000, "Stop", false)])
+    Hub.for(@user).flush
+    assert_equal before, DB.first("SELECT * FROM prompt_days WHERE user_id = ? AND computer_id = '' AND day = ?", @user, Helios.day_of(midnight - 1))
+  end
+
   test "a restart before the flush loses nothing" do
     post("a")
     Hub.for(@user).flush

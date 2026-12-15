@@ -42,7 +42,9 @@ module Submissions
         start = Hub.day_start(row[:day], recs)
         lo, hi = [start, from].max, [start + DAY, now].min
         next if hi <= lo
-        p = Timeline.totals(recs, lo, hi)[:projects][key] or next
+        # The days beside it complete the turns and proof that cross its edges (Hub#write_days).
+        around = [-1, 1].flat_map { |n| (Store.get_text(Hub.day_key(user_id, Hub.shift(row[:day], n))) || "").split("\n").reject(&:empty?).map { |l| JSON.parse(l) } }
+        p = Timeline.totals(recs + around, lo, hi)[:projects][key] or next
         totals = [Timeline.js_round(p[:witnessed] / 1000.0), Timeline.js_round(p[:unwitnessed] / 1000.0), p[:prompts]]
         rules = Timeline::RULES
       end
