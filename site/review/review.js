@@ -511,7 +511,7 @@ function projectPage(name, back, whole, here, query) {
 			<div class="pchart-top"><div class="pchips" role="group" aria-label="Chart series">${SERIES.map((s) => `<button type="button" data-series="${s.id}" aria-pressed="${shown.has(s.id)}" style="--c: var(--s-${s.id})"${total[s.id] ? '' : ` class="empty" title="${cropped ? 'No data in range' : 'No project data'}"`}><i></i>${s.name}${total[s.id] ? '' : ': none'}</button>`).join('')}</div>${cutButton()}</div>
 			<div class="plegend" id="plegend"></div>
 			<div class="pchart" id="pchart"></div>
-			<p class="muted fine">All times in your time zone. Chart by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts™</a>, copyright (c) 2025 TradingView, Inc.</p>
+			<p class="muted fine">${matchMedia('(pointer: coarse)').matches ? 'Pinch to zoom, swipe sideways to move.' : `${KEYS[0] === '⌘' ? '⌘' : 'Ctrl'} + scroll or pinch to zoom, drag to move.`} All times in your time zone. Chart by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts™</a>, copyright (c) 2025 TradingView, Inc.</p>
 		</div>
 		<ul class="act-checks">${checks(bl).map(([kind, text, more]) => `<li class="${kind}"><b>${esc(text)}</b>${more ? ` <span>${esc(more)}</span>` : ''}</li>`).join('')}</ul>
 		<div class="act-grid">
@@ -559,9 +559,37 @@ function drawProject(p, range = null) {
 		layout: { background: { type: 'solid', color: v('panel') }, textColor: v('muted'), fontFamily: v('sans'), fontSize: 12, attributionLogo: false, panes: { separatorColor: v('line'), separatorHoverColor: v('line-2') } },
 		grid: { vertLines: { visible: false }, horzLines: { color: v('line') } },
 		rightPriceScale: { borderVisible: false },
-		timeScale: { borderColor: v('line'), timeVisible: s.step === 3600, rightOffset: 4 },
+		// The chart never pans or zooms out past the project's first and last step.
+		timeScale: { borderColor: v('line'), timeVisible: s.step === 3600, fixLeftEdge: true, fixRightEdge: true },
 		crosshair: { mode: 0, vertLine: { color: v('line-2'), labelBackgroundColor: v('panel-2') }, horzLine: { color: v('line-2'), labelBackgroundColor: v('panel-2') } },
+		// The wheel and an up-and-down swipe scroll the page, not the chart (see el.onwheel).
+		handleScroll: { mouseWheel: false, vertTouchDrag: false },
+		handleScale: { mouseWheel: false },
 	})
+	// Over the chart, Ctrl or ⌘ with the wheel, or a trackpad pinch, zooms
+	// around the pointer, and a sideways swipe or Shift-wheel moves along.
+	// Any other wheel scrolls the page. Safari on a Mac pinches with gesture
+	// events instead; on a phone the chart reads the touches itself.
+	let gesture = 0
+	const zoom = (x, k) => {
+		const ts = chart.timeScale(), r = ts.getVisibleLogicalRange(), at = ts.coordinateToLogical(x)
+		if (r && at != null) ts.setVisibleLogicalRange({ from: at - (at - r.from) * k, to: at + (r.to - at) * k })
+	}
+	el.onwheel = (e) => {
+		const px = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? el.clientWidth : 1
+		const dx = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * px, dy = e.shiftKey ? 0 : e.deltaY * px
+		const pinch = e.ctrlKey || e.metaKey
+		if (!pinch && Math.abs(dx) <= Math.abs(dy)) return
+		e.preventDefault()
+		if (pinch) return gesture || zoom(e.clientX - el.getBoundingClientRect().left, Math.exp(Math.max(-40, Math.min(40, dy)) / 100))
+		const ts = chart.timeScale(), r = ts.getVisibleLogicalRange(), d = r && (dx * (r.to - r.from)) / ts.width()
+		if (r) ts.setVisibleLogicalRange({ from: r.from + d, to: r.to + d })
+	}
+	el.ongesturestart = el.ongesturechange = el.ongestureend = navigator.maxTouchPoints ? null : (e) => {
+		e.preventDefault()
+		if (e.type === 'gesturechange') zoom(e.clientX - el.getBoundingClientRect().left, gesture / e.scale)
+		gesture = e.type === 'gestureend' ? 0 : e.scale
+	}
 	const pct = { type: 'custom', minMove: 0.1, formatter: (x) => `${Math.round(x)}%` }
 	const whole = () => ({ priceRange: { minValue: 0, maxValue: 100 } })
 	// The series turned on that have anything to draw: each a line on top, and its own pane of days below.

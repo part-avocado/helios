@@ -745,7 +745,7 @@ function chartCuts() {
 
 function applyCutMode() {
 	$('pchart')?.classList.toggle('cutting', cutting)
-	drawn?.chart.applyOptions({ handleScroll: { pressedMouseMove: !cutting, horzTouchDrag: !cutting, vertTouchDrag: !cutting } })
+	drawn?.chart.applyOptions({ handleScroll: { pressedMouseMove: !cutting, horzTouchDrag: !cutting } })
 }
 
 function setCutting(on) {
