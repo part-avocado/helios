@@ -81,7 +81,7 @@
 			<div id="setup-steps"><span class="skeleton block"></span></div>
 			<h3 data-i18n="settings.sync.h3">Sync keys</h3>
 			<p class="muted" data-i18n="settings.sync.lead">Each source has its own sync key, added by <code>helios login</code>. To read stats from a script, make a <a href='#api'>read key</a>.</p>
-			<form class="key-form" id="sync-key-form">
+			<form class="key-form fieldrow" id="sync-key-form">
 				<label class="field"><span data-i18n="settings.keyUse">Key name</span><input name="name" maxlength="60" autocomplete="off" placeholder="work laptop" data-i18n-attr="placeholder:settings.sync.placeholder" required></label>
 				<button class="btn small primary" data-i18n="settings.sync.make">New sync key</button>
 			</form>
@@ -100,7 +100,7 @@
 				</div>
 				<button class="btn small" type="button" id="pic-refresh" data-i18n="settings.profile.avatarRefresh">Update from Slack</button>
 			</div>
-			<form class="key-form" id="handle-form">
+			<form class="key-form fieldrow" id="handle-form">
 				<label class="field"><span data-i18n="settings.profile.handle">Handle</span><input name="handle" id="handle" minlength="3" maxlength="30" autocomplete="off" spellcheck="false" required></label>
 				<button class="btn small primary" data-i18n="settings.profile.saveHandle">Save</button>
 			</form>
@@ -149,7 +149,7 @@
 		<section class="pane" id="api" hidden>
 			<h2 data-i18n="settings.api.h2">API</h2>
 			<p class="muted" data-i18n="settings.api.lead">A read key lets a script or site read your stats. It can't change anything.</p>
-			<form class="key-form" id="api-form">
+			<form class="key-form fieldrow" id="api-form">
 				<label class="field"><span data-i18n="settings.keyUse">Key name</span><input name="name" maxlength="60" autocomplete="off" placeholder="portfolio site" data-i18n-attr="placeholder:settings.api.placeholder" required></label>
 				<button class="btn small primary" data-i18n="settings.api.make">New read key</button>
 			</form>

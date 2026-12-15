@@ -223,7 +223,7 @@
 			<h3>${t('sato.p.repos')}</h3>
 			<ul class="s-repos">${repos.map((r) => `<li><a href="https://${esc(r)}" rel="nofollow noopener">${esc(r)}</a>${mine ? `<button type="button" class="s-x" data-remove="${esc(r)}">${t('project.repos.remove')}</button>` : ''}</li>`).join('') || `<li class="s-none">${t('sato.p.reposNone')}</li>`}</ul>`
 		if (mine) {
-			html += `<form class="s-add"><input name="repo" autocomplete="off" spellcheck="false" placeholder="github.com/owner/name" aria-label="${esc(t('project.repos.label'))}" required><button class="btn small">${t('project.repos.add')}</button></form>
+			html += `<form class="s-add fieldrow"><input name="repo" autocomplete="off" spellcheck="false" placeholder="github.com/owner/name" aria-label="${esc(t('project.repos.label'))}" required><button class="btn small">${t('project.repos.add')}</button></form>
 				<p class="s-msg${saying.bad ? ' bad' : ''}" role="status"${saying.key === p.key && saying.text ? '' : ' hidden'}>${esc(saying.key === p.key ? saying.text : '')}</p>
 				<div class="s-switch"><button type="button" class="s-tg" role="switch" aria-checked="${mine.shown}" aria-labelledby="s-pub-label" data-public></button><div><span id="s-pub-label">${t('project.public')}</span><p>${t(mine.shown ? 'sato.p.on' : 'sato.p.off')}</p></div></div>`
 		}

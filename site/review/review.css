@@ -135,19 +135,28 @@ table.people a.flag { display: inline-block; min-width: 22px; padding: 0 7px; bo
 .attention details { margin-top: 6px; font-size: 14px; }
 .attention summary { color: var(--muted); cursor: pointer; }
 .log-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 14px; }
-.log-head h2 { margin: 0; }
+#log-panel .log-head h2 { margin: 0; } /* the looks give a panel's heading a margin below */
 .log-head .seg { margin-left: 0; }
-.log-head #download { margin-left: auto; }
+.log-head #download { align-self: stretch; height: auto; margin-left: auto; } /* as tall as the tabs beside it */
 /* The log's filters: a span of time, an order, and which computers. */
 .log-filters { margin-bottom: 14px; }
-.log-filters > label { width: 210px; }
-.log-filters > label:has(select) { width: auto; }
-.log-filters select { width: 150px; }
-.log-filters > label > input, .log-filters select { height: 36px; font-size: 14px; }
+.log-filters > label > input, .log-filters select { font-size: 14px; }
+.log-filters > label { flex: 1 1 172px; width: auto; min-width: 172px; max-width: 230px; } /* narrower clips the time */
+.log-filters > label:has(select) { flex: none; }
+.log-filters select { width: 136px; }
+.log-filters .log-pick { flex: 1 1 150px; max-width: 220px; }
+/* Too narrow for one line: the dates on one, then the rest, so Search stays beside Computers. */
+#log-panel { container: log / inline-size; }
+@container log (max-width: 800px) {
+	.log-filters::after { content: ""; order: 1; flex-basis: 100%; margin-top: -10px; }
+	.log-filters > :nth-child(n+3) { order: 2; }
+	.log-filters > label, .log-filters .log-pick { max-width: none; }
+}
+.log-filters .btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .log-pick { position: relative; display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
 /* Drawn as a list to pick from, as base.css draws a select. */
 .log-pick summary {
-	display: flex; align-items: center; width: 190px; height: 36px; padding: 0 34px 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-md);
+	display: flex; align-items: center; height: var(--control); padding: 0 34px 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-md);
 	background-color: var(--bg); color: var(--text); font: 14px var(--sans); list-style: none; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 	background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
 	background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px; background-repeat: no-repeat;
@@ -216,8 +225,10 @@ table.data.mini td.down { color: var(--bad); }
 	.lookup input { flex: 1; min-width: 0; width: auto; }
 	.log p, .log details { margin-left: 0; }
 	.log-head #download { margin-left: 0; }
-	.log-filters > label, .log-filters select, .log-pick, .log-pick summary { flex: 1 1 40%; width: auto; min-width: 0; }
+	.log-filters > label, .log-filters select, .log-filters .log-pick { flex: 1 1 40%; width: auto; min-width: 0; max-width: none; }
 	.log-filters > label:not(:has(select)) { flex-basis: 100%; }
+	.log-filters .rv-actions { flex-basis: 100%; }
+	.log-filters .rv-actions .btn { flex: 1; }
 	.log time { margin-left: 0; width: 100%; }
 }
 .review .stat .value { font-size: 26px; }
@@ -315,9 +326,8 @@ svg.spark .s-committed { stroke: var(--important); }
 .review > .pcrop { margin-bottom: 16px; }
 .pcrop { align-items: flex-end; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--card-shadow); }
 .pcrop label { width: 160px; }
-.pcrop input { height: 36px; font-size: 14px; }
+.pcrop input { font-size: 14px; }
 .pcrop-btns { display: flex; flex-wrap: wrap; gap: 6px; }
-.pcrop-btns .btn { height: 34px; }
 .pcrop-note { margin-left: auto; align-self: center; font-size: 13px; color: var(--faint); }
 .pcrop-note.on { color: var(--accent); font-weight: 600; }
 @media (max-width: 640px) { .pcrop label { flex: 1 1 40%; width: auto; min-width: 0; } .pcrop-btns { width: 100%; } .pcrop-note { margin-left: 0; width: 100%; } }
@@ -365,13 +375,13 @@ button.copyable:hover code { text-decoration: underline; }
 
 /* The bar over a person's projects */
 .ptools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
-.pfind { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; max-width: 360px; height: 36px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); color: var(--faint); cursor: text; }
+.pfind { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; max-width: 360px; height: var(--control); padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); color: var(--faint); cursor: text; }
 .pfind svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .pfind:focus-within { border-color: var(--accent); }
 .pfind input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font: 14px var(--sans); color: var(--text); }
 .pfind input::-webkit-search-cancel-button { display: none; }
 .psort { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.psort select { height: 36px; font-size: 14px; }
+.psort select { font-size: 14px; }
 .pcount { font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .ptools-end { display: flex; gap: 6px; margin-left: auto; }
 .ptools kbd, .tally-btn kbd { background: var(--panel-2); }
@@ -443,16 +453,16 @@ svg.tl-strip.keeping rect.sel { fill: color-mix(in srgb, var(--good) 35%, transp
 .tl-note { margin: 6px 0 0; font-size: 12px; color: var(--faint); }
 .tl-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tl-range label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-.tally input[type="datetime-local"], .tl-add select { width: 100%; height: 34px; padding-left: 8px; font-size: 13px; }
+.tally input[type="datetime-local"], .tl-add select { width: 100%; height: var(--control-sm); padding-left: 8px; font-size: 13px; }
 .tl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tl-chips button { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; font: 500 12px var(--sans); color: var(--muted); cursor: pointer; }
 .tl-chips button:hover { border-color: var(--line-2); color: var(--text); }
 .tl-cuts { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
 .tl-cuts li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
 .tl-cuts small { grid-column: 1 / -1; font-size: 12px; color: var(--faint); }
-.tl-body > section > .btn, .tl-item .btn { height: 30px; padding: 0 12px; font-size: 13px; }
+.tl-body > section > .btn, .tl-item .btn { padding: 0 12px; font-size: 13px; }
 .tl-add { display: flex; gap: 6px; margin-top: 8px; }
-.tl-add .btn { flex: none; height: 34px; font-size: 13px; }
+.tl-add .btn { flex: none; font-size: 13px; }
 .tl-body > .fine { margin: 22px 0 0; font-size: 12px; line-height: 1.5; }
 
 /* The tally's total, when the panel is closed */

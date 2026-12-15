@@ -55,6 +55,9 @@
 	--r-md: 10px;
 	--radius: 14px;
 	--r-lg: 20px;
+	/* How tall a field and a button are; a .btn.small is --control-sm. Each look sets its own. */
+	--control: 40px;
+	--control-sm: 36px;
 	/* Rows in a table or a list are parted by hairlines. */
 	--sep: 1px solid var(--line);
 	--card-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
@@ -150,13 +153,13 @@ html[data-theme="light"] .theme .moon { display: block; }
 
 /* Buttons */
 /* One primary button a view, for what the visitor most likely came to do. */
-.btn { --btn: var(--panel); display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--btn); color: var(--text); font: 600 15px var(--sans); letter-spacing: -0.005em; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.btn { --btn: var(--panel); display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--control); padding: 0 18px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--btn); color: var(--text); font: 600 15px var(--sans); letter-spacing: -0.005em; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
 /* A button rises under the pointer and sinks when pressed. */
 .btn:hover { border-color: color-mix(in srgb, var(--line-2) 60%, var(--text)); background: color-mix(in srgb, var(--btn) 94%, var(--text)); text-decoration: none; transform: translateY(-1px); }
 .btn:active { background: color-mix(in srgb, var(--btn) 88%, var(--text)); transform: translateY(1px); }
 .btn.primary { --btn: var(--ink); border-color: var(--btn); color: var(--on-ink); }
 .btn.primary:hover, .btn.danger.fill:hover { border-color: transparent; background: color-mix(in srgb, var(--btn) 88%, var(--text)); }
-.btn.small { height: 36px; padding: 0 14px; font-size: 14px; }
+.btn.small { height: var(--control-sm); padding: 0 14px; font-size: 14px; }
 .btn.danger { color: var(--bad); }
 .btn.danger:hover { border-color: var(--bad-line); background: var(--bad-soft); }
 /* The button that carries out something that can't be undone, in a popup that asks first. */
@@ -177,7 +180,7 @@ html[data-theme="light"] .theme .moon { display: block; }
    dark or light with the page rather than with the computer. The list's arrow
    is two gradients, cheap to draw and in the theme's color. */
 :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea) {
-	height: 40px; min-width: 0; margin: 0; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-md);
+	height: var(--control); min-width: 0; margin: 0; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-md);
 	background: var(--bg); color: var(--text); font: 15px var(--sans); line-height: normal;
 	transition: border-color var(--dur) var(--ease), outline-color var(--dur) var(--ease);
 }
@@ -208,6 +211,14 @@ html[data-theme="light"] .theme .moon { display: block; }
 	:where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select) { min-height: 44px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { :where(input, select, textarea) { transition: none; } }
+
+/* A row of fields and buttons, such as a one-line form or a filter bar: every
+   field and button in it is the same height, so their edges and text line up.
+   A .btn.small grows to the fields' height; in a .compact row the fields
+   shrink to the small buttons' height instead. On a touch screen all are 44px. */
+.fieldrow:not(.compact) { --control-sm: var(--control); }
+.fieldrow.compact { --control: var(--control-sm); }
+@media (pointer: coarse) { .fieldrow.fieldrow { --control: 44px; --control-sm: 44px; } }
 
 /* The account menu: the visitor's initial and name, opening Account and Sign out. */
 .nav .account { position: relative; margin-left: 6px; }

@@ -444,7 +444,7 @@ function showCard(card) {
 	const page = `${location.origin}/c/${card.id}`
 	const image = `${location.origin}/api/public/v1/cards/${card.id}.svg`
 	box.innerHTML = `<a href="${esc(page)}"><img class="share-card" src="${esc(image)}?v=${cardDrawn}" alt="${esc(t('card.alt'))}" width="457" height="200"></a>
-		<form class="key-form" data-card-caption>
+		<form class="key-form fieldrow" data-card-caption>
 			<input name="caption" maxlength="40" autocomplete="off" value="${esc(card.caption)}" placeholder="${esc(t('card.captionExample'))}" aria-label="${esc(t('card.caption'))}">
 			<button class="btn small">${t('card.saveCaption')}</button>
 		</form>

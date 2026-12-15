@@ -97,7 +97,7 @@
 
 	<div id="content">
 		<!-- What the page is narrowed to. Every number and chart below follows it. -->
-		<div class="filters" id="filters" role="group" aria-label="Filters" data-i18n-attr="aria-label:dash.filters">
+		<div class="filters fieldrow compact" id="filters" role="group" aria-label="Filters" data-i18n-attr="aria-label:dash.filters">
 			<label class="filter"><span data-i18n="common.project">Project</span><select id="f-project"><option value="" data-i18n="dash.showAllProjects">All projects</option></select></label>
 			<label class="filter"><span data-i18n="dash.filter.day">Day</span><input type="date" id="f-day"></label>
 			<div class="chips" id="chips"></div>
@@ -114,7 +114,7 @@
 			<div class="seg goal-seg" id="ps-goal" role="group" aria-label="Days a week" data-i18n-attr="aria-label:project.goal.label"></div>
 			<h3 data-i18n="project.repos.h3">GitHub repositories</h3>
 			<div class="list" id="ps-repos"></div>
-			<form class="key-form" id="ps-add">
+			<form class="key-form fieldrow" id="ps-add">
 				<input id="ps-repo" autocomplete="off" spellcheck="false" placeholder="github.com/owner/name" aria-label="GitHub repository" data-i18n-attr="aria-label:project.repos.label" required>
 				<button class="btn small" data-i18n="project.repos.add">Add</button>
 			</form>

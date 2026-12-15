@@ -65,7 +65,7 @@ const notice = (title, text) => `<div class="empty"><h2>${esc(title)}</h2><p cla
 // lookup is the search box at the top of a page. Whoever has the list of
 // people finds one by name or Slack ID, as in Home's box. A reviewer has no
 // list, and types a Slack ID.
-const lookup = () => `<form class="lookup" role="search" data-form="find">
+const lookup = () => `<form class="lookup fieldrow" role="search" data-form="find">
 	<input name="q" autocomplete="off" spellcheck="false" required ${me.level === 2
 		? 'aria-label="Slack ID" placeholder="Slack ID, such as U012ABCDEF"'
 		: 'aria-label="Search people" placeholder="Name or Slack ID" role="combobox" aria-expanded="false" aria-autocomplete="list"'}>
@@ -446,7 +446,7 @@ const cropBlocks = (p, c) => ({ ...p, blocks: p.blocks.filter((b) => b[B.end] > 
 // cropBar draws the crop's controls for a page whose data runs from first to
 // last, in the crop's own units. extra is more buttons; whole names the page.
 function cropBar(here, c, first, last, note, extra, whole) {
-	return `<form class="rv-form pcrop" data-form="crop" data-here="${esc(here)}" data-kind="${c.kind}" data-first="${first}" data-last="${last}">
+	return `<form class="rv-form fieldrow compact pcrop" data-form="crop" data-here="${esc(here)}" data-kind="${c.kind}" data-first="${first}" data-last="${last}">
 		<label>From<input type="${c.kind}" name="from" value="${c.from}" min="${first}" max="${last}"></label>
 		<label>To<input type="${c.kind}" name="to" value="${c.to}" min="${first}" max="${last}"></label>
 		<div class="pcrop-btns">
@@ -685,7 +685,7 @@ const redraw = () => drawn && drawProject(drawn.p, drawn.chart.timeScale().getVi
 // The theme switch redraws the chart in the new colors.
 new MutationObserver(redraw).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
 
-const banForm = (slack = '') => `<form class="rv-form" data-form="ban">
+const banForm = (slack = '') => `<form class="rv-form fieldrow" data-form="ban">
 	${slack ? `<input type="hidden" name="slack_id" value="${esc(slack)}">` : '<label>Slack ID<input name="slack_id" placeholder="U012ABCDEF" autocomplete="off" spellcheck="false" required></label>'}
 	<label class="grow">Reason (reviewers only)<input name="reason" maxlength="500" autocomplete="off" required></label>
 	<button class="btn danger">Ban until lifted</button>
@@ -710,7 +710,7 @@ const banRow = (b, withName, canLift = false) => `<div class="item">
 // changes the visitor may make to it, as the server reported them.
 function accessPanel(slack, a) {
 	const has = a.level == null ? '<p class="muted">No review access</p>' : `<p>${badge(a.level)} <span class="muted">They can ${CAN[a.level]}.</span></p>`
-	const form = a.levels.length ? `<form class="rv-form" data-form="add">
+	const form = a.levels.length ? `<form class="rv-form fieldrow" data-form="add">
 		<input type="hidden" name="slack_id" value="${esc(slack)}">
 		<label>${a.level == null ? 'Level' : 'Change to'}<select name="level">${a.levels.map((l) => `<option value="${l}">${LEVELS[l]}</option>`).join('')}</select></label>
 		<label class="grow">Admin note<input name="note" maxlength="200" autocomplete="off" placeholder="Optional"></label>
@@ -989,14 +989,14 @@ function logPanel(b) {
 				${[['', 'All'], ['flagged', 'Flagged'], ['refused', 'Refused']].map(([value, label]) => `<button type="button" data-show="${value}" aria-pressed="${open.show === value}">${label}</button>`).join('')}
 			</div>
 		</div>
-		<form class="rv-form log-filters" data-form="log">
+		<form class="rv-form fieldrow compact log-filters" data-form="log">
 			<label>From<input type="datetime-local" name="from" value="${esc(open.from)}"></label>
 			<label>To<input type="datetime-local" name="to" value="${esc(open.to)}"></label>
 			<label>Sort by<select name="order"><option value="newest">Newest first</option><option value="oldest"${open.order === 'oldest' ? ' selected' : ''}>Oldest first</option></select></label>
 			<div class="log-pick"><span>Computers</span><details><summary${open.computers.length ? ' class="on"' : ''}>${esc(picked)}</summary><div class="log-pick-list">
 				${ids.map((id) => `<label class="check"><input type="checkbox" name="computer" value="${esc(id)}"${open.computers.includes(id) ? ' checked' : ''}><span class="who"><span><code>${esc(id)}</code>${gone.has(id) ? ' <small>removed</small>' : ''}</span>${open.devices[id] ? `<span class="device">${open.devices[id]}</span>` : ''}</span></label>`).join('') || '<p class="muted">No computers</p>'}
 			</div></details></div>
-			<div class="rv-actions"><button class="btn small primary">Search</button>${narrowed() || open.searched ? '<button class="btn small" type="button" data-log-clear>Clear</button>' : ''}</div>
+			<div class="rv-actions"><button class="btn small primary"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Search</button>${narrowed() || open.searched ? '<button class="btn small" type="button" data-log-clear>Clear</button>' : ''}</div>
 		</form>
 		<ol class="log" id="log">${b.log.map(entry).join('') || `<li class="none muted">${none}</li>`}</ol>
 		${open.searched || narrowed() ? `<button class="btn small" id="more" data-cursor="${b.more ?? ''}"${b.more ? '' : ' hidden'}>${open.order === 'oldest' ? 'Newer entries' : 'Older entries'}</button>`
@@ -1196,7 +1196,7 @@ async function keyList() {
 	return head('API keys') + `<div class="panel" data-area>
 		<h2>New API key</h2>
 		<p class="muted">This key acts as you. As a ${LEVELS[me.level].toLowerCase()}, it can ${CAN[me.level]}. It stops working if you lose access or get banned.</p>
-		<form class="rv-form" data-form="key">
+		<form class="rv-form fieldrow" data-form="key">
 			<label class="grow">Name<input name="name" maxlength="60" autocomplete="off" placeholder="review bot" required></label>
 			<button class="btn primary">Create key</button>
 		</form>

@@ -150,15 +150,16 @@ html[data-look="product"] .account .menu :is(a, button):hover { background: var(
 @keyframes pd-menu { from { opacity: 0; transform: translateY(-3px) scale(0.98); } }
 
 /* ---------- Buttons and fields ---------- */
-html[data-look="product"] .btn { height: 32px; padding: 0 12px; gap: 6px; border: 0; border-radius: 6px; background: var(--btn); box-shadow: 0 0 0 1px var(--line-2); font: 500 13px var(--sans); letter-spacing: 0; transition: background-color 120ms, box-shadow 120ms, transform 120ms var(--ease); }
+html[data-look="product"] { --control: 32px; --control-sm: 28px; }
+html[data-look="product"] .btn { height: var(--control); padding: 0 12px; gap: 6px; border: 0; border-radius: 6px; background: var(--btn); box-shadow: 0 0 0 1px var(--line-2); font: 500 13px var(--sans); letter-spacing: 0; transition: background-color 120ms, box-shadow 120ms, transform 120ms var(--ease); }
 html[data-look="product"] .btn:hover { transform: none; background: color-mix(in srgb, var(--btn) 94%, var(--text)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-2) 70%, var(--text)); }
 html[data-look="product"] .btn:active { transform: scale(0.97); }
 html[data-look="product"] .btn.primary { box-shadow: none; }
 html[data-look="product"] .btn.primary:hover { background: color-mix(in srgb, var(--btn) 86%, var(--bg)); }
-html[data-look="product"] .btn.small { height: 28px; padding: 0 10px; font-size: 12.5px; }
+html[data-look="product"] .btn.small { height: var(--control-sm); padding: 0 10px; font-size: 12.5px; }
 html[data-look="product"] .btn.danger { box-shadow: 0 0 0 1px var(--bad-line); }
 html[data-look="product"] .btn.danger.fill { box-shadow: none; }
-html[data-look="product"] :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea) { height: 32px; padding: 0 10px; border-color: var(--line-2); border-radius: 6px; font: 13px var(--sans); }
+html[data-look="product"] :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea) { height: var(--control); padding: 0 10px; border-color: var(--line-2); border-radius: 6px; font: 13px var(--sans); }
 html[data-look="product"] :where(select) { padding-right: 30px; background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%; background-size: 4px 4px; }
 html[data-look="product"] :where(textarea) { height: auto; padding: 8px 10px; }
 /* The review app's search fields are bare inputs in a styled box: they keep its height and the room beside its icon, and the box shows the focus. */
@@ -206,13 +207,13 @@ html[data-look="product"] .filters { gap: 8px 16px; margin-bottom: 20px; padding
 html[data-look="product"] .filter { gap: 8px; font-size: 12px; font-weight: 400; }
 html[data-look="product"] .filter select { width: 190px; }
 html[data-look="product"] .filter input { width: 150px; }
-html[data-look="product"] .filter :is(select, input) { height: 28px; font-size: 13px; }
+html[data-look="product"] .filter :is(select, input) { font-size: 13px; }
 @media (max-width: 640px) { html[data-look="product"] .filter :is(select, input) { width: 100%; } }
 html[data-look="product"] .chips { gap: 6px; font-size: 12px; }
 html[data-look="product"] .chips > .muted { font-size: 12px; }
 html[data-look="product"] body.filtered .filters { top: 48px; margin-left: -28px; margin-right: -28px; padding: 8px 28px; border: 0; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 96%, var(--accent)); }
 html[data-look="product"] body.filtered::after { inset: 0 0 auto; height: 2px; border: 0; background: var(--accent); }
-html[data-look="product"] .filters #f-clear { height: 24px; padding: 0 8px; box-shadow: none; background: none; color: var(--muted); }
+html[data-look="product"] .filters #f-clear { height: var(--control); padding: 0 8px; box-shadow: none; background: none; color: var(--muted); }
 html[data-look="product"] .filters #f-clear:hover { color: var(--text); background: var(--hover); }
 
 /* Stats: one hairline-ruled strip, as Stripe sets its numbers. The 1px gap shows the rule. */
@@ -364,7 +365,6 @@ html[data-look="product"] .avatar.pic { width: 44px; height: 44px; border-radius
 html[data-look="product"] .drop { border-radius: 8px; padding: 22px; font-size: 13px; }
 html[data-look="product"] .cmdbox { border-radius: 8px; }
 html[data-look="product"] .prompt { border-radius: 8px; }
-html[data-look="product"] .key-form .btn { height: 32px; }
 /* The Look choice in Settings, whatever markup the switcher gives it. */
 html[data-look="product"] :is(.look-choice, [data-look-choice]) { border-radius: 8px; }
 
@@ -441,7 +441,7 @@ html[data-look="product"] .rv-view > * { animation: pd-rise 240ms var(--ease) bo
 html[data-look="product"] .rv-view > :nth-child(2) { animation-delay: 30ms; }
 html[data-look="product"] .rv-view > :nth-child(n+3) { animation-delay: 60ms; }
 html[data-look="product"] .log-filters { gap: 8px; }
-html[data-look="product"] .log-filters :is(select, input) { height: 28px; font-size: 13px; }
+html[data-look="product"] .log-filters :is(input, select, summary) { font-size: 13px; }
 
 /* ---------- What product.js draws ---------- */
 html[data-look="product"] .pd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

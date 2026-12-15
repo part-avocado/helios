@@ -241,7 +241,7 @@ a.link { font-size: 13px; }
 .filter { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 500; }
 .filter select { width: 200px; }
 .filter input { width: 170px; }
-.filter :is(select, input) { height: 36px; font-size: 14px; }
+.filter :is(select, input) { font-size: 14px; }
 .filters .chips { flex: 1; }
 .filters .chips:empty { display: none; }
 .filters #f-clear { margin-left: auto; }
@@ -394,9 +394,9 @@ td > .tag:first-child { margin-left: 0; }
 .setup-app .btn { gap: 6px; font-family: var(--mono); }
 .setup-body > p.fine + .cmdbox { margin-top: 8px; }
 .code-form { display: flex; gap: 10px; max-width: 380px; }
-.code-form input { flex: 1; height: 42px; font: 500 17px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.code-form input { flex: 1; font: 500 17px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
 .code-form input::placeholder { opacity: 0.55; }
-.code-form .btn { flex: none; height: 42px; }
+.code-form .btn { flex: none; }
 .setup-more { margin: 16px 0 0; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); text-align: left; font-size: 14px; color: var(--muted); }
 .setup-more > summary { padding: 11px 0; cursor: pointer; font-weight: 600; color: var(--text); }
 .setup-more[open] { padding-bottom: 16px; }
@@ -557,7 +557,7 @@ td > .tag:first-child { margin-left: 0; }
 /* Settings, API: making a read key, and the calls it can make */
 .key-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0 0 14px; }
 .key-form .field { margin: 0; }
-.key-form .btn { height: 40px; white-space: nowrap; } /* as tall as the field beside it */
+.key-form .btn { white-space: nowrap; }
 .key-form + .fine { margin: -4px 0 14px; }
 .key-form + .msg + .list, .key-form + .list { margin-bottom: 22px; }
 #api .cmdbox { margin-bottom: 14px; }

@@ -89,7 +89,7 @@ function projectOrder(c, filtered = true) {
 }
 
 // projectTools is the bar over a person's project cards.
-const projectTools = (n) => `<div class="ptools">
+const projectTools = (n) => `<div class="ptools fieldrow compact">
 	<label class="pfind">${SEARCH}<input id="pfind" type="search" autocomplete="off" spellcheck="false" placeholder="Filter ${plural(n, 'project')}" aria-label="Filter projects" value="${esc(pview.q)}"><kbd>/</kbd></label>
 	<label class="psort">Sort by<select id="psort">${Object.entries(PSORTS).map(([by, [name]]) => `<option value="${by}"${by === pview.by ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
 	<span class="pcount" id="pcount" aria-live="polite"></span>
@@ -323,7 +323,7 @@ function drawTally() {
 		<section>
 			<h3>Projects <small data-out="count"></small></h3>
 			<ol class="tl-items">${t.items.map((item, k) => itemHTML(item, k)).join('')}</ol>
-			${left.length ? `<div class="tl-add"><select data-tl="add" aria-label="Add project"><option value="">Add project…</option>${left.map((p) => `<option value="${p.i}">${esc(p.name)} · ${dur(p.engaged_seconds)}</option>`).join('')}</select>
+			${left.length ? `<div class="tl-add fieldrow compact"><select data-tl="add" aria-label="Add project"><option value="">Add project…</option>${left.map((p) => `<option value="${p.i}">${esc(p.name)} · ${dur(p.engaged_seconds)}</option>`).join('')}</select>
 				<button class="btn small" type="button" data-tl="addall">Add all</button></div>` : ''}
 		</section>
 		<section>

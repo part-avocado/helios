@@ -219,7 +219,7 @@ function renderSetup(el, again = false, start = null) {
 			{
 				h: () => t('setup.connect.h'),
 				body: () => `<p>${t('setup.connect.p')}</p>
-					<form class="code-form" method="post" action="/connect">
+					<form class="code-form fieldrow" method="post" action="/connect">
 						<input name="user_code" aria-label="${esc(t('setup.connect.label'))}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="12" required>
 						<button class="btn primary">${t('setup.connect.go')}</button>
 					</form>
