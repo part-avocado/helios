@@ -300,6 +300,20 @@
 			console.error('product look:', err)
 		}
 	})
-	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', thumbs)
-	else thumbs()
+	// On a phone the bar's pages scroll sideways (product.css); mark them while more lie past the right edge, which fades it.
+	const navMore = () => {
+		const links = document.querySelector('.nav .links')
+		if (!links) return
+		const mark = () => links.classList.toggle('pd-more', links.scrollLeft + links.clientWidth < links.scrollWidth - 1)
+		links.addEventListener('scroll', mark, { passive: true })
+		const resized = new ResizeObserver(mark)
+		resized.observe(links)
+		for (const a of links.children) resized.observe(a)
+	}
+	const ready = () => {
+		thumbs()
+		navMore()
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready)
+	else ready()
 })()

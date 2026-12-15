@@ -130,7 +130,9 @@ html[data-look="product"] .nav .account { margin-left: 4px; }
 @media (max-width: 520px) {
 	html[data-look="product"] .nav { gap: 2px; padding: 0 10px; }
 	html[data-look="product"] .nav .brand { margin-right: 4px; font-size: 0; }
-	html[data-look="product"] .nav .links { min-width: 0; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
+	html[data-look="product"] .nav .links { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+	/* Faded at the end only while more pages lie past it (product.js), so the last page shows whole when all fit. */
+	html[data-look="product"] .nav .links.pd-more { mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
 	html[data-look="product"] .nav .links a { flex: none; padding: 0 8px; }
 	html[data-look="product"] .theme.lang { padding: 0 6px; }
 	html[data-look="product"] .wrap { padding: 0 16px; }
