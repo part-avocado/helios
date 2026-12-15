@@ -508,7 +508,7 @@ function projectPage(name, back, whole, here, query) {
 			['Active', bl.length ? `${esc(longDate(bl[0][B.start]))}<small>to ${esc(longDate(bl.at(-1)[B.end]))}</small>` : '-'],
 		].map(([k, x]) => `<div><span>${k}</span><b>${x}</b></div>`).join('')}</div>
 		<div class="panel pchart-panel">
-			<div class="pchart-top"><div class="pchips" role="group" aria-label="Chart series">${SERIES.map((s) => `<button type="button" data-series="${s.id}" aria-pressed="${shown.has(s.id)}" style="--c: var(--s-${s.id})"${total[s.id] ? '' : ` class="empty" title="${cropped ? 'No data in range' : 'No project data'}"`}><i></i>${s.name}${total[s.id] ? '' : ': none'}</button>`).join('')}</div>${cutButton()}</div>
+			<div class="pchart-top"><div class="pchips" role="group" aria-label="Chart series">${SERIES.map((s) => `<button type="button" data-series="${s.id}" aria-pressed="${shown.has(s.id)}" style="--c: var(--s-${s.id})"${total[s.id] ? '' : ` class="none" title="${cropped ? 'No data in range' : 'No project data'}"`}><i></i>${s.name}${total[s.id] ? '' : ': none'}</button>`).join('')}</div>${cutButton()}</div>
 			<div class="plegend" id="plegend"></div>
 			<div class="pchart" id="pchart"></div>
 			<p class="muted fine">${matchMedia('(pointer: coarse)').matches ? 'Pinch to zoom, swipe sideways to move.' : `${KEYS[0] === '⌘' ? '⌘' : 'Ctrl'} + scroll or pinch to zoom, drag to move.`} All times in your time zone. Chart by <a href="https://www.tradingview.com/" rel="noopener" target="_blank">TradingView Lightweight Charts™</a>, copyright (c) 2025 TradingView, Inc.</p>

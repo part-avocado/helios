@@ -345,7 +345,7 @@ svg.spark .s-committed { stroke: var(--important); }
 .pchips button i, .plegend i { flex: none; width: 10px; height: 10px; border-radius: 3px; border: 2px solid var(--c, var(--muted)); }
 .pchips button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--c, var(--accent)) 55%, var(--panel)); background: color-mix(in srgb, var(--c, var(--accent)) 12%, var(--panel)); color: var(--text); }
 .pchips button[aria-pressed="true"] i { background: var(--c); }
-.pchips button.empty { border-style: dashed; opacity: 0.6; }
+.pchips button.none { border-style: dashed; opacity: 0.6; }
 /* The legend's columns are as wide as an entry gets under the pointer, so pointing at the chart moves nothing. */
 .plegend { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 4px 18px; margin-bottom: 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .plegend > b { grid-column: 1 / -1; color: var(--text); }
