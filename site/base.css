@@ -293,6 +293,25 @@ dialog.problem textarea { width: 100%; }
 dialog.problem .msg { margin: 14px 0 0; padding: 10px 14px; border-radius: var(--r-md); font-size: 14px; }
 dialog.problem .msg.ok { border: 1px solid var(--good-line); background: var(--good-soft); color: var(--good); }
 dialog.problem .msg.bad { border: 1px solid var(--bad-line); background: var(--bad-soft); color: var(--bad); }
+/* Its images: a row of small previews, each with a button that takes it out, then Add image. A file dragged over the popup outlines the form. */
+dialog.problem .shots { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 12px 0 0; }
+dialog.problem .thumbs { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; }
+dialog.problem .thumbs[hidden] { display: none; }
+dialog.problem .thumbs li { position: relative; width: 72px; height: 72px; }
+dialog.problem .thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-md); background: var(--panel-2); outline: 1px solid var(--line); outline-offset: -1px; }
+dialog.problem .remove { position: absolute; top: -7px; right: -7px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; }
+dialog.problem .remove::before { content: ""; position: absolute; inset: -8px; } /* a bigger target for a finger */
+dialog.problem .remove:hover { border-color: var(--bad-line); background: var(--bad-soft); color: var(--bad); }
+dialog.problem :is(.remove, .add) svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+dialog.problem .add { position: relative; gap: 7px; }
+dialog.problem .add input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+dialog.problem .add:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+dialog.problem .add.full { opacity: 0.45; cursor: not-allowed; transform: none; }
+dialog.problem .hint { font-size: 13px; color: var(--muted); }
+dialog.problem form { border-radius: var(--r-md); transition: outline-color var(--dur) var(--ease); outline: 2px dashed transparent; outline-offset: 8px; }
+dialog.problem form.dropping { outline-color: var(--accent); }
+/* Phones have nothing to drop, and paste from the text box's menu. */
+@media (hover: none) { dialog.problem .hint { display: none; } }
 @media (max-width: 520px) {
 	dialog.modal { padding: 22px 20px 20px; }
 	dialog.modal h2 { font-size: 21px; }

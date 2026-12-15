@@ -190,13 +190,58 @@ for (const box of document.querySelectorAll('[data-look-picker]')) {
 // text, keys, or numbers from it: its address without the query, its look,
 // the browser, its recent requests with how long each took (their
 // Server-Timing), and its recent script errors (heliosErrors, theme.js).
-// POST /api/problems files it, and the popup says it was sent.
+// POST /api/problems files it, and the popup says it was sent. Images can
+// go with it, picked, pasted, or dropped on the popup: each is redrawn, which
+// drops its metadata (such as where a photo was taken), as a PNG, or a JPEG
+// for a photo or one too large as a PNG, at most PROBLEM_IMAGE_SIDE pixels on
+// its longer side.
 document.addEventListener('click', (e) => {
 	const link = e.target.closest?.('[data-report-problem]')
 	if (!link || !('problems' in document.documentElement.dataset)) return
 	e.preventDefault()
 	link.closest('details')?.removeAttribute('open')
 	reportProblem()
+})
+
+const PROBLEM_IMAGES = 4
+const PROBLEM_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+const PROBLEM_IMAGE_IN = 20 << 20 // what a picked file may be
+const PROBLEM_IMAGE_OUT = 5 << 20 // what the server takes (Problems::MAX_IMAGE)
+const PROBLEM_IMAGE_SIDE = 2560
+
+// problemImage redraws a picked image, and returns { type, data } (base64).
+async function problemImage(file) {
+	const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+	const scale = Math.min(1, PROBLEM_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height))
+	const canvas = document.createElement('canvas')
+	canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+	canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+	const draw = (fill) => {
+		const g = canvas.getContext('2d')
+		g.clearRect(0, 0, canvas.width, canvas.height)
+		if (fill) (g.fillStyle = '#fff'), g.fillRect(0, 0, canvas.width, canvas.height)
+		g.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+	}
+	const encode = (type, quality) => new Promise((done) => canvas.toBlob(done, type, quality))
+	// Screenshots stay sharp as PNG; photos are JPEG.
+	if (file.type !== 'image/jpeg') {
+		draw(false)
+		const png = await encode('image/png')
+		if (png && png.size <= PROBLEM_IMAGE_OUT) return { type: 'image/png', data: await problemBase64(png) }
+	}
+	draw(true)
+	for (const quality of [0.9, 0.8, 0.65, 0.5]) {
+		const jpeg = await encode('image/jpeg', quality)
+		if (jpeg && jpeg.size <= PROBLEM_IMAGE_OUT) return { type: 'image/jpeg', data: await problemBase64(jpeg) }
+	}
+	throw new Error(t('problem.imageTooLarge', { name: file.name, mb: PROBLEM_IMAGE_OUT >> 20 }))
+}
+
+const problemBase64 = (blob) => new Promise((done, fail) => {
+	const r = new FileReader()
+	r.onload = () => done(r.result.slice(r.result.indexOf(',') + 1))
+	r.onerror = () => fail(r.error)
+	r.readAsDataURL(blob)
 })
 
 function problemTrace() {
@@ -225,6 +270,11 @@ function reportProblem() {
 			<p>${t('problem.lead')}</p>
 			<form class="problem-form">
 				<textarea id="problem-text" aria-label="${t('problem.label')}" rows="5" maxlength="4000" required placeholder="${t('problem.placeholder')}"></textarea>
+				<div class="shots">
+					<ul class="thumbs" aria-label="${t('problem.images')}" hidden></ul>
+					<label class="btn small add"><input type="file" accept="${PROBLEM_IMAGE_TYPES.join(',')}" multiple><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="m2.5 12 3.5-3.5 2.5 2.5 2-2 3 3"/></svg>${t('problem.addImage')}</label>
+					<span class="hint">${t('problem.imageHint')}</span>
+				</div>
 				<p class="msg bad" role="alert" hidden></p>
 				<div class="actions"><button class="btn small" type="button" value="cancel">${t('common.cancel')}</button><button class="btn small primary" type="submit">${t('problem.send')}</button></div>
 			</form>
@@ -234,21 +284,92 @@ function reportProblem() {
 		const text = dialog.querySelector('textarea')
 		const msg = dialog.querySelector('.msg')
 		const send = form.querySelector('[type=submit]')
+		const thumbs = dialog.querySelector('.thumbs')
+		const picker = dialog.querySelector('input[type=file]')
+		const add = dialog.querySelector('.add')
+		// Each is { type, data } (base64), shown as a data: address, which the
+		// page's Content-Security-Policy allows; pending counts those still being redrawn.
+		let images = []
+		let pending = 0
+		const show = () => {
+			thumbs.replaceChildren(...images.map((image, i) => {
+				const li = document.createElement('li')
+				li.innerHTML = `<img alt=""><button type="button" class="remove" aria-label="${t('problem.removeImage', { n: i + 1 })}"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg></button>`
+				li.querySelector('img').src = `data:${image.type};base64,${image.data}`
+				li.querySelector('button').addEventListener('click', () => {
+					images = images.filter((x) => x !== image)
+					say('')
+					show()
+					;(thumbs.querySelector('.remove') || picker).focus()
+				})
+				return li
+			}))
+			thumbs.hidden = !images.length
+			add.classList.toggle('full', images.length + pending >= PROBLEM_IMAGES)
+			picker.disabled = images.length + pending >= PROBLEM_IMAGES
+			send.disabled = pending > 0
+		}
+		const say = (text) => Object.assign(msg, { textContent: text, className: 'msg bad', hidden: !text })
+		const take = async (files) => {
+			files = [...files]
+			if (!files.length) return
+			say('')
+			const room = PROBLEM_IMAGES - images.length - pending
+			if (files.length > room) say(t('problem.tooManyImages', { n: PROBLEM_IMAGES }))
+			files = files.slice(0, Math.max(0, room))
+			pending += files.length
+			show()
+			for (const file of files) {
+				try {
+					if (!PROBLEM_IMAGE_TYPES.includes(file.type)) throw new Error(t('problem.badImage', { name: file.name }))
+					if (file.size > PROBLEM_IMAGE_IN) throw new Error(t('problem.imageTooLarge', { name: file.name, mb: PROBLEM_IMAGE_IN >> 20 }))
+					const image = await problemImage(file).catch((err) => { throw err.message.includes(file.name) ? err : new Error(t('problem.badImage', { name: file.name })) })
+					images.push(image)
+				} catch (err) {
+					say(err.message)
+				} finally {
+					pending--
+					show()
+				}
+			}
+		}
+		picker.addEventListener('change', () => take(picker.files).finally(() => (picker.value = '')))
+		// A pasted image goes in as one more; pasted text goes in the box as usual.
+		dialog.addEventListener('paste', (e) => {
+			const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'))
+			if (!files.length) return
+			e.preventDefault()
+			take(files)
+		})
+		dialog.addEventListener('dragover', (e) => {
+			if (![...(e.dataTransfer?.types || [])].includes('Files')) return
+			e.preventDefault()
+			form.classList.add('dropping')
+		})
+		dialog.addEventListener('dragleave', (e) => !dialog.contains(e.relatedTarget) && form.classList.remove('dropping'))
+		dialog.addEventListener('drop', (e) => {
+			form.classList.remove('dropping')
+			if (!e.dataTransfer?.files.length) return
+			e.preventDefault()
+			take(e.dataTransfer.files)
+		})
 		form.querySelector('[value=cancel]').addEventListener('click', () => dialog.close())
 		form.addEventListener('submit', async (e) => {
 			e.preventDefault()
 			send.disabled = true
 			send.setAttribute('aria-busy', 'true')
 			try {
-				const res = await fetch('/api/problems', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ description: text.value.trim(), trace: dialog.trace }) })
+				const res = await fetch('/api/problems', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ description: text.value.trim(), trace: dialog.trace, images }) })
 				if (!res.ok) throw new Error((await res.text()).trim() || t('api.serverAnswered', { status: res.status }))
 				text.value = ''
+				images = []
+				show()
 				Object.assign(msg, { textContent: t('problem.sent'), className: 'msg ok', hidden: false })
 				form.querySelector('[value=cancel]').textContent = t('problem.close')
 			} catch (err) {
 				Object.assign(msg, { textContent: err.message, className: 'msg bad', hidden: false })
 			} finally {
-				send.disabled = false
+				send.disabled = pending > 0
 				send.removeAttribute('aria-busy')
 			}
 		})

@@ -238,7 +238,7 @@ class ApplicationController < ActionController::API
       done = clock.()
       timing = %(read;dur=#{read - started}, sum;dur=#{summed - read}, encode;dur=#{done - summed}, blocks;desc="#{blocks.length}")
       return reply(200, { "content-type" => "application/json", "cache-control" => "no-store", "server-timing" => timing }, body)
-    when "POST /api/problems" then return json(Problems.report(user, read_text(Problems::MAX_BODY), via: "website", base_url: request.base_url))
+    when "POST /api/problems" then return json(Problems.report(user, read_text(Problems::MAX_SITE_BODY), via: "website", base_url: request.base_url))
     when "POST /api/reports"
       raise Refusal.new(403, Staff.ban_message) if user.ban
       return json(computer: Reports.store(user, read_text(Reports::MAX_REPORT_BYTES), "upload"))

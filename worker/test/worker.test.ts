@@ -20,9 +20,12 @@ const githubDates: Record<string, string> = {}
 /** The issues reported to the fake Linear, and how often the site looked up its team and labels. */
 const linearIssues: { teamId: string; title: string; description: string; labelIds: string[] }[] = []
 let linearLookups = 0
+/** The files put in the fake Linear's storage, with the headers they came with. */
+const linearFiles: { name: string; type: string; headers: Record<string, unknown>; bytes: Buffer }[] = []
 const fake = createServer(async (req, res) => {
-	let body = ''
-	for await (const chunk of req) body += chunk
+	const chunks: Buffer[] = []
+	for await (const chunk of req) chunks.push(chunk)
+	const body = Buffer.concat(chunks).toString()
 	const reply = (value: unknown) => res.setHeader('Content-Type', 'application/json').end(JSON.stringify(value))
 	if (req.url === '/oauth/token') {
 		const form = new URLSearchParams(body)
@@ -45,6 +48,10 @@ const fake = createServer(async (req, res) => {
 	if (req.url === '/graphql') {
 		if (req.headers.authorization !== 'lin_api_test') return res.writeHead(401).end()
 		const { query, variables } = JSON.parse(body)
+		if (query.includes('fileUpload')) {
+			const url = `/storage/${variables.name}`
+			return reply({ data: { fileUpload: { uploadFile: { uploadUrl: `http://${req.headers.host}${url}?type=${encodeURIComponent(variables.type)}`, assetUrl: `https://uploads.linear.example${url}`, headers: [{ key: 'x-goog-meta-test', value: 'yes' }] } } } })
+		}
 		if (query.includes('issueCreate')) {
 			if (variables.input.title === 'linear is down') return res.writeHead(500).end()
 			linearIssues.push(variables.input)
@@ -53,6 +60,11 @@ const fake = createServer(async (req, res) => {
 		linearLookups++
 		const labels = [{ id: 'l-bug', name: 'Bug', team: null }, { id: 'l-site', name: 'Site', team: { id: 't-hel' } }, { id: 'l-other', name: 'Site', team: { id: 't-other' } }]
 		return reply({ data: { teams: { nodes: variables.team === 'hel' ? [{ id: 't-hel' }] : [] }, issueLabels: { nodes: labels.filter((l) => variables.labels.includes(l.name)) } } })
+	}
+	if (req.method === 'PUT' && req.url?.startsWith('/storage/')) {
+		const url = new URL(req.url, 'http://x')
+		linearFiles.push({ name: url.pathname.slice(9), type: url.searchParams.get('type')!, headers: req.headers, bytes: Buffer.concat(chunks) })
+		return res.end()
 	}
 	res.writeHead(404).end()
 })
@@ -2295,6 +2307,17 @@ test('a reported problem becomes a Linear issue with its trace, without keys, an
 	assert.ok(issue.description.includes('app;dur=12') && issue.description.includes('"/api/dashboard"'), 'it carries the trace')
 	assert.ok(!issue.description.includes('tdk_abc') && issue.description.includes('[removed]'), 'a key is taken out')
 
+	// Pictures go to Linear's storage, with the headers it asked for, and show in the issue. One that isn't what it says is refused, and not counted.
+	const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from('rest of a picture')])
+	const jpeg = Buffer.concat([Buffer.from('ffd8ffe0', 'hex'), Buffer.from('a photo')])
+	assert.equal((await send({ description: 'odd', images: [{ type: 'image/jpeg', data: png.toString('base64') }] })).status, 415)
+	assert.equal((await send({ description: 'many', images: Array(5).fill({ type: 'image/png', data: png.toString('base64') }) })).status, 413)
+	assert.equal((await send({ description: 'Navbar overlaps', images: [{ type: 'image/png', data: png.toString('base64') }, { type: 'image/jpeg', data: jpeg.toString('base64') }] })).status, 200)
+	assert.deepEqual(linearFiles.map((f) => [f.name, f.type, f.headers['content-type'], f.headers['x-goog-meta-test']]), [['image-1.png', 'image/png', 'image/png', 'yes'], ['image-2.jpg', 'image/jpeg', 'image/jpeg', 'yes']])
+	assert.ok(linearFiles[0]!.bytes.equals(png) && linearFiles[1]!.bytes.equals(jpeg), 'each picture arrives as sent')
+	const shown = linearIssues.at(-1)!.description
+	assert.ok(shown.includes('![Image 1](https://uploads.linear.example/storage/image-1.png)') && shown.includes('![Image 2](https://uploads.linear.example/storage/image-2.jpg)'))
+
 	// From the CLI, with a sync key.
 	const key = await newSyncKey(cookie)
 	const cli = await call('/api/v1/problems', { method: 'POST', key, body: JSON.stringify({ description: 'sync fails', trace: { version: 'v1.0.0' } }) })
@@ -2307,7 +2330,7 @@ test('a reported problem becomes a Linear issue with its trace, without keys, an
 	assert.equal((await down.text()).trim(), 'Failed to send report. Try again shortly.')
 
 	// Five a day for an account; the next is refused, and Linear never hears of it. Others still report.
-	for (let i = 0; i < 3; i++) assert.equal((await send({ description: `again ${i}` })).status, 200)
+	for (let i = 0; i < 2; i++) assert.equal((await send({ description: `again ${i}` })).status, 200)
 	const sixth = await send({ description: 'one too many' })
 	assert.equal(sixth.status, 429)
 	assert.equal(linearIssues.length - before, 5)

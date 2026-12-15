@@ -3,7 +3,8 @@
 # site's Linear team, with who sent it, a link to them in the review app, what
 # they wrote, and the trace they were shown before sending: on the site, the
 # page's recent requests with their Server-Timing and its recent errors; from
-# the CLI, its version, OS, doctor checks, and recent sync errors. Nothing is
+# the CLI, its version, OS, doctor checks, and recent sync errors. From the
+# site it may carry pictures too, which go to Linear's storage. Nothing is
 # kept here but a count, for the limits.
 #
 # It needs a LINEAR_API_KEY secret and LINEAR_TEAM, the team's key, such as
@@ -12,6 +13,14 @@
 module Problems
   MAX_BODY = 32 << 10
   MAX_TEXT = 4000
+  # Pictures a report from the site may carry: PNG or JPEG, which is all the
+  # popup sends, since it redraws each one to drop its metadata, such as where
+  # a photo was taken. Each goes to Linear's storage and shows in the issue.
+  MAX_IMAGES = 4
+  MAX_IMAGE = 5 << 20
+  IMAGE_TYPES = { "image/png" => ["png", "\x89PNG\r\n\x1a\n".b], "image/jpeg" => ["jpg", "\xFF\xD8\xFF".b] }.freeze
+  # The site's body: the text, and the pictures in base64.
+  MAX_SITE_BODY = MAX_BODY + MAX_IMAGES * (MAX_IMAGE * 4 / 3 + 64)
   # The trace, as the issue shows it. Both callers send far less.
   MAX_TRACE = 16 << 10
   # Reports a day: per account, and for the whole site, so many accounts can't flood Linear either.
@@ -38,6 +47,7 @@ module Problems
     raise Refusal.new(413, "Too long (max #{MAX_TEXT} characters).") if description.length > MAX_TEXT
     trace = body["trace"] && redact(JSON.pretty_generate(body["trace"]))
     raise Refusal.new(413, "Trace too large.") if trace && trace.bytesize > MAX_TRACE
+    images = images(body["images"])
     now = Helios.now_ms
     limit!(user.id, now)
     who = [user.name.presence, user.handle.presence && "@#{user.handle}"].compact.join(" ").presence || "account #{user.id}"
@@ -46,8 +56,10 @@ module Problems
 
       #{fence(description, "text")}
     MD
-    markdown += "\n**Trace:**\n\n#{fence(trace, "json")}\n" if trace
     begin
+      urls = images.each_with_index.map { |(type, bytes), i| upload("image-#{i + 1}.#{IMAGE_TYPES[type][0]}", type, bytes) }
+      markdown += "\n**Images:**\n\n#{urls.each_with_index.map { |url, i| "![Image #{i + 1}](#{url})" }.join("\n\n")}\n" if urls.any?
+      markdown += "\n**Trace:**\n\n#{fence(trace, "json")}\n" if trace
       { id: create_issue(description.lines.first.strip.truncate(80), markdown) }
     rescue Refusal
       unlimit!(user.id, now)
@@ -86,6 +98,35 @@ module Problems
   def fence(text, lang)
     ticks = "`" * [3, (text.scan(/`+/).map(&:length).max || 0) + 1].max
     "#{ticks}#{lang}\n#{text}\n#{ticks}"
+  end
+
+  # images reads the pictures a report carries, [{"type", "data" in base64}],
+  # as [type, bytes] pairs, and refuses any that isn't the PNG or JPEG it says it is.
+  def images(list)
+    return [] if list.nil?
+    raise Refusal.new(400, "Send images as a list.") unless list.is_a?(Array)
+    raise Refusal.new(413, "Up to #{MAX_IMAGES} images.") if list.length > MAX_IMAGES
+    list.map do |image|
+      type = image.is_a?(Hash) && image["type"]
+      bytes = image.is_a?(Hash) && image["data"].is_a?(String) && (Base64.strict_decode64(image["data"]) rescue nil)
+      raise Refusal.new(415, "Images must be PNG or JPEG.") unless IMAGE_TYPES.key?(type) && bytes&.start_with?(IMAGE_TYPES[type][1])
+      raise Refusal.new(413, "Image too large (max #{MAX_IMAGE >> 20} MB).") if bytes.bytesize > MAX_IMAGE
+      [type, bytes]
+    end
+  end
+
+  # upload puts a file in Linear's storage, and returns its address for the issue.
+  def upload(name, type, bytes)
+    data = linear(<<~GQL, type: type, name: name, size: bytes.bytesize)
+      mutation($type: String!, $name: String!, $size: Int!) { fileUpload(contentType: $type, filename: $name, size: $size) { uploadFile { uploadUrl assetUrl headers { key value } } } }
+    GQL
+    file = data.dig("fileUpload", "uploadFile") or raise failed("fileUpload gave no upload address")
+    headers = { "Content-Type" => type, "Cache-Control" => "public, max-age=31536000" }.merge(file["headers"].to_a.to_h { |h| [h["key"], h["value"]] })
+    res = Http.request(Net::HTTP::Put, file["uploadUrl"], body: bytes, headers: headers, timeout: 20)
+    raise failed("Linear's storage answered #{res.status} to an upload") unless res.ok?
+    file["assetUrl"].to_s.match?(%r{\Ahttps?://[^\s()]+\z}) ? file["assetUrl"] : raise(failed("fileUpload gave an odd asset address"))
+  rescue IOError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError, SocketError => e
+    raise failed("could not upload an image to Linear: #{e.message}")
   end
 
   def create_issue(title, description)
