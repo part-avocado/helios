@@ -50,6 +50,23 @@ func renderOpenCodePluginWith(program string, before []string) []byte {
 	return bytes.Replace(out, []byte("__HELIOS_ARGS__"), args, 1)
 }
 
+// renderPluginFor is the OpenCode plugin for a fork of OpenCode 1 that loads
+// the same plugins under its own name, such as Kilo Code: it records the
+// fork's events as tool.
+func renderPluginFor(tool, exe string) []byte {
+	name := harnessFor(tool).Name
+	out := renderOpenCodePlugin(exe)
+	for _, r := range [][2]string{
+		{"records OpenCode activity", "records " + name + " activity"},
+		{"-remove-hooks opencode", "-remove-hooks " + tool},
+		{"OpenCode 2 runs\n// setup; OpenCode 1 runs server.", name + " runs server."},
+		{"'hook', 'opencode'", "'hook', '" + tool + "'"},
+	} {
+		out = bytes.Replace(out, []byte(r[0]), []byte(r[1]), 1)
+	}
+	return out
+}
+
 // openCodeInstalled reports whether OpenCode is on this machine.
 func openCodeInstalled() bool {
 	_, err := exec.LookPath("opencode")

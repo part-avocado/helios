@@ -86,12 +86,21 @@
 	<a href="#gemini-qwen">Gemini CLI and Qwen Code</a>
 	<a href="#windsurf">Windsurf</a>
 	<a href="#cline">Cline</a>
+	<a href="#trae">Trae</a>
+	<a href="#kiro">Kiro</a>
+	<a href="#junie">Junie</a>
+	<a href="#kilo-code">Kilo Code</a>
+	<a href="#augment">Augment</a>
+	<a href="#droid">Factory Droid</a>
+	<a href="#qoder">Qoder</a>
+	<a href="#crush">Crush</a>
 	<a href="#fx">fx</a>
 	<a href="#pi-durable">Pi Durable</a>
 	<a href="#t3-code">T3 Code and ACP agents</a>
 	<a href="#cloud">Remote sessions</a>
 	<a href="#connectors">Connectors</a>
 	<a href="#own-harness">Add your own harness</a>
+	<a href="#add-a-tool">Add a tool to helios</a>
 	<div class="group">Reference</div>
 	<a href="#commands">Commands and flags</a>
 	<a href="#files">Files and folders</a>
@@ -124,7 +133,7 @@
 	<p>The installer runs <code>helios setup</code>, which asks before each change:</p>
 	<ul>
 		<li>Keep Claude Code transcripts past 30 days.</li>
-		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, fx, and T3 Code.</li>
+		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, Trae, Kiro, Junie, Kilo Code, Augment, Factory Droid, Qoder, Crush, fx, and T3 Code.</li>
 	</ul>
 	<p>Say yes, then work as usual. See <a href="#setup">helios setup</a>.</p>
 	<h3>3. See your time</h3>
@@ -210,7 +219,7 @@
 	<p><code>helios setup</code> shows where it found each tool's logs, then asks before each change:</p>
 	<ul>
 		<li><strong>Keep Claude Code history.</strong> Claude Code deletes transcripts after 30 days. Setup raises <code>cleanupPeriodDays</code> to 3650.</li>
-		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, <a href="#vibe">Mistral Vibe</a>, <a href="#gemini-qwen">Gemini CLI and Qwen Code</a>, <a href="#windsurf">Windsurf</a>, <a href="#cline">Cline</a>, <a href="#fx">fx</a>, and <a href="#t3-code">T3 Code</a>, to record your work as it happens.</li>
+		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, <a href="#vibe">Mistral Vibe</a>, <a href="#gemini-qwen">Gemini CLI and Qwen Code</a>, <a href="#windsurf">Windsurf</a>, <a href="#cline">Cline</a>, <a href="#trae">Trae</a>, <a href="#kiro">Kiro</a>, <a href="#junie">Junie</a>, <a href="#kilo-code">Kilo Code</a>, <a href="#augment">Augment</a>, <a href="#droid">Factory Droid</a>, <a href="#qoder">Qoder</a>, <a href="#crush">Crush</a>, <a href="#fx">fx</a>, and <a href="#t3-code">T3 Code</a>, to record your work as it happens.</li>
 	</ul>
 	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Setup changes nothing unless you say yes. It keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. <code>-yes</code> accepts everything.</p></div>
 	<h3>Automatic updates and sync</h3>
@@ -219,7 +228,7 @@
 helios setup -auto-sync off</code></pre>
 	<p><code>on</code> turns them back on. <code>helios doctor</code> shows both.</p>
 	<h3>One tool</h3>
-	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>. You can name several.</p>
+	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>trae</code>, <code>kiro</code>, <code>junie</code>, <code>kilo</code>, <code>augment</code>, <code>droid</code>, <code>qoder</code>, <code>crush</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>. You can name several.</p>
 	<p>The Amp plugin is offered even before Amp is installed.</p>
 	<h3>Cloud sessions</h3>
 	<p>Cloud sessions, such as Claude Code on the web or Codex cloud, need hooks committed to the repository: run <code>helios setup -project</code> there. See <a href="#cloud">Remote sessions</a>.</p>
@@ -724,6 +733,174 @@ HELIOS_KEY=tdk_...</code></pre>
 	<pre><code>helios setup -remove-hooks cline</code></pre>
 	<p>This deletes only helios's hook files.</p>
 
+	<h2 id="trae">Trae</h2>
+	<p><code>helios setup</code> (or <code>helios setup trae</code>) adds hooks to Trae's global <code>hooks.json</code>, keeping your own:</p>
+	<table>
+		<tr><th>Build</th><th>Hooks file</th></tr>
+		<tr><td>Trae</td><td><code>~/.trae/hooks.json</code></td></tr>
+		<tr><td>Trae CN</td><td><code>~/.trae-cn/hooks.json</code></td></tr>
+	</table>
+	<p>Setup writes only the files of the builds it finds.</p>
+	<h3>Turn them on</h3>
+	<p>Trae runs hooks only once you allow them. In Trae, open <strong>Settings</strong>, <strong>Hooks</strong>, choose <strong>Global</strong>, and turn the hooks on. Set hook commands to <strong>Run Automatically Locally</strong>: in the sandbox, helios can't write its journal.</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Trae hook</th><th>Recorded as</th></tr>
+		<tr><td><code>UserPromptSubmit</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>Stop</code></td><td>Turn end.</td></tr>
+		<tr><td><code>SessionStart</code></td><td>Session start.</td></tr>
+	</table>
+	<ul>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>No token counts.</li>
+		<li>Only new sessions count; past ones aren't read.</li>
+	</ul>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Trae hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks trae</code></pre>
+
+	<h2 id="kiro">Kiro</h2>
+	<p><code>helios setup</code> (or <code>helios setup kiro</code>) writes a hook file of its own, <code>~/.kiro/hooks/helios.json</code>. Kiro loads every hook file in <code>~/.kiro/hooks</code> in every workspace, next to your project's <code>.kiro/hooks</code>, so your own hook files stay as they are.</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Kiro trigger</th><th>Recorded as</th></tr>
+		<tr><td><code>UserPromptSubmit</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>Stop</code></td><td>Turn end.</td></tr>
+		<tr><td><code>SessionStart</code></td><td>Session start.</td></tr>
+	</table>
+	<ul>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>Kiro CLI 2.x's <code>userPromptSubmit</code>, <code>stop</code>, and <code>agentSpawn</code> count too, from hooks you set up yourself.</li>
+		<li>No token counts.</li>
+		<li>Only new sessions count; past ones aren't read.</li>
+	</ul>
+	<p>Kiro documents <code>~/.kiro/hooks</code> for Kiro CLI V3. If your Kiro IDE doesn't run global hooks, copy <code>helios.json</code> into a project's <code>.kiro/hooks</code>.</p>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Kiro hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks kiro</code></pre>
+	<p>This deletes only <code>helios.json</code>.</p>
+
+	<h2 id="junie">Junie</h2>
+	<p><code>helios setup</code> (or <code>helios setup junie</code>) adds hooks to <code>~/.junie/config.json</code>, keeping your own hooks and settings. Junie CLI runs them, and so does Junie in JetBrains IDEs 2026.2 and later, which run Junie CLI.</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Junie hook</th><th>Recorded as</th></tr>
+		<tr><td><code>UserPromptSubmit</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>Stop</code></td><td>Turn end.</td></tr>
+		<tr><td><code>StopFailure</code></td><td>Turn end, when a turn ends in an error.</td></tr>
+		<tr><td><code>SessionStart</code>, <code>SessionEnd</code></td><td>Session start and end.</td></tr>
+	</table>
+	<ul>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>Interrupted turns end at your next prompt.</li>
+		<li>No token counts.</li>
+		<li>Only new sessions count; past ones aren't read.</li>
+	</ul>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Junie hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks junie</code></pre>
+
+	<h2 id="kilo-code">Kilo Code</h2>
+	<p><code>helios setup</code> (or <code>helios setup kilo</code>) adds a plugin, <code>~/.config/kilo/plugin/helios.ts</code> (or <code>$XDG_CONFIG_HOME/kilo/plugin</code>). Kilo Code's CLI, VS Code extension, and JetBrains plugin all load it. Kilo Code is a fork of OpenCode, so this is helios's <a href="#opencode">OpenCode</a> plugin, recording under Kilo Code's name.</p>
+	<h3>Events</h3>
+	<p>The plugin runs <code>helios hook kilo</code> at each prompt you send and when the session goes idle, whether the turn finished, failed, or was stopped.</p>
+	<ul>
+		<li>Subagent prompts, and text Kilo Code adds to your message itself, don't count.</li>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>No token counts.</li>
+		<li>Only new sessions count; helios doesn't read Kilo Code's history database.</li>
+	</ul>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Kilo Code hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks kilo</code></pre>
+
+	<h2 id="augment">Augment</h2>
+	<p><code>helios setup</code> (or <code>helios setup augment</code>) adds hooks to <code>~/.augment/settings.json</code> (or <code>$AUGGIE_CODING_AGENT_DIR</code>, <code>$AUGMENT_CACHE_DIR</code>), keeping your own hooks and settings. Auggie, Augment's CLI, runs them, and so do its VS Code and JetBrains extensions.</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Augment hook</th><th>Recorded as</th></tr>
+		<tr><td><code>PromptSubmit</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>Stop</code></td><td>Turn end, whether it finished or you stopped it.</td></tr>
+		<tr><td><code>SessionStart</code>, <code>SessionEnd</code></td><td>Session start and end.</td></tr>
+	</table>
+	<ul>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>No token counts.</li>
+		<li>Only new conversations count; past ones aren't read.</li>
+	</ul>
+	<p><code>auggie --acp</code> runs the same hooks, so <code>helios acp</code> skips it and each prompt counts once.</p>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Augment hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks augment</code></pre>
+
+	<h2 id="droid">Factory Droid</h2>
+	<p><code>helios setup</code> (or <code>helios setup droid</code>) adds hooks to Droid's user hooks, keeping your own: <code>~/.factory/hooks.json</code> when you have one, else the <code>hooks</code> setting in <code>~/.factory/settings.json</code>. Droid reads only one of them, the first.</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Droid hook</th><th>Recorded as</th></tr>
+		<tr><td><code>UserPromptSubmit</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>Stop</code></td><td>Turn end.</td></tr>
+		<tr><td><code>SessionStart</code>, <code>SessionEnd</code></td><td>Session start and end.</td></tr>
+	</table>
+	<ul>
+		<li>Droid skips its prompt hook for subagents, background task results, and your answers to its questions.</li>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>Droid runs no hook when you stop a turn, so the turn ends at your next prompt.</li>
+		<li>No token counts.</li>
+		<li>Only new sessions count; past ones aren't read.</li>
+	</ul>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Factory Droid hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks droid</code></pre>
+
+	<h2 id="qoder">Qoder</h2>
+	<p><code>helios setup</code> (or <code>helios setup qoder</code>) adds hooks to <code>~/.qoder/settings.json</code>, keeping your own hooks and settings. Qoder's CLI and its editor run them.</p>
+	<p>In an interactive session, Qoder runs hooks only in a project you trust.</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Qoder hook</th><th>Recorded as</th></tr>
+		<tr><td><code>UserPromptSubmit</code></td><td>Your prompt, read on your computer, then discarded.</td></tr>
+		<tr><td><code>Stop</code></td><td>Turn end.</td></tr>
+		<tr><td><code>StopFailure</code></td><td>Turn end, when a turn ends in an error.</td></tr>
+		<tr><td><code>SessionStart</code>, <code>SessionEnd</code></td><td>Session start and end.</td></tr>
+	</table>
+	<ul>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>Interrupted turns end at your next prompt.</li>
+		<li>No token counts.</li>
+		<li>Only new sessions count; past ones aren't read.</li>
+	</ul>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Qoder hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks qoder</code></pre>
+
+	<h2 id="crush">Crush</h2>
+	<p><code>helios setup</code> (or <code>helios setup crush</code>) adds hooks to Crush's global <code>crush.json</code>, keeping your own hooks and settings: <code>~/.config/crush/crush.json</code> (or <code>$XDG_CONFIG_HOME/crush</code>), and <code>%LOCALAPPDATA%\crush\crush.json</code> on Windows.</p>
+	<h3>Events</h3>
+	<table>
+		<tr><th>Crush hook</th><th>Recorded as</th></tr>
+		<tr><td><code>TurnStart</code></td><td>Your prompt. Crush doesn't hand hooks its text, so no words are counted.</td></tr>
+		<tr><td><code>TurnEnd</code>, <code>Interrupt</code>, <code>StopFailure</code></td><td>Turn end, whether it finished, you stopped it, or it failed.</td></tr>
+		<tr><td><code>SessionStart</code>, <code>SessionEnd</code></td><td>Session start and end.</td></tr>
+	</table>
+	<ul>
+		<li>Crush runs turn hooks only for its main agent, never for subagents.</li>
+		<li>A turn end with no prompt before it counts nothing.</li>
+		<li>No token counts.</li>
+		<li>Only new sessions count; past ones aren't read.</li>
+	</ul>
+	<h3>Check</h3>
+	<p><code>helios doctor</code> checks <strong>Crush hooks</strong>.</p>
+	<h3>Remove</h3>
+	<pre><code>helios setup -remove-hooks crush</code></pre>
+
 	<h2 id="fx">fx</h2>
 	<p>helios reads <a href="https://fx.sh">fx</a> session logs from <code>~/.fx/sessions/v2</code> (or <code>$FX_HOME/sessions/v2</code>). Nothing to set up; past sessions count too.</p>
 	<p>From each session, it records:</p>
@@ -931,6 +1108,41 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<li><strong>ACP agents:</strong> wrap with <code>helios acp</code>. See <a href="#acp-agents">ACP agents</a>.</li>
 		<li><strong>Tools with plugins:</strong> run <code>helios hook &lt;tool&gt;</code> from the plugin (as the Amp plugin runs <code>helios hook amp</code>).</li>
 	</ul>
+	<p>To make a tool part of <code>helios setup</code>, see <a href="#add-a-tool">Add a tool to helios</a>.</p>
+
+	<h2 id="add-a-tool">Add a tool to helios</h2>
+	<p>Most AI coding tools now run hooks shaped like Claude Code's: a settings file maps each event to a command, which gets JSON on stdin. Such a tool needs three small changes in <code>cmd/helios</code> and a docs page. Anything else can report through <a href="#own-harness">your own harness</a> or <a href="#acp-agents">ACP</a>.</p>
+	<h3>1. Map its events</h3>
+	<p>Add a harness to <code>harnesses</code> in <code>adapters.go</code>. It names the tool, the names <code>helios setup</code> accepts, and which of its events are which kind:</p>
+	<pre><code>{Tool: "mytool", Name: "My Tool", Names: []string{"mytool"}, Kinds: map[string]string{
+	"UserPromptSubmit": "prompt", "Stop": "turn_end", "SessionStart": "session_start", "SessionEnd": "session_end",
+}},</code></pre>
+	<p>Map only events a person causes, and the ends of turns. Never map tool calls, notifications, or idle events: helios counts the time from a prompt to its turn's end, so an event that fires on its own would count time nobody spent.</p>
+	<p>If the payload names the session, folder, or prompt in a field helios doesn't read yet, add it to <code>hookInput</code> in <code>hooks.go</code>.</p>
+	<h3>2. Add a connector</h3>
+	<p>Add one entry to <code>connectors</code> in <code>connectors.go</code>. Setup, doctor, uninstall, and setup's table all read that list.</p>
+	<pre><code>{Name: "My Tool", Tool: "mytool", Dir: homeDir("", ".mytool"),
+	Installed: func() bool { return exists(homeDir("", ".mytool")()) || onPath("mytool") },
+	Files: in(homeDir("", ".mytool"), "settings.json"),
+	Events: claudeHookEvents, Timeout: 10},</code></pre>
+	<table>
+		<tr><th>Field</th><th>Use it for</th></tr>
+		<tr><td><code>Files</code></td><td>The files the hooks go in. A hook keeps every other setting and hook there.</td></tr>
+		<tr><td><code>Events</code></td><td>The events to hook, by the tool's names.</td></tr>
+		<tr><td><code>Timeout</code></td><td>Each hook's limit, in the tool's unit. Check whether it counts seconds or milliseconds.</td></tr>
+		<tr><td><code>Flat</code></td><td>Hooks listed as <code>{"hooks":{"Event":[{"command":...}]}}</code>, without Claude Code's groups.</td></tr>
+		<tr><td><code>PowerShell</code></td><td>The tool runs hooks in PowerShell on Windows.</td></tr>
+		<tr><td><code>Own</code>, <code>Exes</code></td><td>A file only helios writes, such as a plugin, in place of editing one of yours.</td></tr>
+	</table>
+	<p>Every connector's turn ends are gated: a turn end that follows no prompt counts nothing.</p>
+	<h3>3. Test it</h3>
+	<ul>
+		<li>Add the tool's real payloads to <code>TestHookRecord</code> in <code>adapters_test.go</code>, a prompt and a turn end, with fields copied from its docs.</li>
+		<li><code>TestE2EConnectors</code> sets up every connector and checks doctor and removal. Add your tool's payloads to its list of hooks to run, then run <code>go test -tags e2e -run E2EConnectors ./cmd/helios</code>.</li>
+		<li><code>helios hook -check mytool</code> prints what a payload on stdin records.</li>
+	</ul>
+	<h3>4. Document it</h3>
+	<p>Add a page in <code>docs/</code>, a line for it in <code>docs/README.md</code>, and a color and name for it in <code>site/base.css</code>, <code>site/reports.js</code>, and <code>site/themes/product/product.js</code>. Then run <code>npm run docs</code> in <code>worker</code>.</p>
 
 	<h2 id="commands">Commands and flags</h2>
 	<h3>Report</h3>
@@ -955,7 +1167,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios setup</code></td><td>Find your tools, keep Claude Code history, and install hooks and plugins.</td></tr>
-		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>.</td></tr>
+		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>trae</code>, <code>kiro</code>, <code>junie</code>, <code>kilo</code>, <code>augment</code>, <code>droid</code>, <code>qoder</code>, <code>crush</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>.</td></tr>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios acp -- &lt;command&gt;</code></td><td>Run an <a href="#acp-agents">ACP agent</a> and count it. <code>-tool name</code> sets the tool it counts as.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
@@ -1008,6 +1220,14 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td>Qwen Code hooks</td><td>The <code>hooks</code> setting in <code>~/.qwen/settings.json</code>, or <code>$QWEN_HOME/settings.json</code>.</td></tr>
 		<tr><td>Windsurf hooks</td><td><code>~/.codeium/windsurf/hooks.json</code></td></tr>
 		<tr><td>Cline hooks</td><td>The files in <code>~/Documents/Cline/Hooks</code> that start with a <code># helios:</code> line.</td></tr>
+		<tr><td>Trae hooks</td><td><code>~/.trae/hooks.json</code> and <code>~/.trae-cn/hooks.json</code>.</td></tr>
+		<tr><td>Kiro hooks</td><td><code>~/.kiro/hooks/helios.json</code></td></tr>
+		<tr><td>Junie hooks</td><td>The <code>hooks</code> setting in <code>~/.junie/config.json</code>.</td></tr>
+		<tr><td>Kilo Code plugin</td><td><code>~/.config/kilo/plugin/helios.ts</code></td></tr>
+		<tr><td>Augment hooks</td><td>The <code>hooks</code> setting in <code>~/.augment/settings.json</code>.</td></tr>
+		<tr><td>Factory Droid hooks</td><td><code>~/.factory/hooks.json</code>, or the <code>hooks</code> setting in <code>~/.factory/settings.json</code> when there is no <code>hooks.json</code>.</td></tr>
+		<tr><td>Qoder hooks</td><td>The <code>hooks</code> setting in <code>~/.qoder/settings.json</code>.</td></tr>
+		<tr><td>Crush hooks</td><td>The <code>hooks</code> setting in <code>~/.config/crush/crush.json</code>, or <code>%LOCALAPPDATA%\crush\crush.json</code> on Windows.</td></tr>
 		<tr><td>T3 Code's ACP agents</td><td><code>~/.t3/userdata/settings.json</code>, or <code>$T3CODE_HOME/userdata/settings.json</code>.</td></tr>
 		<tr><td>Worktrees seen</td><td><code>worktrees</code>: each worktree's folder and project, so a deleted one still counts toward its repository.</td></tr>
 		<tr><td>Folder projects</td><td><code>hook-projects.json</code>: the project of each folder hooks ran in, so they don't ask git each time. Looked up again when the repository's git config changes.</td></tr>
@@ -1080,7 +1300,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<pre><code>helios uninstall</code></pre>
 	<p>After one confirmation, it:</p>
 	<ol>
-		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI, Qwen Code, Windsurf, Cline, fx, and Mistral Vibe, and its Amp and OpenCode plugins. Puts T3 Code's ACP agents back to their own commands.</li>
+		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI, Qwen Code, Windsurf, Cline, Trae, Kiro, Junie, Augment, Factory Droid, Qoder, Crush, fx, and Mistral Vibe, and its Amp, OpenCode, and Kilo Code plugins. Puts T3 Code's ACP agents back to their own commands.</li>
 		<li>Removes the installer's line from your shell profile, or its folder from your Path on Windows.</li>
 		<li>Asks whether to keep the data folder, which holds this computer's account key and unsent records.</li>
 		<li>Deletes the binary. On Windows, it tells you to delete <code>helios.exe</code> after the window closes.</li>

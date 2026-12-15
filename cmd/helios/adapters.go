@@ -87,6 +87,26 @@ var harnesses = []harness{
 	{Tool: "cline", Name: "Cline", Names: []string{"cline"}, Kinds: map[string]string{
 		"UserPromptSubmit": "prompt", "TaskComplete": "turn_end", "TaskCancel": "turn_end", "TaskError": "turn_end",
 	}, Ack: `{"cancel":false}`},
+	// The tools below write their hooks through a connector (connectors.go).
+	{Tool: "trae", Name: "Trae", Names: []string{"trae", "trae-cn"}, Kinds: claudeEvents},
+	// Kiro CLI 2.x named its events in camelCase, which V3 still accepts.
+	{Tool: "kiro", Name: "Kiro", Names: []string{"kiro", "kiro-cli"}, Kinds: merged(claudeEvents, map[string]string{
+		"userPromptSubmit": "prompt", "stop": "turn_end", "agentSpawn": "session_start", "AgentSpawn": "session_start",
+	})},
+	// Junie runs StopFailure, not Stop, when a turn ends in an error.
+	{Tool: "junie", Name: "Junie", Names: []string{"junie"}, Kinds: merged(claudeEvents, map[string]string{"StopFailure": "turn_end"})},
+	// helios's plugin for Kilo Code is its OpenCode plugin, which names the contract's kinds.
+	{Tool: "kilo", Name: "Kilo Code", Names: []string{"kilo", "kilocode", "kilo-code"}, Kinds: map[string]string{"prompt": "prompt", "turn_end": "turn_end"}},
+	{Tool: "augment", Name: "Augment", Names: []string{"augment", "auggie"}, Kinds: map[string]string{
+		"PromptSubmit": "prompt", "Stop": "turn_end", "SessionStart": "session_start", "SessionEnd": "session_end",
+	}},
+	{Tool: "droid", Name: "Factory Droid", Names: []string{"droid", "factory"}, Kinds: claudeEvents},
+	{Tool: "qoder", Name: "Qoder", Names: []string{"qoder", "qodercli"}, Kinds: merged(claudeEvents, map[string]string{"StopFailure": "turn_end"})},
+	// Crush's TurnStart carries no prompt text, and Interrupt ends a turn the person stopped.
+	{Tool: "crush", Name: "Crush", Names: []string{"crush"}, Kinds: map[string]string{
+		"TurnStart": "prompt", "TurnEnd": "turn_end", "Interrupt": "turn_end", "StopFailure": "turn_end",
+		"SessionStart": "session_start", "SessionEnd": "session_end",
+	}},
 }
 
 func merged(a, b map[string]string) map[string]string {

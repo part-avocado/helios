@@ -58,6 +58,12 @@ func TestHookRecord(t *testing.T) {
 		{name: "Cline prompt", tool: "cline", event: "UserPromptSubmit", payload: `{"clineVersion":"4.1.28","hookName":"UserPromptSubmit","timestamp":"1764000000000","taskId":"t1","workspaceRoots":["/w"],"userPromptSubmit":{"prompt":"add a login page with tests","attachments":[]}}`, kind: "prompt", session: "t1", cwd: "/w", human: true},
 		{name: "Cline reminding the model", tool: "cline", event: "UserPromptSubmit", payload: `{"taskId":"t1","workspaceRoots":["/w"],"userPromptSubmit":{"prompt":"[SYSTEM] You have not called attempt_completion."}}`, kind: "prompt", session: "t1", cwd: "/w"},
 		{name: "Cline turn end", tool: "cline", event: "TaskComplete", payload: `{"hookName":"agent_end","taskId":"t1","workspaceRoots":["/w"],"parent_agent_id":null}`, kind: "turn_end", session: "t1", cwd: "/w"},
+		{name: "Trae prompt", tool: "trae", payload: `{"session_id":"tr1","cwd":"/w","hook_event_name":"UserPromptSubmit","workspace_roots":["/w"],"prompt":"add a login page with tests"}`, kind: "prompt", session: "tr1", cwd: "/w", human: true},
+		{name: "Kiro CLI 2.x stop", tool: "kiro", payload: `{"hook_event_name":"stop","cwd":"/w","session_id":"k1"}`, kind: "turn_end", session: "k1", cwd: "/w"},
+		{name: "Junie failed turn", tool: "junie", payload: `{"hook_event_name":"StopFailure","session_id":"j1","cwd":"/w","error":"rate_limit"}`, kind: "turn_end", session: "j1", cwd: "/w"},
+		{name: "Augment prompt", tool: "augment", payload: `{"hook_event_name":"PromptSubmit","hook_type":"PromptSubmit","conversation_id":"a1","workspace_roots":["/w"],"user_prompt":"add a login page with tests"}`, kind: "prompt", session: "a1", cwd: "/w", human: true},
+		{name: "Droid prompt", tool: "droid", payload: `{"session_id":"d1","transcript_path":"/x.jsonl","cwd":"/w","permission_mode":"off","hook_event_name":"UserPromptSubmit","prompt":"add a login page with tests","has_images":false}`, kind: "prompt", session: "d1", cwd: "/w", human: true},
+		{name: "Crush interrupt", tool: "crush", payload: `{"event":"Interrupt","hook_event_name":"Interrupt","session_id":"c1","cwd":"/w"}`, kind: "turn_end", session: "c1", cwd: "/w"},
 		{name: "any other harness", tool: "my-agent", event: "turn_end", payload: `{"session_id":"x","tokens_in":900,"tokens_out":40,"tokens_cached":70000}`, kind: "turn_end", session: "x", in: 900, cached: 70000},
 	} {
 		var in hookInput

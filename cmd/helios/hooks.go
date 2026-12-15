@@ -133,6 +133,7 @@ type hookInput struct {
 	ClinePrompt struct {
 		Prompt string `json:"prompt"`
 	} `json:"userPromptSubmit"`
+	UserPrompt string `json:"user_prompt"` // Augment's PromptSubmit
 }
 
 // hookRecord turns one hook payload into a journal event and its kind. ok is
@@ -164,7 +165,7 @@ func hookRecord(tool, event string, in hookInput, now time.Time) (ev sources.Jou
 		return ev, "", false
 	}
 	if in.Prompt == "" && kind == "prompt" {
-		in.Prompt = first(in.LastInput, in.ToolInfo.UserPrompt, in.ClinePrompt.Prompt)
+		in.Prompt = first(in.LastInput, in.ToolInfo.UserPrompt, in.ClinePrompt.Prompt, in.UserPrompt)
 	}
 	in.Edits = append(in.Edits, in.ToolInfo.Edits...)
 	if len(in.Roots) == 0 {
@@ -222,9 +223,18 @@ func systemNudge(tool, prompt string) bool {
 
 // gatedTurnEnds are the tools whose turn-end hook also runs for turns no
 // person started, such as Qwen Code's scheduled tasks, Gemini CLI's retries,
-// and Cline's subagents and retries. Their turn end counts only when the
-// session's last event is a person's prompt or an edit of that turn.
-var gatedTurnEnds = map[string]bool{"gemini": true, "qwen": true, "cline": true, "windsurf": true}
+// Cline's subagents and retries, and Droid's background task results, or
+// more than once a turn, as Crush's Interrupt and TurnEnd may. Their turn end
+// counts only when the session's last event is a person's prompt or an edit
+// of that turn. Every connector's tool is gated: a stray turn end is never
+// time a person spent.
+var gatedTurnEnds = func() map[string]bool {
+	out := map[string]bool{"gemini": true, "qwen": true, "cline": true, "windsurf": true}
+	for _, c := range connectors {
+		out[c.Tool] = true
+	}
+	return out
+}()
 
 // strayTurnEnd reports whether ev is a gated tool's turn end that follows no
 // prompt, given the session's last event in the journal.

@@ -33,3 +33,5 @@ helios appends the event to the local journal and sends it immediately if connec
 - **Tools with hooks:** point prompt and stop hooks at `helios hook mytool`.
 - **ACP agents:** wrap with `helios acp`. See [ACP agents](t3-code.md#acp-agents).
 - **Tools with plugins:** run `helios hook <tool>` from the plugin (as the Amp plugin runs `helios hook amp`).
+
+To make a tool part of `helios setup`, see [Add a tool to helios](add-a-tool.md).

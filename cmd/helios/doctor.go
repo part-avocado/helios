@@ -320,17 +320,16 @@ func hookFindings(claudeDir, codexDir, exe string) []finding {
 	if copilotInstalled() {
 		out = append(out, hookFinding(txtCheckCopilot, fileHookExes(copilotHooksPath(), "bash", "copilot"), exe, "copilot"))
 	}
-	if geminiInstalled() {
-		out = append(out, hookFinding(txtCheckGemini, claudeShapeExes(geminiSettingsPath(), "gemini"), exe, "gemini"))
-	}
-	if qwenInstalled() {
-		out = append(out, hookFinding(txtCheckQwen, claudeShapeExes(qwenSettingsPath(), "qwen"), exe, "qwen"))
-	}
 	if windsurfInstalled() {
 		out = append(out, hookFinding(txtCheckWindsurf, windsurfHookExes(), exe, "windsurf"))
 	}
 	if clineInstalled() {
 		out = append(out, hookFinding(txtCheckCline, clineHookExes(), exe, "cline"))
+	}
+	for _, c := range connectors {
+		if c.Installed() {
+			out = append(out, hookFinding(fmt.Sprintf(txtCheckHooks, c.Name), c.hookExes(), exe, c.setupName()))
+		}
 	}
 	if b, err := os.ReadFile(ampPluginPath()); err == nil || ampInstalled() {
 		f := hookFinding(txtCheckAmp, ampPluginExes(b), exe, "amp")

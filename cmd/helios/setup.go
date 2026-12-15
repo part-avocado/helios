@@ -242,23 +242,30 @@ func runSetup(args []string) {
 	}
 }
 
-// hookTools are the tools setup finds by their folders and records through
-// hooks, in setup's table after the others. Cursor's and Copilot's hooks are
-// set by checkFileHooks.
-var hookTools = []struct {
+// hookTool is a tool setup finds by its folder and records through hooks,
+// in setup's table after the others.
+type hookTool struct {
 	name      string
 	dir       func() string
 	status    func([]sources.Raw) string
 	installed func() bool
 	check     func(yes, remove bool)
-}{
-	{"Cursor", cursorDir, cursorStatus, func() bool { return exists(cursorDir()) }, nil},
-	{"GitHub Copilot", copilotHome, copilotStatus, copilotInstalled, nil},
-	{"Gemini CLI", geminiCLIDir, geminiStatus, geminiInstalled, checkGemini},
-	{"Qwen Code", qwenHome, qwenStatus, qwenInstalled, checkQwen},
-	{"Windsurf", windsurfDir, windsurfStatus, windsurfInstalled, checkWindsurf},
-	{"Cline", clineHooksDir, clineStatus, clineInstalled, checkCline},
 }
+
+// hookTools are those tools: Cursor and Copilot, whose hooks checkFileHooks
+// sets, the ones with code of their own, then every connector.
+var hookTools = func() []hookTool {
+	out := []hookTool{
+		{"Cursor", cursorDir, cursorStatus, func() bool { return exists(cursorDir()) }, nil},
+		{"GitHub Copilot", copilotHome, copilotStatus, copilotInstalled, nil},
+		{"Windsurf", windsurfDir, windsurfStatus, windsurfInstalled, checkWindsurf},
+		{"Cline", clineHooksDir, clineStatus, clineInstalled, checkCline},
+	}
+	for _, c := range connectors {
+		out = append(out, hookTool{c.Name, c.Dir, c.status, c.Installed, c.check})
+	}
+	return out
+}()
 
 // autoStatus is the lines setup ends with: whether helios updates and syncs
 // by itself, and how to change that.

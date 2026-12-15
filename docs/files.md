@@ -27,6 +27,14 @@ helios keeps its files in one data folder:
 | Qwen Code hooks | The `hooks` setting in `~/.qwen/settings.json`, or `$QWEN_HOME/settings.json`. |
 | Windsurf hooks | `~/.codeium/windsurf/hooks.json` |
 | Cline hooks | The files in `~/Documents/Cline/Hooks` that start with a `# helios:` line. |
+| Trae hooks | `~/.trae/hooks.json` and `~/.trae-cn/hooks.json`. |
+| Kiro hooks | `~/.kiro/hooks/helios.json` |
+| Junie hooks | The `hooks` setting in `~/.junie/config.json`. |
+| Kilo Code plugin | `~/.config/kilo/plugin/helios.ts` |
+| Augment hooks | The `hooks` setting in `~/.augment/settings.json`. |
+| Factory Droid hooks | `~/.factory/hooks.json`, or the `hooks` setting in `~/.factory/settings.json` when there is no `hooks.json`. |
+| Qoder hooks | The `hooks` setting in `~/.qoder/settings.json`. |
+| Crush hooks | The `hooks` setting in `~/.config/crush/crush.json`, or `%LOCALAPPDATA%\crush\crush.json` on Windows. |
 | T3 Code's ACP agents | `~/.t3/userdata/settings.json`, or `$T3CODE_HOME/userdata/settings.json`. |
 | Worktrees seen | `worktrees`: each worktree's folder and project, so a deleted one still counts toward its repository. |
 | Folder projects | `hook-projects.json`: the project of each folder hooks ran in, so they don't ask git each time. Looked up again when the repository's git config changes. |

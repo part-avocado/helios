@@ -51,7 +51,9 @@ var acpCounted = map[string]string{
 	"gemini-cli":       "gemini", // npx @google/gemini-cli
 	"qwen":             "qwen",   // qwen --acp runs the hooks in ~/.qwen/settings.json
 	"qwen-code":        "qwen",
-	"cline":            "cline", // Cline's CLI runs the hook files in ~/Documents/Cline/Hooks
+	"cline":            "cline",   // Cline's CLI runs the hook files in ~/Documents/Cline/Hooks
+	"kilo":             "kilo",    // `kilo acp` loads helios's plugin in ~/.config/kilo/plugin
+	"auggie":           "augment", // `auggie --acp` runs the hooks in ~/.augment/settings.json
 }
 
 // acpScratch reports whether a session's folder is one a client makes for

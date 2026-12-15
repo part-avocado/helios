@@ -100,7 +100,8 @@ Setup:
   helios setup              find your AI tools and add hooks
   helios setup amp          set up only the tools you name: claude, codex, amp,
                             opencode, antigravity, copilot, cursor, gemini,
-                            qwen, windsurf, cline, fx, vibe, t3
+                            qwen, windsurf, cline, trae, kiro, junie, kilo,
+                            augment, droid, qoder, crush, fx, vibe, t3
   helios acp -- AGENT       count an ACP agent (T3 Code, Zed); put this before its command
   helios status             show setup and sync status
   helios doctor             find and fix problems
@@ -171,7 +172,8 @@ const (
 
 // helios setup (setup.go, adapters.go, amp.go, opencode.go, antigravity.go, vibe.go, hooks.go).
 const (
-	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [gemini] [qwen] [windsurf] [cline] [fx] [vibe] [t3]\n" +
+	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [gemini] [qwen] [windsurf] [cline]\n" +
+		"         [trae] [kiro] [junie] [kilo] [augment] [droid] [qoder] [crush] [fx] [vibe] [t3]\n" +
 		"       Sets up every tool found, or only those named.\n" +
 		"       helios setup [claude] [codex] [antigravity] [opencode] -project\n" +
 		"       Records this repository's cloud sessions.\n" +
@@ -183,7 +185,7 @@ const (
 	txtFlagProject         = "add hooks for this repository's cloud sessions (claude, codex, antigravity, opencode; default all)"
 
 	txtSetupErrPrefix    = "helios setup:"
-	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, gemini, qwen, windsurf, cline, fx, vibe, or t3"
+	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, gemini, qwen, windsurf, cline, trae, kiro, junie, kilo, augment, droid, qoder, crush, fx, vibe, or t3"
 	txtSetupProjectOnly  = "helios setup: -project doesn't support %s\n"
 	txtSetupLooking      = "Looking for tools...\n\n"
 	txtSetupUnreadable   = "\n  Could not read %s (`helios -verbose` lists them)\n"
@@ -246,6 +248,7 @@ const (
 	txtHooksInstalled   = "\n  %s hooks: installed (%s)\n"
 	txtHooksConfirm     = "\n  Add hooks to %s? This edits %s [Y/n] "
 	txtHooksAdded       = "  Added (new sessions only)\n"
+	txtOwnConfirm       = "\n  Add hooks to %s? This writes %s [Y/n] "
 	txtClineConfirm     = "\n  Add hooks to Cline? This writes hook files in %s [Y/n] "
 	txtClineTheirs      = "\n  %s is your own Cline hook; left unchanged, so Cline isn't counted for that event.\n"
 
@@ -487,8 +490,7 @@ const (
 	txtCheckOpenCode   = "OpenCode plugin"
 	txtCheckFx         = "fx hooks"
 	txtCheckVibe       = "Mistral Vibe hooks"
-	txtCheckGemini     = "Gemini CLI hooks"
-	txtCheckQwen       = "Qwen Code hooks"
+	txtCheckHooks      = "%s hooks" // a connector's (connectors.go): %s is the tool
 	txtCheckWindsurf   = "Windsurf hooks"
 	txtCheckCline      = "Cline hooks"
 
