@@ -212,6 +212,27 @@ func TestParseAllCache(t *testing.T) {
 	if b, _ := sum(ParseAll(paths, parser, nil, &cache)[1].Raw); b != 105 {
 		t.Errorf("after a response was added, the resumed copy has %d tokens in, want 105", b)
 	}
+
+	// Saved and read back by a later run, the parses still count the
+	// resumed copy's carried-over response once, without reading the files.
+	saved := filepath.Join(dir, "cache", "parsed.gob")
+	if err := cache.Save(saved, "v1"); err != nil {
+		t.Fatal(err)
+	}
+	loaded := Load(saved, "v1")
+	if len(loaded.files) != 2 {
+		t.Fatalf("loaded %d parses, want 2", len(loaded.files))
+	}
+	got := ParseAll(paths, parser, nil, loaded)
+	if a, _ := sum(got[0].Raw); a != 10 {
+		t.Errorf("from the saved cache, first file has %d tokens in, want 10", a)
+	}
+	if b, _ := sum(got[1].Raw); b != 105 {
+		t.Errorf("from the saved cache, resumed copy has %d tokens in, want 105", b)
+	}
+	if other := Load(saved, "v2"); len(other.files) != 0 {
+		t.Errorf("another build's stamp loaded %d parses, want none", len(other.files))
+	}
 }
 
 func TestPromptText(t *testing.T) {

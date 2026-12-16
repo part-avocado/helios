@@ -18,7 +18,7 @@ func ClaudeParser() Parser {
 		counted := map[string]bool{}
 		err := lines(r, func(b []byte) {
 			var rec claudeRecord
-			if json.Unmarshal(b, &rec) != nil || (rec.Type != "user" && rec.Type != "assistant") {
+			if decodeClaude(b, &rec) != nil || (rec.Type != "user" && rec.Type != "assistant") {
 				return
 			}
 			t, ok := parseTime(rec.Timestamp)
@@ -34,17 +34,7 @@ func ClaudeParser() Parser {
 			if rec.SessionID != "" {
 				out.ID = rec.SessionID
 			}
-			var msg struct {
-				ID      string          `json:"id"`
-				Content json.RawMessage `json:"content"`
-				Usage   struct {
-					Input       int64 `json:"input_tokens"`
-					CacheCreate int64 `json:"cache_creation_input_tokens"`
-					CacheRead   int64 `json:"cache_read_input_tokens"`
-					Output      int64 `json:"output_tokens"`
-				} `json:"usage"`
-			}
-			json.Unmarshal(rec.Message, &msg)
+			msg := rec.Message
 			ev := timeline.Event{Time: t, Kind: timeline.Agent}
 
 			if rec.Type == "assistant" {
@@ -99,7 +89,30 @@ type claudeRecord struct {
 	IsSidechain      bool            `json:"isSidechain"`
 	IsCompactSummary bool            `json:"isCompactSummary"`
 	Origin           json.RawMessage `json:"origin"`
-	Message          json.RawMessage `json:"message"`
+	// Message is decoded with the record, in one pass over the line.
+	Message claudeMessage `json:"message"`
+}
+
+// decodeClaude decodes one transcript line. A message whose fields have
+// unexpected types keeps the fields it could read, as when it was decoded
+// apart from the record.
+func decodeClaude(b []byte, rec *claudeRecord) error {
+	err := json.Unmarshal(b, rec)
+	if te, ok := err.(*json.UnmarshalTypeError); ok && (te.Field == "message" || strings.HasPrefix(te.Field, "message.")) {
+		return nil
+	}
+	return err
+}
+
+type claudeMessage struct {
+	ID      string          `json:"id"`
+	Content json.RawMessage `json:"content"`
+	Usage   struct {
+		Input       int64 `json:"input_tokens"`
+		CacheCreate int64 `json:"cache_creation_input_tokens"`
+		CacheRead   int64 `json:"cache_read_input_tokens"`
+		Output      int64 `json:"output_tokens"`
+	} `json:"usage"`
 }
 
 func (rec claudeRecord) prompt(content json.RawMessage) (string, bool) {

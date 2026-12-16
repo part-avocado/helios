@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -79,13 +80,14 @@ func runDashboard(args []string) {
 	// Only a year's files are read, with the slack live mode gives them;
 	// older ones hold no time the dashboard shows. One answer is worked out
 	// at a time, which also keeps an old laptop from doing it twice.
+	// The parses are saved too, so the next start reads only what changed.
 	var mu sync.Mutex
-	cache := &sources.Cache{}
+	cache := sources.Load(parseCacheFile(), parseCacheStamp())
 	var look *lookups
 	var lookRead time.Time
-	mux.HandleFunc("/api/dashboard", func(w http.ResponseWriter, r *http.Request) {
-		q := r.URL.Query()
+	report := func() (timeline.Report, time.Time) {
 		mu.Lock()
+		defer mu.Unlock()
 		now := time.Now()
 		if look == nil || now.Sub(lookRead) > lookupLife {
 			look, lookRead = newLookups(localProjects()), now
@@ -94,7 +96,14 @@ func runDashboard(args []string) {
 		cutoff := now.AddDate(0, 0, -timelineYear)
 		raws, _ := loadSince(*claudeDir, *codexDir, cutoff.Add(-liveSlack), cache)
 		rep, _ := buildReportWith(look, raws, cutoff, timeline.DefaultRules)
-		mu.Unlock()
+		go cache.Save(parseCacheFile(), parseCacheStamp())
+		return rep, now
+	}
+	// Start on the first answer now, while the page that asks for it loads.
+	go report()
+	mux.HandleFunc("/api/dashboard", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		rep, now := report()
 		totals := map[string]int64{}
 		for _, d := range rep.Days {
 			totals[d.Date] = int64(time.Duration(d.Engaged) / time.Second)
@@ -117,6 +126,23 @@ func runDashboard(args []string) {
 		openBrowser(url)
 	}
 	check(http.Serve(ln, localOnly(mux)))
+}
+
+// parseCacheFile is where the dashboard keeps the transcripts it parsed.
+func parseCacheFile() string { return filepath.Join(dataDir(), "cache", "parsed.gob") }
+
+// parseCacheStamp names this build, so a saved parse is only reused by the
+// parser that made it. A development build names itself by its contents.
+func parseCacheStamp() string {
+	if version != "dev" {
+		return version
+	}
+	exe, _ := os.Executable()
+	b, err := os.ReadFile(exe)
+	if err != nil {
+		return "dev"
+	}
+	return fmt.Sprintf("dev %x", sha256.Sum256(b))
 }
 
 // looks are the theme experiments, as the site names them (Profile::LOOKS):

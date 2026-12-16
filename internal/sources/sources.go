@@ -3,7 +3,6 @@ package sources
 import (
 	"bufio"
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -170,6 +169,7 @@ type Cache struct {
 	mu       sync.Mutex
 	files    map[string]cachedFile
 	journals map[string]cachedJournal
+	dirty    bool // files changed since Load or Save
 }
 
 type cachedFile struct {
@@ -201,6 +201,7 @@ func (c *Cache) parse(path string, parse Parser) (Raw, string) {
 		c.files = map[string]cachedFile{}
 	}
 	c.files[path] = cachedFile{st.Size(), st.ModTime(), r.clone(), warning}
+	c.dirty = true
 	c.mu.Unlock()
 	return r, warning
 }
@@ -219,6 +220,7 @@ func (c *Cache) keepOnly(paths []string) {
 	for p := range c.files {
 		if !keep[p] {
 			delete(c.files, p)
+			c.dirty = true
 		}
 	}
 }
@@ -311,7 +313,10 @@ func lines(r io.Reader, fn func([]byte)) error {
 	br := bufio.NewReaderSize(r, 64<<10)
 	for {
 		b, err := br.ReadBytes('\n')
-		if b = bytes.TrimSpace(b); len(b) > 0 && json.Valid(b) {
+		// No json.Valid here: every caller unmarshals the line, which checks
+		// it first and changes nothing when it is not JSON. Checking twice
+		// doubled the time spent reading large transcripts.
+		if b = bytes.TrimSpace(b); len(b) > 0 {
 			fn(b)
 		}
 		if err == io.EOF {

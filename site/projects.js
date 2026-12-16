@@ -221,4 +221,8 @@ $('cards').addEventListener('click', (e) => {
 	if (btn) submit(btn)
 })
 
+// On the site the first answer is quick, so the page waits for it. From
+// helios dashboard on a computer with years of logs, the first count can
+// take seconds, so the page shows at once and says it is fetching.
+if (!hosted) ready()
 load().finally(ready)

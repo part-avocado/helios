@@ -27,13 +27,10 @@ func Transcript(tool string, data []byte) []Message {
 	case "claude-code":
 		lines(bytes.NewReader(data), func(b []byte) {
 			var rec claudeRecord
-			if json.Unmarshal(b, &rec) != nil {
+			if decodeClaude(b, &rec) != nil {
 				return
 			}
-			var msg struct {
-				Content json.RawMessage `json:"content"`
-			}
-			json.Unmarshal(rec.Message, &msg)
+			msg := rec.Message
 			switch rec.Type {
 			case "user":
 				if text, human := rec.prompt(msg.Content); human {
