@@ -530,6 +530,7 @@ func TestClaudeHooksOfOtherTools(t *testing.T) {
 	} {
 		home, data := t.TempDir(), t.TempDir()
 		t.Setenv("HOME", home)
+		t.Setenv("USERPROFILE", home) // Windows' home folder
 		t.Setenv("HELIOS_DATA_DIR", data)
 		t.Setenv("COPILOT_HOME", "")
 		t.Setenv("DEVIN_PROJECT_DIR", "")
