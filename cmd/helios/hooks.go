@@ -134,6 +134,47 @@ type hookInput struct {
 		Prompt string `json:"prompt"`
 	} `json:"userPromptSubmit"`
 	UserPrompt string `json:"user_prompt"` // Augment's PromptSubmit
+	// Set when Cursor or Copilot runs the hooks in Claude Code's settings
+	// (claudeHost); Claude Code sends neither.
+	CursorVersion string          `json:"cursor_version"`
+	Timestamp     json.RawMessage `json:"timestamp"`
+}
+
+// claudeHost names the tool that ran a Claude Code hook when that tool isn't
+// Claude Code: Cursor and Devin (Devin Local in Devin Desktop, and Devin CLI)
+// run the hooks in ~/.claude/settings.json by default, Trae does once its
+// "Import Hook configuration in CLAUDE" is on, and Copilot runs those in a
+// repository's .claude/settings.json. Claude Code itself, in its CLI or any
+// editor's extension, sends transcript_path and none of these.
+func claudeHost(in hookInput) string {
+	switch {
+	case in.CursorVersion != "":
+		return "cursor"
+	case len(in.Timestamp) > 0 || in.SessionID2 != "":
+		return "copilot"
+	case in.Transcript != "": // Claude Code's own
+	case os.Getenv("DEVIN_PROJECT_DIR") != "":
+		return "devin"
+	case os.Getenv("TRAE_PROJECT_DIR") != "":
+		return "trae"
+	}
+	return ""
+}
+
+// hostHooked reports whether host's own helios hooks record its turns, so the
+// copy of them it runs from Claude Code's settings would count them twice.
+// Devin's are Claude Code's: it has none of its own.
+func hostHooked(host string) bool {
+	switch host {
+	case "cursor":
+		return len(fileHookExes(filepath.Join(cursorDir(), "hooks.json"), "command", "cursor")) > 0
+	case "copilot":
+		return fileExists(copilotHooksPath())
+	}
+	if c := connectorFor(host); c != nil {
+		return len(c.hookExes()) > 0
+	}
+	return false
 }
 
 // hookRecord turns one hook payload into a journal event and its kind. ok is
@@ -229,7 +270,7 @@ func systemNudge(tool, prompt string) bool {
 // of that turn. Every connector's tool is gated: a stray turn end is never
 // time a person spent.
 var gatedTurnEnds = func() map[string]bool {
-	out := map[string]bool{"gemini": true, "qwen": true, "cline": true, "windsurf": true}
+	out := map[string]bool{"gemini": true, "qwen": true, "cline": true, "windsurf": true, "devin": true}
 	for _, c := range connectors {
 		out[c.Tool] = true
 	}
@@ -338,9 +379,24 @@ func runHookFrom(args []string, stdin io.Reader) {
 		}
 		return
 	}
+	// Another tool running Claude Code's hooks counts under its own name, and
+	// only once: not at all here when its own hooks record the turn.
+	if host := claudeHost(in); tool == "claude-code" && host != "" {
+		if hostHooked(host) {
+			if check {
+				fmt.Print(txtHookNotRecorded)
+			}
+			return
+		}
+		tool = host
+	}
 	// Windsurf's payload has no folder; its hooks run in the workspace's.
 	if tool == "windsurf" && in.Cwd == "" {
 		in.Cwd, _ = os.Getwd()
+	}
+	// Devin names its project only in the environment.
+	if tool == "devin" && in.Cwd == "" {
+		in.Cwd = os.Getenv("DEVIN_PROJECT_DIR")
 	}
 	ev, kind, ok := hookRecord(tool, event, in, time.Now())
 	// There is no sync in the cloud to read the transcript later, so the turn's

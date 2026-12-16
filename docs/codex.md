@@ -14,6 +14,10 @@ Subagent and reviewer sessions don't count as your prompts.
 
 Unless you already have a `notify` program, setup adds one to `~/.codex/config.toml`. It syncs after each turn without hook approval.
 
+## The Codex extension
+
+The Codex extension for VS Code and its forks runs Codex itself, with the same logs, hooks, and `notify`, so it counts as Codex. It asks you to review new hooks in its own hooks settings. Trusting them there or with `/hooks` in the CLI trusts them for both, since both save the choice in `config.toml`.
+
 ## Remote machines and the cloud
 
 Follow [Remote sessions](cloud.md#claude-code-in-the-cloud-codespaces-and-remote-machines). Run `/hooks` in each new container and trust the helios hooks. A setup script can't do this.

@@ -23,7 +23,7 @@ import (
 //
 // Windsurf is now Devin Desktop, which runs these hooks only for Cascade, its
 // legacy agent. Its new agent, Devin Local, runs the person's Claude Code
-// hooks, which helios records as Claude Code's.
+// hooks, which helios records as Devin's (claudeHost in hooks.go).
 
 var windsurfEvents = []string{"pre_user_prompt", "post_cascade_response", "post_write_code"}
 

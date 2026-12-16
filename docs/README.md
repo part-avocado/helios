@@ -29,6 +29,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 - [Amp](amp.md)
 - [Amp cloud threads](amp.md#amp-cloud)
 - [Copilot and Cursor](copilot-cursor.md)
+- [Extensions in VS Code and its forks](extensions.md)
 - [OpenCode](opencode.md)
 - [Antigravity](antigravity.md)
 - [Mistral Vibe](vibe.md)

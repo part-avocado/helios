@@ -24,6 +24,7 @@ Trae runs hooks only once you allow them. In Trae, open **Settings**, **Hooks**,
 - A turn end with no prompt before it counts nothing.
 - No token counts.
 - Only new sessions count; past ones aren't read.
+- With **Import Hook configuration in CLAUDE** on, Trae also runs Claude Code's hooks. helios counts those turns under Trae, once.
 
 ## Check
 

@@ -19,7 +19,9 @@ Each hook runs `helios hook windsurf`:
 
 ## Devin Desktop
 
-Windsurf is now Devin Desktop, which runs these hooks only for Cascade, its legacy agent. Its new agent, Devin Local, runs your [Claude Code](claude-code.md) hooks, so its time counts under Claude Code.
+Windsurf is now Devin Desktop, which runs these hooks only for Cascade, its legacy agent. Its new agent, Devin Local, runs your [Claude Code](claude-code.md) hooks, as Devin CLI does. helios counts that time under Devin, in the project Devin names, not under Claude Code. Set up Claude Code's hooks (`helios setup claude`) for it to count.
+
+The Claude Code and Codex extensions in Devin Desktop count as Claude Code and Codex. See [Extensions](extensions.md).
 
 ## Check
 

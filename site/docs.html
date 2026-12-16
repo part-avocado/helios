@@ -80,6 +80,7 @@
 	<a href="#amp">Amp</a>
 	<a href="#amp-cloud">Amp cloud threads</a>
 	<a href="#copilot-cursor">Copilot and Cursor</a>
+	<a href="#extensions">Extensions in VS Code and its forks</a>
 	<a href="#opencode">OpenCode</a>
 	<a href="#antigravity">Antigravity</a>
 	<a href="#vibe">Mistral Vibe</a>
@@ -492,6 +493,7 @@ helios setup -auto-sync off</code></pre>
 	<h3>Hooks</h3>
 	<p>Claude Code runs <code>helios hook claude-code</code> when a session starts or ends, when you send a prompt, and when Claude finishes.</p>
 	<p>The local journal keeps the time, session, folder, and each prompt's word counts and fingerprint, never the text. The session stays in the journal even if Claude Code deletes the transcript.</p>
+	<p>Claude Code's extension for VS Code, Cursor, Windsurf, and other forks runs Claude Code itself, so it counts here with the same hooks and transcripts. Cursor, Devin, Trae, and Copilot can run these hooks for their own agents too; their turns count under their own names, once. See <a href="#extensions">Extensions</a>.</p>
 	<h3 id="claude-code-web">Claude Code on the web</h3>
 	<p>Sessions on <a href="https://claude.ai/code">claude.ai/code</a>, in the Claude apps, or started with <code>claude --cloud</code> run on temporary machines. Set up each environment once. New sessions in any repository count even when your computer is off.</p>
 	<h4>How it works</h4>
@@ -546,6 +548,8 @@ HELIOS_KEY=tdk_...</code></pre>
 	<p><code>helios setup</code> adds hooks to <code>~/.codex/hooks.json</code> to send prompt and turn-end events to your site as they happen.</p>
 	<p><strong>Run <code>/hooks</code> in Codex and trust the helios hooks.</strong> Codex ignores them until you do.</p>
 	<p>Unless you already have a <code>notify</code> program, setup adds one to <code>~/.codex/config.toml</code>. It syncs after each turn without hook approval.</p>
+	<h3>The Codex extension</h3>
+	<p>The Codex extension for VS Code and its forks runs Codex itself, with the same logs, hooks, and <code>notify</code>, so it counts as Codex. It asks you to review new hooks in its own hooks settings. Trusting them there or with <code>/hooks</code> in the CLI trusts them for both, since both save the choice in <code>config.toml</code>.</p>
 	<h3>Remote machines and the cloud</h3>
 	<p>Follow <a href="#claude-code-in-the-cloud-codespaces-and-remote-machines">Remote sessions</a>. Run <code>/hooks</code> in each new container and trust the helios hooks. A setup script can't do this.</p>
 	<p><strong>Cloud time won't count until you trust the hooks.</strong> <code>notify</code> reports only turn ends. Cloud mode can't recover prompts from logs later.</p>
@@ -605,12 +609,42 @@ HELIOS_KEY=tdk_...</code></pre>
 		<tr><td>GitHub Copilot CLI and VS Code's Copilot agent</td><td>Writes <code>~/.copilot/hooks/helios.json</code>, or <code>$COPILOT_HOME/hooks/helios.json</code>.</td></tr>
 		<tr><td>Cursor</td><td>Adds hooks to <code>~/.cursor/hooks.json</code> and keeps yours. Restart Cursor to load them.</td></tr>
 	</table>
-	<p>setup finds Copilot when the Copilot CLI has made its folder or VS Code is installed: VS Code's Copilot agent reads the same hooks without the CLI.</p>
+	<p>setup finds Copilot when the Copilot CLI has made its folder or VS Code is installed: VS Code's Copilot agent reads the same hooks without the CLI. Copilot in Cursor, Windsurf, and other forks isn't counted: VS Code runs those hooks, not the Copilot extension.</p>
+	<h3>Claude Code's hooks</h3>
+	<p>Cursor's agent also runs the hooks in Claude Code's settings, and Copilot runs those in a repository's <code>.claude/settings.json</code>. helios counts each such turn once, under Cursor or Copilot, not Claude Code. See <a href="#extensions">Extensions</a>.</p>
 	<p>Copilot CLI provides no session ID. helios uses a hash of the folder path as the ID, never the path itself.</p>
 	<h3>Windows</h3>
 	<p>Copilot, Cursor, Codex, and Gemini CLI run hooks in PowerShell, and Claude Code runs them in Git Bash. helios writes its path without quotes so every shell starts it. When the path has a space, as in <code>C:\Users\John Doe</code>, it uses the folder's short name. If hooks an older helios set up fail, rerun <code>helios setup</code>.</p>
 	<h3>Remote machines and the cloud</h3>
 	<p>Follow <a href="#cloud">Remote sessions</a> to send hook events directly to your site.</p>
+
+	<h2 id="extensions">Extensions in VS Code and its forks</h2>
+	<p>An AI extension counts under its own tool, in any editor it runs in: VS Code, Cursor, Windsurf (Devin Desktop), Trae, Kiro, Qoder, VSCodium, and the rest. Each extension runs the same agent as its CLI and reads the same hooks, so <code>helios setup</code> covers it once that tool is set up.</p>
+	<table>
+		<tr><th>Extension</th><th>Counts as</th><th>How</th></tr>
+		<tr><td>Claude Code</td><td>Claude Code</td><td>The extension runs Claude Code itself. It runs the hooks in <code>~/.claude/settings.json</code> and writes the same transcripts.</td></tr>
+		<tr><td>Codex</td><td>Codex</td><td>The extension runs Codex itself and writes the same session logs. Its <code>notify</code> runs after each turn. Hooks run once trusted; see <a href="#codex">Codex</a>.</td></tr>
+		<tr><td>GitHub Copilot</td><td>GitHub Copilot</td><td>VS Code only. VS Code runs the hooks in <code>~/.copilot/hooks</code>. Forks don't count Copilot: they can't install Microsoft's Copilot extensions from their marketplace, and the hooks run in VS Code itself, not in the extension.</td></tr>
+		<tr><td>Cline</td><td>Cline</td><td>The extension runs the hook files in <code>~/Documents/Cline/Hooks</code> in any editor.</td></tr>
+		<tr><td>Kilo Code</td><td>Kilo Code</td><td>The extension runs Kilo Code's CLI, which loads helios's plugin.</td></tr>
+		<tr><td>Augment</td><td>Augment</td><td>The extension reads <code>~/.augment/settings.json</code>.</td></tr>
+	</table>
+	<p>The project is the folder the agent works in, as with the CLI. VS Code's own Claude and Codex agents, chosen under <strong>Session Target</strong>, run Claude Code and Codex, so they count under those tools too.</p>
+	<h3>A turn counts once</h3>
+	<p>Some editors also run the hooks in Claude Code's settings for their own agent. helios recognizes each and counts the turn under that agent, once:</p>
+	<table>
+		<tr><th>Agent</th><th>Counts as</th></tr>
+		<tr><td>Cursor's agent, in the editor and CLI</td><td>Cursor. Its own hooks record it; the copy from Claude Code's settings counts only if those hooks are missing.</td></tr>
+		<tr><td>Devin Local in Devin Desktop, and Devin CLI</td><td>Devin, in the project Devin names.</td></tr>
+		<tr><td>Trae's agent, with <strong>Import Hook configuration in CLAUDE</strong> on</td><td>Trae, the same way as Cursor.</td></tr>
+		<tr><td>Copilot, with a repository's <code>.claude/settings.json</code></td><td>GitHub Copilot, the same way as Cursor.</td></tr>
+	</table>
+	<p>The Claude Code extension running in any of these editors still counts as Claude Code.</p>
+	<h3>Not counted</h3>
+	<ul>
+		<li>Inline completions, such as Copilot's and Cursor Tab: no prompt marks a turn.</li>
+		<li>Copilot in a fork, and Copilot in JetBrains IDEs.</li>
+	</ul>
 
 	<h2 id="opencode">OpenCode</h2>
 	<p>Run <code>helios setup</code> or <code>helios setup opencode</code>. OpenCode 1 and 2 load the plugin from <code>~/.config/opencode/plugins/helios.ts</code> or, if set, <code>$OPENCODE_CONFIG_DIR/plugins/helios.ts</code>.</p>
@@ -706,7 +740,8 @@ HELIOS_KEY=tdk_...</code></pre>
 		<li>Only new conversations count; past ones aren't read.</li>
 	</ul>
 	<h3>Devin Desktop</h3>
-	<p>Windsurf is now Devin Desktop, which runs these hooks only for Cascade, its legacy agent. Its new agent, Devin Local, runs your <a href="#claude-code">Claude Code</a> hooks, so its time counts under Claude Code.</p>
+	<p>Windsurf is now Devin Desktop, which runs these hooks only for Cascade, its legacy agent. Its new agent, Devin Local, runs your <a href="#claude-code">Claude Code</a> hooks, as Devin CLI does. helios counts that time under Devin, in the project Devin names, not under Claude Code. Set up Claude Code's hooks (<code>helios setup claude</code>) for it to count.</p>
+	<p>The Claude Code and Codex extensions in Devin Desktop count as Claude Code and Codex. See <a href="#extensions">Extensions</a>.</p>
 	<h3>Check</h3>
 	<p><code>helios doctor</code> checks <strong>Windsurf hooks</strong>.</p>
 	<h3>Remove</h3>
@@ -754,6 +789,7 @@ HELIOS_KEY=tdk_...</code></pre>
 		<li>A turn end with no prompt before it counts nothing.</li>
 		<li>No token counts.</li>
 		<li>Only new sessions count; past ones aren't read.</li>
+		<li>With <strong>Import Hook configuration in CLAUDE</strong> on, Trae also runs Claude Code's hooks. helios counts those turns under Trae, once.</li>
 	</ul>
 	<h3>Check</h3>
 	<p><code>helios doctor</code> checks <strong>Trae hooks</strong>.</p>

@@ -56,9 +56,13 @@ var harnesses = []harness{
 	{Tool: "copilot", Name: "GitHub Copilot", Names: []string{"copilot", "github-copilot"}, Kinds: merged(claudeEvents, map[string]string{
 		"userPromptSubmitted": "prompt", "agentStop": "turn_end", "sessionStart": "session_start", "sessionEnd": "session_end",
 	})},
-	{Tool: "cursor", Name: "Cursor", Names: []string{"cursor"}, Kinds: map[string]string{
+	// Cursor also runs Claude Code's hooks, named either way (claudeHost in hooks.go).
+	{Tool: "cursor", Name: "Cursor", Names: []string{"cursor"}, Kinds: merged(claudeEvents, map[string]string{
 		"beforeSubmitPrompt": "prompt", "stop": "turn_end", "sessionStart": "session_start", "sessionEnd": "session_end", "afterFileEdit": "edit",
-	}, Reply: map[string]string{"prompt": `{"continue":true}`}},
+	}), Reply: map[string]string{"prompt": `{"continue":true}`}},
+	// Devin Local, Devin Desktop's agent, and Devin CLI run the person's Claude
+	// Code hooks, which record them under Devin (claudeHost in hooks.go).
+	{Tool: "devin", Name: "Devin", Kinds: claudeEvents},
 	// Antigravity's hooks name no event, so each passes -event (antigravity.go).
 	{Tool: "antigravity", Name: "Antigravity", Names: []string{"antigravity", "agy"}, Kinds: map[string]string{
 		"SessionStart": "session_start", "PreInvocation": "prompt", "Stop": "turn_end",

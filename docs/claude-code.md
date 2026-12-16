@@ -12,6 +12,8 @@ Claude Code runs `helios hook claude-code` when a session starts or ends, when y
 
 The local journal keeps the time, session, folder, and each prompt's word counts and fingerprint, never the text. The session stays in the journal even if Claude Code deletes the transcript.
 
+Claude Code's extension for VS Code, Cursor, Windsurf, and other forks runs Claude Code itself, so it counts here with the same hooks and transcripts. Cursor, Devin, Trae, and Copilot can run these hooks for their own agents too; their turns count under their own names, once. See [Extensions](extensions.md).
+
 <a id="claude-code-web"></a>
 ## Claude Code on the web
 

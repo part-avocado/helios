@@ -498,3 +498,60 @@ func TestRepeatedHook(t *testing.T) {
 		t.Error("another event was dropped")
 	}
 }
+
+// Cursor, Devin, Trae, and Copilot run Claude Code's hooks too. Each of their turns
+// counts once, under its own name: through the copy in Claude Code's settings
+// only when the tool's own helios hooks aren't there to record it. Claude
+// Code itself, here as its VS Code extension sends it, stays Claude Code's,
+// even where Devin's variable is set.
+func TestClaudeHooksOfOtherTools(t *testing.T) {
+	old := spawn
+	spawn = func(string, ...string) {}
+	t.Cleanup(func() { spawn = old })
+	const (
+		claude  = `{"session_id":"s1","transcript_path":"/h/.claude/projects/-w/s1.jsonl","cwd":"/w","prompt_id":"p1","permission_mode":"auto","hook_event_name":"UserPromptSubmit","prompt":"add a login page"}`
+		cursor  = `{"conversation_id":"s1","generation_id":"g1","hook_event_name":"UserPromptSubmit","cursor_version":"2.4.1","workspace_roots":["/w"],"transcript_path":null,"prompt":"add a login page"}`
+		devin   = `{"hook_event_name":"UserPromptSubmit","session_id":"s1","prompt_id":"p1","prompt":"add a login page"}`
+		copilot = `{"timestamp":"2026-12-16T14:00:00.000Z","session_id":"s1","cwd":"/w","hook_event_name":"UserPromptSubmit","prompt":"add a login page"}`
+		trae    = `{"session_id":"s1","hook_event_name":"UserPromptSubmit","cwd":"/w","workspace_roots":["/w"],"prompt":"add a login page"}`
+	)
+	for _, c := range []struct {
+		name, payload, env, own string // env: Devin's or Trae's variable, as NAME=value
+		tool, cwd               string // "" when nothing is recorded
+	}{
+		{name: "Claude Code's extension", payload: claude, env: "DEVIN_PROJECT_DIR=/proj", tool: "claude-code", cwd: "/w"},
+		{name: "Cursor without its hooks", payload: cursor, tool: "cursor", cwd: "/w"},
+		{name: "Cursor with its hooks", payload: cursor, own: ".cursor/hooks.json"},
+		{name: "Devin", payload: devin, env: "DEVIN_PROJECT_DIR=/proj", tool: "devin", cwd: "/proj"},
+		{name: "Trae without its hooks", payload: trae, env: "TRAE_PROJECT_DIR=/w", tool: "trae", cwd: "/w"},
+		{name: "Trae with its hooks", payload: trae, env: "TRAE_PROJECT_DIR=/w", own: ".trae/hooks.json"},
+		{name: "Copilot without its hooks", payload: copilot, tool: "copilot", cwd: "/w"},
+		{name: "Copilot with its hooks", payload: copilot, own: ".copilot/hooks/helios.json"},
+	} {
+		home, data := t.TempDir(), t.TempDir()
+		t.Setenv("HOME", home)
+		t.Setenv("HELIOS_DATA_DIR", data)
+		t.Setenv("COPILOT_HOME", "")
+		t.Setenv("DEVIN_PROJECT_DIR", "")
+		t.Setenv("TRAE_PROJECT_DIR", "")
+		if name, value, ok := strings.Cut(c.env, "="); ok {
+			t.Setenv(name, value)
+		}
+		if c.own != "" {
+			// The hook helios's setup writes there, under the tool's own name.
+			own := strings.ToLower(strings.Fields(c.name)[0])
+			path := filepath.Join(home, c.own)
+			os.MkdirAll(filepath.Dir(path), 0o700)
+			os.WriteFile(path, []byte(`{"version":1,"hooks":{"Stop":[{"command":"/opt/helios hook `+own+`"}]}}`), 0o600)
+		}
+		quiet(t, func() { runHookFrom([]string{"claude-code"}, strings.NewReader(c.payload)) })
+		evs := sources.ReadJournalEvents(data, time.Time{})
+		switch {
+		case c.tool == "" && len(evs) > 0:
+			t.Errorf("%s: recorded %+v, which the tool's own hooks record", c.name, evs)
+		case c.tool == "":
+		case len(evs) != 1 || evs[0].Tool != c.tool || evs[0].Cwd != c.cwd || evs[0].Session != "s1" || !evs[0].Human:
+			t.Errorf("%s: recorded %+v, want one prompt of %s in %s", c.name, evs, c.tool, c.cwd)
+		}
+	}
+}

@@ -409,6 +409,7 @@ html:not([data-theme="light"]) img.logo { filter: invert(1); }
 	--t-droid: #ffb38a;
 	--t-qoder: #5ad0ff;
 	--t-crush: #ff7ad9;
+	--t-devin: #d9b98c;
 }
 html[data-theme="light"] {
 	--t-claude: #d9622b;
@@ -433,6 +434,7 @@ html[data-theme="light"] {
 	--t-droid: #b8622f;
 	--t-qoder: #0b7fb0;
 	--t-crush: #b8338f;
+	--t-devin: #8a6a3a;
 }
 .day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 8px; font-size: 13px; color: var(--muted); }
 .day-total { margin-top: 4px; font: 400 48px/1 var(--display); letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; }

@@ -6,7 +6,7 @@
 const count = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n))
 
 // Tools by the names people know them by, in the order their lanes go.
-const TOOL_NAMES = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', amp: 'Amp', copilot: 'GitHub Copilot', opencode: 'OpenCode', antigravity: 'Antigravity', fx: 'fx', 'pi-durable': 'Pi Durable', vibe: 'Mistral Vibe', gemini: 'Gemini CLI', qwen: 'Qwen Code', windsurf: 'Windsurf', cline: 'Cline', trae: 'Trae', kiro: 'Kiro', junie: 'Junie', kilo: 'Kilo Code', augment: 'Augment', droid: 'Factory Droid', qoder: 'Qoder', crush: 'Crush' }
+const TOOL_NAMES = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', amp: 'Amp', copilot: 'GitHub Copilot', opencode: 'OpenCode', antigravity: 'Antigravity', fx: 'fx', 'pi-durable': 'Pi Durable', vibe: 'Mistral Vibe', gemini: 'Gemini CLI', qwen: 'Qwen Code', windsurf: 'Windsurf', cline: 'Cline', trae: 'Trae', kiro: 'Kiro', junie: 'Junie', kilo: 'Kilo Code', augment: 'Augment', droid: 'Factory Droid', qoder: 'Qoder', crush: 'Crush', devin: 'Devin' }
 const toolName = (tool) => TOOL_NAMES[tool] || (tool === 'unknown' ? t('dash.unknownTool') : tool)
 // A tool's color, from base.css; a tool without one is grey.
 const toolColor = (tool) => `var(--t-${tool === 'claude-code' ? 'claude' : tool.replace(/[^a-z0-9-]/gi, '')}, var(--faint))`
