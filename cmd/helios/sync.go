@@ -39,6 +39,9 @@ func checkServer(set string) (string, error) {
 
 // serverURL returns the central server: -server (remembered for later
 // runs), else $HELIOS_SERVER, else the remembered one.
+// errNoServer is serverURL's error when no site was ever set.
+var errNoServer = errors.New(txtNoServer)
+
 func serverURL(set string) (string, error) {
 	path := filepath.Join(dataDir(), "server")
 	if set != "" {
@@ -59,7 +62,7 @@ func serverURL(set string) (string, error) {
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return "", errors.New(txtNoServer)
+		return "", errNoServer
 	}
 	return strings.TrimSpace(string(b)), nil
 }

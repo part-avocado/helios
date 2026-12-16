@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -182,6 +183,9 @@ func diagnose(claudeDir, codexDir string, client *http.Client, releases string) 
 		add(finding{txtCheckCloud, levelNote, fmt.Sprintf(txtCloudOff, flag, names, map[bool]string{false: txtIsNot, true: txtAreNot}[len(missing) > 1]), fmt.Sprintf(txtCloudOffFix, names)})
 	}
 	switch {
+	case errors.Is(err, errNoServer):
+		// helios counts and shows time without a site; one only adds syncing.
+		add(finding{txtCheckSite, levelNote, err.Error(), ""})
 	case err != nil:
 		add(finding{txtCheckSite, levelFix, err.Error(), ""})
 	case key == "" && flag != "":

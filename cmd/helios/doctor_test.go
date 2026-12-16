@@ -41,7 +41,7 @@ func TestDoctor(t *testing.T) {
 		with(func(s *state) { s.name, s.level, s.detail = "Site", levelOK, "signed in as Ada (@ada)" }),
 		with(func(s *state) { s.name, s.level, s.detail = "Claude Code hooks", levelOK, "installed" }),
 		with(func(s *state) {
-			s.whoami, s.name, s.level, s.detail, s.failsDoc = nil, "Site", levelFix, "no site set", true
+			s.whoami, s.name, s.level, s.detail = nil, "Site", levelNote, "no site set"
 		}),
 		with(func(s *state) {
 			s.whoami, s.name, s.level, s.detail, s.failsDoc = refuse(401, "This server needs your sync key."), "Site", levelFix, "does not recognize this computer's sync key", true
