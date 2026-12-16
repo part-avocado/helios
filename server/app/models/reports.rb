@@ -582,6 +582,8 @@ module Reports
   def delete_user(user_id)
     DB.batch([
       AccountLog.deletion(user_id),
+      # Before the Slack ID goes.
+      *ConnectionKit.drop("SELECT ?1", "SELECT slack_id FROM users WHERE id = ?1 AND slack_id != ''", user_id),
       [<<~SQL, Auth.no_key, Helios.now_ms, user_id],
         UPDATE users SET hca_id = 'deleted:' || id || ':' || hca_id, former_slack_id = NULLIF(slack_id, ''), slack_id = '',
         	handle = NULL, avatar_url = NULL, api_key = ?1, deleted_at = ?2 WHERE id = ?3

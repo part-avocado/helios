@@ -116,6 +116,7 @@
 	<a href="#submissions-api">Submissions API</a>
 	<a href="#stats-api">Stats API</a>
 	<a href="#public-api">Public API</a>
+	<a href="#connectionkit">ConnectionKit</a>
 	<!-- /docs:toc -->
 	</details>
 </aside>
@@ -1660,6 +1661,70 @@ curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/submission
 		<li><strong>D1:</strong> each person's newest few hundred log rows and the day totals. Day totals reach D1's 10 GB limit in about year 6, unless old days are merged into months.</li>
 	</ul>
 	<p>These are estimates, not yet measured on a real deploy, and they predate the container: add its running time at Cloudflare's container prices, about $7 a month for its basic size running all month. It sleeps after a day with no requests and no records to write.</p>
+
+	<h2 id="connectionkit">ConnectionKit</h2>
+	<p>ConnectionKit lets outside review platforms read the hours people <a href="#submit">submit</a>, never their logged time.</p>
+	<h3>Set up a platform</h3>
+	<ol>
+		<li>Sign in and open <a href="connectionkit.html">ConnectionKit</a>.</li>
+		<li>Choose <strong>New platform</strong>, name it, and pick the scopes to request.</li>
+		<li>Wait for a neoadmin to grant them. The platform shows <strong>Active</strong> once they do.</li>
+		<li>Choose <strong>New key</strong> and pick its scopes. Copy both values; the key is shown once:</li>
+	</ol>
+	<pre><code>CK_CLIENT_ID=ck_...
+CK_CLIENT_KEY=cks_...</code></pre>
+	<p>Keep both on your server: browsers can't call the API.</p>
+	<h3>Scopes</h3>
+	<table>
+		<tr><th>Scope</th><th>Allows</th></tr>
+		<tr><td><code>submissions:link</code></td><td><code>GET /submissions/{id}</code>: one submission, from the link the person hands in.</td></tr>
+		<tr><td><code>submissions:person</code></td><td><code>GET /submissions?slack=</code>: anyone's submissions, by Slack ID.</td></tr>
+		<tr><td><code>submissions:records</code></td><td><code>GET /submissions/{id}/records</code>: the records a submission counted.</td></tr>
+		<tr><td><code>projects:keys</code></td><td>Adds each project's key, such as <code>github.com/you/site</code>, to answers.</td></tr>
+		<tr><td><code>bans:read</code></td><td>Adds <code>ban</code> to answers: <code>reason</code> and <code>at</code>, or <code>null</code>.</td></tr>
+	</table>
+	<p>A key can use only the scopes granted to its platform. Taking a scope from the platform takes it from every key at once.</p>
+	<h3>Call the API</h3>
+	<p>Send the client ID and key with HTTP Basic auth:</p>
+	<pre><code>curl -u "$CK_CLIENT_ID:$CK_CLIENT_KEY" "https://your-site/api/connectionkit/v1/submissions/rzNPxYE1modL8ngG"</code></pre>
+	<table>
+		<tr><th>Call</th><th>Returns</th></tr>
+		<tr><td><code>GET /api/connectionkit/v1/me</code></td><td><code>client_id</code>, <code>platform</code>, <code>key</code> (<code>name</code>, <code>hint</code>, <code>expires_at</code>), and <code>scopes</code>. No scope needed.</td></tr>
+		<tr><td><code>GET /api/connectionkit/v1/submissions/{id}</code></td><td><code>person</code> (<code>slack_id</code>, <code>name</code>, <code>created_at</code>, <code>deleted_at</code>), <code>submission</code>, and <code>earlier</code>: the same project's earlier submissions.</td></tr>
+		<tr><td><code>GET /api/connectionkit/v1/submissions?slack=</code></td><td><code>person</code> and <code>submissions</code>, newest first.</td></tr>
+		<tr><td><code>GET /api/connectionkit/v1/submissions/{id}/records</code></td><td>The records, one JSON object per line, whose SHA-256 is <code>records_sha256</code>.</td></tr>
+	</table>
+	<p>Submissions have the fields the <a href="#submissions-api">Submissions API</a> lists.</p>
+	<p>Errors:</p>
+	<table>
+		<tr><th>Status</th><th>Meaning</th></tr>
+		<tr><td>401</td><td>Wrong client ID or key, or the key was revoked or expired.</td></tr>
+		<tr><td>403</td><td>The key lacks the scope, or the platform is archived.</td></tr>
+		<tr><td>404</td><td>No such submission or call.</td></tr>
+	</table>
+	<h3>Manage keys and platforms</h3>
+	<ul>
+		<li><strong>Rotate</strong> makes a new key with the same name and scopes. The old key keeps working for 24 hours.</li>
+		<li><strong>Revoke</strong> stops a key at once.</li>
+		<li><strong>Archive</strong> stops every key until you unarchive the platform.</li>
+		<li><strong>Delete</strong> removes the platform, its client ID, and every key for good.</li>
+		<li><strong>Deleting an account or banning someone</strong> deletes every platform they own, with its keys and collaborators, and removes them from platforms they collaborate on. Lifting a ban restores none of it.</li>
+	</ul>
+	<h3>Owners and collaborators</h3>
+	<table>
+		<tr><th></th><th>Owner</th><th>Collaborator</th></tr>
+		<tr><td>Make, rotate, and revoke keys</td><td>Yes</td><td>Yes</td></tr>
+		<tr><td>Change name, website, and requested access</td><td>Yes</td><td>No</td></tr>
+		<tr><td>Add and remove collaborators</td><td>Yes</td><td>Leave only</td></tr>
+		<tr><td>Archive and delete</td><td>Yes</td><td>No</td></tr>
+	</table>
+	<p>Limits:</p>
+	<ul>
+		<li>A platform has up to 10 collaborators and 20 keys.</li>
+		<li>You can own up to 50 platforms, archived ones included, and collaborate on up to 150.</li>
+	</ul>
+	<h3>Grant access</h3>
+	<p>Neoadmins and superadmins grant scopes under Platforms in the <a href="#review-app">review app</a>. Waiting requests come first. <strong>Save access</strong> grants exactly the scopes checked.</p>
 	<!-- /docs:article -->
 </article>
 <a class="to-top" href="#" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg><span data-i18n="docs.top">Top</span></a>

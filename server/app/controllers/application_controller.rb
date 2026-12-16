@@ -20,7 +20,7 @@ class ApplicationController < ActionController::API
   end
 
   # Pages that need an account.
-  PAGES = %w[dashboard projects settings].freeze
+  PAGES = %w[dashboard projects settings connectionkit].freeze
   # Addresses the review app had before it moved to /review/, and ones a reviewer might try.
   REVIEW_ALIASES = %w[review reviews reviewer admin people person].freeze
   # Pages anyone can read. A signed-in visitor sees them with their account menu.
@@ -162,6 +162,7 @@ class ApplicationController < ActionController::API
     end
     return reply(*Avatar.serve(request, $1)) if method == "GET" && path =~ %r{\A/api/avatar/([^/]+)\z}
     return public_api if path.start_with?("/api/public/v1/")
+    return connection_kit_api if path.start_with?("/api/connectionkit/v1/")
 
     user = Auth.session_user(request)
     if view && page == "login"
@@ -274,6 +275,7 @@ class ApplicationController < ActionController::API
       body = (JSON.parse(read_text(16 << 10)) rescue nil)
       return json(PublicApi.create_key(user, body.is_a?(Hash) ? body : {}))
     end
+    return connection_kit_own(user, method, path.delete_prefix("/api/connectionkit/platforms")) if path.match?(%r{\A/api/connectionkit/platforms(/|\z)})
     if method == "DELETE" && path.start_with?("/api/sync-keys/")
       Auth.revoke_sync_key(user, path.delete_prefix("/api/sync-keys/"))
       return json({})
@@ -329,6 +331,12 @@ class ApplicationController < ActionController::API
       end
     end
     Staff.need(actor, 1)
+    if path == "/platforms" || path.start_with?("/platforms/")
+      raise Refusal.new(403, "Sign in to grant access (API keys can’t).") if by_key
+      return json(ConnectionKit.every(actor)) if call == "GET /platforms"
+      m = %r{\A/platforms/(ck_[\w-]{1,40})/grant\z}.match(path)
+      return json(ConnectionKit.grant(actor, m[1], json_body)) if m && method == "POST"
+    end
     case call
     when "GET /people" then return json(people: Review.people)
     when "GET /report"
@@ -375,6 +383,42 @@ class ApplicationController < ActionController::API
         [e.status, { "content-type" => "text/plain; charset=utf-8", "cache-control" => "no-store" }, "#{e.message}\n"]
       end
     reply(status, headers.merge(PublicApi::CORS), body)
+  end
+
+  # connection_kit_own answers the ConnectionKit page: the platforms a person
+  # owns or collaborates on, their collaborators, and their keys.
+  def connection_kit_own(user, method, rest)
+    return json(ConnectionKit.mine(user)) if method == "GET" && rest == ""
+    return json(ConnectionKit.create(user, json_body)) if method == "POST" && rest == ""
+    m = %r{\A/(ck_[\w-]{1,40})(?:/(keys|collaborators)(?:/([\w-]{1,40})(/rotate)?)?)?\z}.match(rest) or raise Refusal.new(404, "Not found")
+    id, part, item, rotate = m.captures
+    case [method, part, item.nil?, rotate.nil?]
+    when ["GET", nil, true, true] then json(ConnectionKit.find(user, id))
+    when ["PATCH", nil, true, true] then json(ConnectionKit.update(user, id, json_body))
+    when ["DELETE", nil, true, true] then ConnectionKit.delete(user, id); json({})
+    when ["POST", "collaborators", true, true] then json(ConnectionKit.add_collaborator(user, id, json_body))
+    when ["DELETE", "collaborators", false, true] then ConnectionKit.remove_collaborator(user, id, item); json({})
+    when ["POST", "keys", true, true] then json(ConnectionKit.create_key(user, id, json_body))
+    when ["POST", "keys", false, false] then json(ConnectionKit.rotate_key(user, id, item))
+    when ["DELETE", "keys", false, true] then ConnectionKit.revoke_key(user, id, item); json({})
+    else raise Refusal.new(404, "Not found")
+    end
+  end
+
+  # connection_kit_api answers /api/connectionkit/v1/, for outside review
+  # platforms with a ConnectionKit key. It reads submissions only, and sends
+  # no CORS headers: the key belongs on the platform's server.
+  def connection_kit_api
+    path = raw_path.delete_prefix("/api/connectionkit/v1")
+    raise Refusal.new(405, "Only GET.") unless request.request_method == "GET"
+    key = ConnectionKit.authenticate(request)
+    return json(ConnectionKit.me(key)) if path == "/me"
+    return json(ConnectionKit.submissions(key, request.query_parameters["slack"])) if path == "/submissions"
+    if (m = %r{\A/submissions/([\w-]{1,40})(/records)?\z}.match(path))
+      return json(ConnectionKit.submission(key, m[1])) unless m[2]
+      return reply(200, { "content-type" => "application/x-ndjson", "content-disposition" => %(attachment; filename="helios-submission-#{m[1]}.ndjson"), "cache-control" => "no-store" }, ConnectionKit.records(key, m[1]))
+    end
+    raise Refusal.new(404, "Not found. Available: GET /me, /submissions?slack=, /submissions/{id}, /submissions/{id}/records.")
   end
 
   # mcp answers /mcp, for a client with a sync key.

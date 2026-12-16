@@ -1299,6 +1299,42 @@ async function banList() {
 	</div>`
 }
 
+// ---- ConnectionKit platforms
+
+// Outside review platforms and the scopes their keys may use. A neoadmin grants
+// what the owner asked for, or less; granting fewer takes them from keys at once.
+const CK_STATUS = { active: 'Active', waiting: 'Waiting', no_access: 'No access', archived: 'Archived' }
+let platformQuery = ''
+async function platforms() {
+	const { platforms: all, scopes } = await api('/platforms')
+	const waiting = all.filter((p) => p.status === 'waiting')
+	const row = (p) => `<div class="item" data-area data-platform-row="${esc(`${p.name} ${p.client_id} ${p.url} ${p.owner.name ?? ''} ${p.owner.slack_id}`.toLowerCase())}">
+		<div class="grow"><b>${esc(p.name)}</b> <span class="badge">${CK_STATUS[p.status]}</span>
+			<div class="sub"><code>${esc(p.client_id)}</code> · ${named(p.owner.name, p.owner.slack_id)}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url.replace(/^https?:\/\//, ''))}</a>` : ''} · ${plural(p.keys.length, 'key')}${p.granted_by ? ` · Granted by ${named(p.granted_by.name, p.granted_by.slack_id)}, ${esc(ago(p.granted_at))}` : ''}</div>
+			<form class="grant" data-form="grant" data-id="${esc(p.client_id)}">
+				${scopes.map((s) => `<label><input type="checkbox" name="scopes" value="${s.name}"${p.granted.includes(s.name) ? ' checked' : ''}> <code>${s.name}</code>${p.requested.includes(s.name) && !p.granted.includes(s.name) ? ' <span class="badge">Requested</span>' : ''} <span class="muted">${esc(s.text)}</span></label>`).join('')}
+				<button class="btn small primary">Save access</button>
+			</form>
+			<p class="msg" role="alert" hidden></p>
+		</div>
+	</div>`
+	return head('Platforms') + `<div class="panel">
+		<p class="muted">Outside platforms that read submitted hours through ConnectionKit</p>
+		<input type="search" id="platform-q" placeholder="Search name, client ID, or owner" aria-label="Search platforms" value="${esc(platformQuery)}">
+	</div>
+	<div class="panel"><h2>Waiting <small>${waiting.length}</small></h2><div class="list">${waiting.map(row).join('') || '<div class="item"><div class="grow muted">None</div></div>'}</div></div>
+	<div class="panel"><h2>All <small>${all.length - waiting.length}</small></h2><div class="list">${all.filter((p) => p.status !== 'waiting').map(row).join('') || '<div class="item"><div class="grow muted">None</div></div>'}</div></div>`
+}
+function filterPlatforms() {
+	const words = platformQuery.toLowerCase().split(/\s+/).filter(Boolean)
+	for (const el of view.querySelectorAll('[data-platform-row]')) el.hidden = !words.every((w) => el.dataset.platformRow.includes(w))
+}
+view.addEventListener('input', (e) => {
+	if (e.target.id !== 'platform-q') return
+	platformQuery = e.target.value
+	filterPlatforms()
+})
+
 // ---- API keys
 
 async function keyList() {
@@ -1346,7 +1382,7 @@ async function keyList() {
 
 // ---- Getting around
 
-const ROUTES = { home, people, person, submission, team, bans: banList, keys: keyList }
+const ROUTES = { home, people, person, submission, team, bans: banList, platforms, keys: keyList }
 let turn = 0
 // What a page draws once it is on screen, such as a project's chart.
 let afterDraw = null
@@ -1357,7 +1393,7 @@ async function route() {
 	const mine = ++turn
 	const [name = '', ...rest] = location.hash.replace(/^#\/?/, '').split('/')
 	const arg = decodeURIComponent(rest.join('/'))
-	const page = !(name in ROUTES) || (name === 'people' && me.level === 2) || ((name === 'person' || name === 'submission') && !arg) ? 'home' : name
+	const page = !(name in ROUTES) || ((name === 'people' || name === 'platforms') && me.level === 2) || ((name === 'person' || name === 'submission') && !arg) ? 'home' : name
 	// A person and a submission are under People for those who have the list, and under Home for a reviewer.
 	const marked = page !== 'person' && page !== 'submission' ? page : me.level === 2 ? 'home' : 'people'
 	for (const a of document.querySelectorAll('.rv-nav a')) {
@@ -1377,6 +1413,7 @@ async function route() {
 	view.innerHTML = html
 	labelCells(view)
 	afterDraw?.()
+	if (page === 'platforms') filterPlatforms()
 	arrangeCards()
 	drawTally()
 	heliosRendered('review', { route: page })
@@ -1419,6 +1456,7 @@ view.addEventListener('submit', (e) => {
 	}
 	if (kind === 'add') addCrew(form, fields)
 	if (kind === 'ban') act(form, () => send('POST', '/bans', fields))
+	if (kind === 'grant') act(form, () => send('POST', `/platforms/${encodeURIComponent(form.dataset.id)}/grant`, { scopes: new FormData(form).getAll('scopes') }))
 	if (kind === 'key') {
 		act(form, async () => {
 			const made = await send('POST', '/keys', fields)

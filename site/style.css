@@ -578,3 +578,24 @@ table.api-calls td:first-child { white-space: nowrap; }
 	table.api-calls tr > td { display: block; padding: 0; border: 0; }
 	table.api-calls tr > td:first-child { margin-bottom: 6px; white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* ConnectionKit (connectionkit.html): review platforms, their keys and collaborators. */
+#ck h2 { margin: 28px 0 10px; font-size: 18px; }
+#ck .dash-head { align-items: center; gap: 12px; }
+.ck-status { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font: 500 12px var(--sans); vertical-align: 2px; background: var(--panel-2); color: var(--muted); }
+.ck-status.active { background: var(--good-soft); color: var(--good); }
+.ck-status.waiting { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); color: var(--warn); }
+.ck-off { text-decoration: line-through; opacity: 0.6; }
+.ck-new { margin: 0 0 18px; }
+.ck-new > summary { list-style: none; display: inline-flex; }
+.ck-new > summary::-webkit-details-marker { display: none; }
+.ck-form { margin: 14px 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.ck-scopes { margin: 0 0 14px; padding: 0; border: 0; }
+.ck-scopes legend { margin-bottom: 8px; font-size: 14px; color: var(--muted); }
+.ck-scopes .check { margin: 0 0 8px; white-space: normal; }
+.ck-filters input[type="search"] { flex: 1; min-width: 200px; }
+.ck-filters .fine { margin-left: auto; }
+.ck-list a.item { color: inherit; text-decoration: none; }
+.ck-list a.item:hover { background: var(--panel-2); }
+.ck-manage { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ck-manage .msg { flex-basis: 100%; }

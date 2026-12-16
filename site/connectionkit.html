@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>ConnectionKit - helios</title>
+	<link rel="icon" href="favicon.svg">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Caveat:wght@500&family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap">
+	<link rel="stylesheet" href="base.css">
+	<link rel="stylesheet" href="style.css">
+	<link rel="preload" href="strings.json" as="fetch" crossorigin>
+	<script src="theme.js"></script>
+	<script src="i18n.js" data-scripts="site.js account.js connectionkit.js"></script>
+</head>
+<body class="app">
+<!-- The logo, its rays lighting in turn, over the page until its first numbers arrive (ready, in site.js). -->
+<div id="loader" class="loader" role="status" aria-label="Loading..." data-i18n-attr="aria-label:common.loading"><span class="loader-logo"></span></div>
+<nav class="nav" aria-label="Main" data-i18n-attr="aria-label:nav.main">
+	<a class="brand" href="index.html"><img class="logo" src="logo.png" alt="">helios</a>
+	<div class="links">
+		<a href="dashboard.html" class="app-only" data-i18n="nav.dashboard">Dashboard</a>
+		<a href="projects.html" class="app-only" data-i18n="nav.projects">Projects</a>
+		<a href="/settings#profile" class="hosted-only own-profile-link" data-own-profile data-i18n="nav.profile">Profile</a>
+		<a href="docs.html" class="docs-link" data-i18n="nav.docs">Docs</a>
+		<a href="settings.html" class="hosted-only settings-link" data-i18n="nav.settings">Settings</a>
+		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
+		<a href="https://github.com/part-avocado/helios" class="opt local-only" data-i18n="nav.github">GitHub</a>
+	</div>
+	<button class="theme" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><svg class="sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13.5 9.5a5.5 5.5 0 0 1-7-7 5.5 5.5 0 1 0 7 7z"/></svg></button>
+	<button class="theme lang" type="button" data-lang-toggle>日本語</button>
+	<a class="btn primary small guest-only" href="login.html" data-i18n="nav.signIn">Sign in</a>
+	<details class="account hosted-only">
+		<summary aria-label="Account menu" data-i18n-attr="aria-label:nav.accountMenu"><span class="avatar" id="account-initial" aria-hidden="true"></span><span class="who" id="account-name"></span><svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+		<div class="menu">
+			<div class="who-line"><span data-i18n="nav.signedInAs">Signed in as</span><b id="account-name-full"></b></div>
+			<a href="dashboard.html" data-i18n="nav.dashboard">Dashboard</a>
+			<a href="projects.html" data-i18n="nav.projects">Projects</a>
+			<a href="/settings#profile" data-own-profile data-i18n="nav.yourProfile">Your profile</a>
+			<a href="settings.html" data-i18n="nav.settings">Settings</a>
+			<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
+			<button class="menu-toggle" type="button" data-theme-toggle data-i18n="nav.theme">Toggle theme</button>
+			<button class="menu-toggle" type="button" data-lang-toggle>日本語</button>
+			<a href="https://github.com/part-avocado/helios/issues" data-report-problem data-i18n="footer.report">Report a problem</a>
+			<form method="post" action="/logout"><button data-i18n="nav.signOut">Sign out</button></form>
+		</div>
+	</details>
+</nav>
+<aside class="appnav hosted-only" aria-label="Account" data-i18n-attr="aria-label:nav.account">
+	<div class="who-line"><span class="avatar" id="side-initial" aria-hidden="true"></span><span><span data-i18n="nav.signedInAs">Signed in as</span><b id="side-name"></b></span></div>
+	<div class="appnav-links">
+		<a href="dashboard.html" data-i18n="nav.dashboard">Dashboard</a>
+		<a href="projects.html" data-i18n="nav.projects">Projects</a>
+		<a href="/settings#profile" data-own-profile data-i18n="nav.yourProfile">Your profile</a>
+		<a href="settings.html" data-i18n="nav.settings">Settings</a>
+		<a href="/review/" class="staff-only" data-i18n="nav.review">Review</a>
+		<a href="https://github.com/part-avocado/helios/issues" data-report-problem data-i18n="footer.report">Report a problem</a>
+	</div>
+	<form method="post" action="/logout"><button data-i18n="nav.signOut">Sign out</button></form>
+</aside>
+
+<main class="wrap dash">
+	<div class="ban-banner" id="ban-banner" role="alert" hidden>
+		<svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m3.8 3.8 8.4 8.4"/></svg>
+		<div><h2 data-i18n="ban.title">You have been banned from Helios.</h2><p id="ban-text"></p></div>
+	</div>
+	<div id="ck"><span class="skeleton block"></span></div>
+</main>
+
+<dialog class="modal" id="key-dialog" aria-labelledby="key-dialog-title">
+	<h2 id="key-dialog-title">New key</h2>
+	<p>Copy it now. It's shown once.</p>
+	<div class="box"><div class="cmd plain"><code id="key-env"></code><button class="copy" type="button">Copy</button></div></div>
+	<p class="muted fine" id="key-note" hidden></p>
+	<form method="dialog" class="actions"><button class="btn primary small">Finished</button></form>
+</dialog>
+<dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+	<h2 id="confirm-title"></h2>
+	<p id="confirm-text"></p>
+	<form method="dialog" class="actions"><button class="btn small" value="no">Cancel</button><button class="btn small danger fill" id="confirm-go" value="yes"></button></form>
+</dialog>
+</body>
+</html>

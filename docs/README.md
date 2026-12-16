@@ -69,6 +69,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 - [Submissions API](run-server.md#submissions-api)
 - [Stats API](run-server.md#stats-api)
 - [Public API](run-server.md#public-api)
+- [ConnectionKit](connectionkit.md)
 
 ## Editing these pages
 

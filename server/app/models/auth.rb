@@ -32,8 +32,8 @@ module Auth
   # the one container is the only writer, so this only matters for a change
   # made to D1 from outside the app.
   SEEN_FOR = 60_000
-  # The writes that change a User, or which keys work. Noting a key's latest use doesn't.
-  WHO_CHANGES = /\A\s*(?:INSERT|UPDATE|DELETE|REPLACE)\b(?!\s+\w+\s+SET\s+last_used_at\b)[^;]*?\b(?:users|reviewers|bans|sync_keys|user_keys|review_keys)\b/i
+  # The writes that change a User, or which keys work, and what they may read. Noting a key's latest use doesn't.
+  WHO_CHANGES = /\A\s*(?:INSERT|UPDATE|DELETE|REPLACE)\b(?!\s+\w+\s+SET\s+last_used_at\b)[^;]*?\b(?:users|reviewers|bans|sync_keys|user_keys|review_keys|ck_platforms|ck_keys)\b/i
   @seen = {}
   @seen_lock = Mutex.new
   @seen_version = 0

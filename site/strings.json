@@ -450,6 +450,7 @@
 		"settings.api.days": "Active seconds per day.",
 		"settings.api.users": "Any public profile. No key needed.",
 		"settings.api.more": "More in the <a href='docs.html#public-api'>docs</a>.",
+		"settings.api.ck": "Building a review platform? Use <a href='/connectionkit'>ConnectionKit</a>.",
 
 		"settings.key.lastUsed": "last used {ago}",
 		"settings.key.neverUsed": "never used",
@@ -1029,6 +1030,7 @@
 		"settings.api.days": "日別の作業秒数。",
 		"settings.api.users": "任意の公開プロフィール。キーは不要です。",
 		"settings.api.more": "詳しくは<a href='docs.html#public-api'>ドキュメント</a>をご覧ください。",
+		"settings.api.ck": "レビュープラットフォームを作るなら<a href='/connectionkit'>ConnectionKit</a>へ。",
 
 		"settings.key.lastUsed": "最終使用: {ago}",
 		"settings.key.neverUsed": "未使用",

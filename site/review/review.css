@@ -101,6 +101,10 @@ body[data-page="home"] .rv-main::before { content: ""; position: fixed; inset: 0
 .rv-form + .msg { margin-top: 12px; }
 .rv-actions { display: flex; gap: 8px; }
 .rv-form + .fine { margin-top: 12px; }
+/* A ConnectionKit platform's scopes, on Platforms. */
+form.grant { display: grid; gap: 6px; justify-items: start; margin-top: 12px; font-size: 13px; }
+form.grant label { display: flex; align-items: center; gap: 8px; }
+form.grant .btn { margin-top: 6px; }
 .rv-form + .msg + .list, .rv-form + .list { margin-top: 18px; }
 table.data.left td, table.data.left th { text-align: left; white-space: normal; }
 table.data.left td:first-child, table.data.left td:last-child { white-space: nowrap; }

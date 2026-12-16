@@ -141,7 +141,8 @@ module Staff
     results = DB.batch([
       ["UPDATE bans SET lifted_at = ?1, lifted_by = ?2 WHERE slack_id = ?3 AND lifted_at IS NULL", now, actor.slack_id, slack],
       ["INSERT INTO bans (slack_id, reason, by_slack_id, by_level, at) VALUES (?, ?, ?, ?, ?) RETURNING id", slack, reason, actor.slack_id, mine, now],
-      log(actor, "ban", slack, reason)
+      log(actor, "ban", slack, reason),
+      *ConnectionKit.drop("SELECT id FROM users WHERE slack_id = ?1 COLLATE NOCASE", "SELECT ?1", slack)
     ])
     DB.all("SELECT id FROM users WHERE slack_id = ? COLLATE NOCASE", slack).each { |u| Hub.for(u[:id]).close_public }
     { id: results[1][:rows].first[:id], slack_id: slack }
