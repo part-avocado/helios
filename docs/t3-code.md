@@ -28,7 +28,7 @@ Agents from the ACP Registry can't be counted because they have no local command
 <a id="acp-agents"></a>
 ## ACP agents
 
-To count an [Agent Client Protocol](https://agentclientprotocol.com) agent in T3 Code, Zed, or JetBrains IDEs, prefix its command with `helios acp --`:
+To count an [Agent Client Protocol](https://agentclientprotocol.com) agent in T3 Code, Zed, or JetBrains IDEs, prefix its command with `helios acp --`. In [Zed](zed.md), `helios setup zed` counts every agent's time without it; the prefix adds the prompt's words, tokens, and lines changed.
 
 ```
 helios acp -- dsh --profile acp

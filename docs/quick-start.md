@@ -21,7 +21,7 @@ Or install the [desktop app](desktop-app.md).
 The installer runs `helios setup`, which asks before each change:
 
 - Keep Claude Code transcripts past 30 days.
-- Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, Trae, Kiro, Junie, Kilo Code, Augment, Factory Droid, Qoder, Crush, fx, and T3 Code.
+- Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, Zed, Trae, Kiro, Junie, Kilo Code, Augment, Factory Droid, Qoder, Crush, fx, and T3 Code.
 
 Say yes, then work as usual. See [helios setup](setup.md).
 

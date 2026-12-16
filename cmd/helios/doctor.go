@@ -330,6 +330,13 @@ func hookFindings(claudeDir, codexDir, exe string) []finding {
 	if clineInstalled() {
 		out = append(out, hookFinding(txtCheckCline, clineHookExes(), exe, "cline"))
 	}
+	if zedInstalled() {
+		f := hookFinding(txtCheckZed, zedServerExes(), exe, "zed")
+		if f.Level == levelOK && !zedLogOn() {
+			f = finding{txtCheckZed, levelFix, txtZedLogOff, fmt.Sprintf(txtHookFixSetup, "zed")}
+		}
+		out = append(out, f)
+	}
 	for _, c := range connectors {
 		if c.Installed() {
 			out = append(out, hookFinding(fmt.Sprintf(txtCheckHooks, c.Name), c.hookExes(), exe, c.setupName()))

@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 // Every command main dispatches is in the help, except the ones tools run,
 // so the help can't go stale when a command is added.
 func TestUsageListsEveryCommand(t *testing.T) {
-	hidden := map[string]bool{"hook": true, "relay": true, "help": true, "version": true, "calibrate": true}
+	hidden := map[string]bool{"hook": true, "relay": true, "zed": true, "help": true, "version": true, "calibrate": true}
 	f, err := parser.ParseFile(token.NewFileSet(), "main.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)

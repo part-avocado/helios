@@ -6,7 +6,7 @@ See how much time you spend working with AI coding tools, per project. Nothing t
 - **Claude Code, Codex, and fx:** helios reads the logs they already write.
 - **T3 Code and other ACP apps:** a T3 Code thread counts under the agent it runs, and `helios acp` counts any other ACP agent.
 - **Pi Durable:** the host program installs helios's extension, [`pi-durable/helios.ts`](pi-durable/helios.ts).
-- **Amp, OpenCode, Antigravity, Mistral Vibe, GitHub Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, Trae, Kiro, Junie, Kilo Code, Augment, Factory Droid, Qoder, and Crush:** `helios setup` adds hooks or plugins.
+- **Amp, OpenCode, Antigravity, Mistral Vibe, GitHub Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, Zed, Trae, Kiro, Junie, Kilo Code, Augment, Factory Droid, Qoder, and Crush:** `helios setup` adds hooks, plugins, or settings.
 - **Cloud sessions** (Claude Code on the web, Codex cloud, Amp's cloud, Codespaces, remote servers): see [Remote sessions](docs/cloud.md).
 - **Chat apps** such as claude.ai: see [Connectors](docs/connectors.md).
 
@@ -36,7 +36,7 @@ Details: [Install](docs/install.md).
 
 `helios setup` finds your tools and asks before each change: keep Claude Code transcripts past 30 days, and add each tool's hooks or plugin. It keeps your own hooks and is safe to rerun.
 
-- **One tool:** `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `gemini`, `qwen`, `windsurf`, `cline`, `trae`, `kiro`, `junie`, `kilo`, `augment`, `droid`, `qoder`, `crush`, `fx`, `vibe`, or `t3`.
+- **One tool:** `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `gemini`, `qwen`, `windsurf`, `cline`, `zed`, `trae`, `kiro`, `junie`, `kilo`, `augment`, `droid`, `qoder`, `crush`, `fx`, `vibe`, or `t3`.
 - **Cloud sessions of a repository:** run `helios setup -project` in it and commit what it writes.
 - **Remove hooks:** `helios setup -remove-hooks`, or `helios setup -remove-hooks amp` for one tool.
 
@@ -100,6 +100,7 @@ More: [The report](docs/report.md), [Commands and flags](docs/commands.md), [Lin
 | Gemini CLI and Qwen Code | The journal, written by hooks in `~/.gemini/settings.json` and `~/.qwen/settings.json` |
 | Windsurf (Cascade) | The journal, written by hooks in `~/.codeium/windsurf/hooks.json` |
 | Cline (VS Code and CLI) | The journal, written by hook files in `~/Documents/Cline/Hooks` |
+| Zed (its own agent, and external agents nothing else counts) | The journal, written by `helios zed` from Zed's log, which `helios setup zed` sets up |
 | Trae and Trae CN | The journal, written by hooks in `~/.trae/hooks.json` and `~/.trae-cn/hooks.json` |
 | Kiro (CLI V3 and IDE) | The journal, written by hooks in `~/.kiro/hooks/helios.json` |
 | Junie (CLI and JetBrains IDEs) | The journal, written by hooks in `~/.junie/config.json` |
@@ -116,7 +117,7 @@ More: [The report](docs/report.md), [Commands and flags](docs/commands.md), [Lin
 
 Override the Claude Code and Codex folders with `-claude-dir` and `-codex-dir`.
 
-Each tool has a page: [Claude Code](docs/claude-code.md), [Codex](docs/codex.md), [Amp](docs/amp.md), [Copilot and Cursor](docs/copilot-cursor.md), [OpenCode](docs/opencode.md), [Antigravity](docs/antigravity.md), [Mistral Vibe](docs/vibe.md), [Gemini CLI and Qwen Code](docs/gemini-qwen.md), [Windsurf](docs/windsurf.md), [Cline](docs/cline.md), [Trae](docs/trae.md), [Kiro](docs/kiro.md), [Junie](docs/junie.md), [Kilo Code](docs/kilo-code.md), [Augment](docs/augment.md), [Factory Droid](docs/droid.md), [Qoder](docs/qoder.md), [Crush](docs/crush.md), [fx](docs/fx.md), [Pi Durable](docs/pi-durable.md), [T3 Code and ACP](docs/t3-code.md).
+Each tool has a page: [Claude Code](docs/claude-code.md), [Codex](docs/codex.md), [Amp](docs/amp.md), [Copilot and Cursor](docs/copilot-cursor.md), [OpenCode](docs/opencode.md), [Antigravity](docs/antigravity.md), [Mistral Vibe](docs/vibe.md), [Gemini CLI and Qwen Code](docs/gemini-qwen.md), [Windsurf](docs/windsurf.md), [Cline](docs/cline.md), [Zed](docs/zed.md), [Trae](docs/trae.md), [Kiro](docs/kiro.md), [Junie](docs/junie.md), [Kilo Code](docs/kilo-code.md), [Augment](docs/augment.md), [Factory Droid](docs/droid.md), [Qoder](docs/qoder.md), [Crush](docs/crush.md), [fx](docs/fx.md), [Pi Durable](docs/pi-durable.md), [T3 Code and ACP](docs/t3-code.md).
 
 ### The journal
 

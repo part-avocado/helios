@@ -95,21 +95,32 @@ const relayLock = "relay.lock"
 const relayLockLife = time.Minute
 
 // relayBusy reports whether a relay holds the lock.
-func relayBusy() bool {
-	info, err := os.Stat(filepath.Join(dataDir(), relayLock))
+func relayBusy() bool { return lockBusy(relayLock, relayLockLife) }
+
+// holdRelayLock takes the relay lock unless a live relay holds it, and
+// keeps it fresh until release is called.
+func holdRelayLock() (release func(), ok bool) { return holdLock(relayLock, relayLockLife) }
+
+// lockBusy reports whether a helios holds the lock file name in the data
+// folder, which lasts life without being renewed.
+func lockBusy(name string, life time.Duration) bool {
+	info, err := os.Stat(filepath.Join(dataDir(), name))
 	if err != nil {
 		return false
 	}
 	age := time.Since(info.ModTime())
-	return age < relayLockLife && age > -relayLockLife
+	return age < life && age > -life
 }
 
-// holdRelayLock takes the relay lock unless a live relay holds it, and
+// holdLock takes the lock file name unless a live helios holds it, and
 // keeps it fresh until release is called.
-func holdRelayLock() (release func(), ok bool) {
-	path := filepath.Join(dataDir(), relayLock)
-	if !relayBusy() {
-		os.Remove(path) // left by a relay that died
+func holdLock(name string, life time.Duration) (release func(), ok bool) {
+	path := filepath.Join(dataDir(), name)
+	if !lockBusy(name, life) {
+		os.Remove(path) // left by a helios that died
+	}
+	if os.MkdirAll(dataDir(), 0o700) != nil {
+		return nil, false
 	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -118,7 +129,7 @@ func holdRelayLock() (release func(), ok bool) {
 	f.Close()
 	stop := make(chan struct{})
 	go func() {
-		tick := time.NewTicker(relayLockLife / 4)
+		tick := time.NewTicker(life / 4)
 		defer tick.Stop()
 		for {
 			select {

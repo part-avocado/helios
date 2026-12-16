@@ -56,6 +56,18 @@ var acpCounted = map[string]string{
 	"auggie":           "augment", // `auggie --acp` runs the hooks in ~/.augment/settings.json
 }
 
+// acpCountedAs returns the tool that an agent named name is already counted
+// as, from its own logs or hooks, and whether it is.
+func acpCountedAs(name string) (string, bool) {
+	if counted, ok := acpCounted[name]; ok {
+		return counted, true
+	}
+	if harnessFor(name) != nil {
+		return name, true
+	}
+	return "", false
+}
+
 // acpScratch reports whether a session's folder is one a client makes for
 // its own housekeeping, such as T3 Code's titles and commit messages: its
 // prompts are the client's, not a person's.
@@ -167,11 +179,8 @@ func runAcp(args []string) {
 	}()
 
 	var w *acpWatch
-	if counted, ok := acpCounted[name]; ok || harnessFor(name) != nil {
+	if counted, ok := acpCountedAs(name); ok {
 		// Counted from its own logs or hooks; recording here would count it twice.
-		if counted == "" {
-			counted = name
-		}
 		fmt.Fprintf(os.Stderr, txtAcpCounted, counted)
 	} else {
 		w = newAcpWatch(name)

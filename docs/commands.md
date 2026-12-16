@@ -25,7 +25,7 @@ Flags for `helios`:
 | Command | Action |
 | --- | --- |
 | `helios setup` | Find your tools, keep Claude Code history, and install hooks and plugins. |
-| `helios setup amp` | The same, for only the tools you name: `claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `gemini`, `qwen`, `windsurf`, `cline`, `trae`, `kiro`, `junie`, `kilo`, `augment`, `droid`, `qoder`, `crush`, `fx`, `vibe`, or `t3`. |
+| `helios setup amp` | The same, for only the tools you name: `claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `gemini`, `qwen`, `windsurf`, `cline`, `zed`, `trae`, `kiro`, `junie`, `kilo`, `augment`, `droid`, `qoder`, `crush`, `fx`, `vibe`, or `t3`. |
 | `helios setup -project` | Write hooks into this repository for [cloud sessions](cloud.md): `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, and an OpenCode plugin. Name tools, as in `helios setup claude -project`, to write only theirs. |
 | `helios acp -- <command>` | Run an [ACP agent](t3-code.md#acp-agents) and count it. `-tool name` sets the tool it counts as. |
 | `helios status` | Show the synced account, each tool's hooks, records waiting to send, and the last sync. |

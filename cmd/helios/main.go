@@ -56,6 +56,9 @@ func main() {
 		case "acp":
 			runAcp(os.Args[2:])
 			return
+		case "zed":
+			runZed(os.Args[2:])
+			return
 		case "dashboard":
 			runDashboard(os.Args[2:])
 			return
@@ -210,6 +213,7 @@ func loadAll(claudeDir, codexDir string) ([]sources.Raw, []string) {
 // saw them, if not nil, taken from it.
 func loadSince(claudeDir, codexDir string, since time.Time, cache *sources.Cache) ([]sources.Raw, []string) {
 	raws, _, warnings := load(locations(claudeDir, codexDir), since, cache)
+	importZed()
 	journal, jw := sources.ReadJournalCached(dataDir(), cache)
 	return mergeJournal(raws, journal), append(warnings, jw...)
 }

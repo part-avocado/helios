@@ -8,6 +8,8 @@ helios reads timestamps, token counts, line counts, and working folders from you
 
 Prompt text is read only in memory, to count recognized words and spot repeats. It is never stored, printed, or uploaded.
 
+From [Zed](zed.md)'s log, helios reads only the lines that say a message was sent, a turn ended, or how many tokens a model call used. Those lines hold no prompt text.
+
 To recognize a project's own words, helios saves the words in its files to the data folder. They stay on this computer.
 
 ## Sent

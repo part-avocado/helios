@@ -401,6 +401,7 @@ html:not([data-theme="light"]) img.logo { filter: invert(1); }
 	--t-qwen: #a99bff;
 	--t-windsurf: #3fd1c0;
 	--t-cline: #f2f2a0;
+	--t-zed: #9db4d6;
 	--t-trae: #ff6b6b;
 	--t-kiro: #9d7bff;
 	--t-junie: #4fd17a;
@@ -426,6 +427,7 @@ html[data-theme="light"] {
 	--t-qwen: #5b48d6;
 	--t-windsurf: #0f8a7c;
 	--t-cline: #8a8a14;
+	--t-zed: #48608a;
 	--t-trae: #c93838;
 	--t-kiro: #6a45d6;
 	--t-junie: #1d8a45;

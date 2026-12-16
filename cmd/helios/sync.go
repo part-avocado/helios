@@ -226,6 +226,7 @@ func pendingRecords(claudeDir, codexDir string, saveWords, force bool) (transcri
 		cutoff = info.ModTime().Add(-time.Hour)
 	}
 	transcripts, _, _ = load(locations(claudeDir, codexDir), cutoff, nil)
+	importZed()
 	journal = sources.ReadJournalEvents(dataDir(), cutoff.Add(-24*time.Hour))
 	resolve := localProjects()
 	if saveWords {

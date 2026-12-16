@@ -270,7 +270,7 @@ func systemNudge(tool, prompt string) bool {
 // of that turn. Every connector's tool is gated: a stray turn end is never
 // time a person spent.
 var gatedTurnEnds = func() map[string]bool {
-	out := map[string]bool{"gemini": true, "qwen": true, "cline": true, "windsurf": true, "devin": true}
+	out := map[string]bool{"gemini": true, "qwen": true, "cline": true, "windsurf": true, "devin": true, "zed": true}
 	for _, c := range connectors {
 		out[c.Tool] = true
 	}
@@ -460,6 +460,25 @@ func runHookFrom(args []string, stdin io.Reader) {
 		relaySoon()
 		return
 	}
+	recorded, queued, urgent := journalHook(tool, ev, kind)
+	if !recorded {
+		return
+	}
+	if queued {
+		relaySoon()
+	}
+	syncSoon(urgent || notify)
+	updateSoon()
+}
+
+// journalHook writes one event of this computer's to the journal and, when
+// a site is set, to the outbox that `helios relay` sends. It reports whether
+// it recorded the event, whether it queued it for the site, and whether the
+// event is one the site should hear of at once: a turn that ended or was
+// interrupted. It starts nothing itself, so that a reader of another tool's
+// log (zed.go) can record what it finds with the event's own time.
+func journalHook(tool string, ev sources.JournalEvent, kind string) (recorded, queued, urgent bool) {
+	ended := kind == "turn_end" || kind == "session_end"
 	// Looked up before this event is written, which would otherwise be the last.
 	last, found := sources.LastJournalEvent(dataDir(), ev.Time, tool, ev.Session)
 	// The same event again within moments is a second hook reporting it, such
@@ -467,7 +486,7 @@ func runHookFrom(args []string, stdin io.Reader) {
 	// Only Claude Code's: its events come one to a turn, where another
 	// harness may report several edits in a moment.
 	if tool == "claude-code" && repeatedHook(last, found, ev) || strayTurnEnd(ev, kind, last, found) {
-		return
+		return false, false, false
 	}
 	interrupted := ev.Human && found && last.Human
 	// A worktree's project is noted while its folder is there to tell (worktree.go).
@@ -476,6 +495,7 @@ func runHookFrom(args []string, stdin io.Reader) {
 			resolveProject(ev.Cwd, "")
 		}
 	}
+	urgent = turnEnds[tool][ev.Event] || ended || interrupted
 	if err := sources.AppendJournal(dataDir(), ev); err != nil {
 		fmt.Fprintln(os.Stderr, txtHookPrefix, err)
 	}
@@ -484,12 +504,9 @@ func runHookFrom(args []string, stdin io.Reader) {
 	if siteSet() {
 		p := hookProject(ev.Cwd)
 		ev.Git, ev.Cwd = p.Key, ""
-		if queueRelay(localOutbox, ev) == nil {
-			relaySoon()
-		}
+		queued = queueRelay(localOutbox, ev) == nil
 	}
-	syncSoon(turnEnds[tool][ev.Event] || ended || interrupted || notify)
-	updateSoon()
+	return true, queued, urgent
 }
 
 // hookProjectsFile is where hooks remember each folder's project.

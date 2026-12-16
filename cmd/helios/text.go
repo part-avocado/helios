@@ -100,9 +100,9 @@ Setup:
   helios setup              find your AI tools and add hooks
   helios setup amp          set up only the tools you name: claude, codex, amp,
                             opencode, antigravity, copilot, cursor, gemini,
-                            qwen, windsurf, cline, trae, kiro, junie, kilo,
-                            augment, droid, qoder, crush, fx, vibe, t3
-  helios acp -- AGENT       count an ACP agent (T3 Code, Zed); put this before its command
+                            qwen, windsurf, cline, zed, trae, kiro, junie,
+                            kilo, augment, droid, qoder, crush, fx, vibe, t3
+  helios acp -- AGENT       count an ACP agent (T3 Code, JetBrains); put this before its command
   helios status             show setup and sync status
   helios doctor             find and fix problems
   helios ping               check that your site receives this machine's time
@@ -173,7 +173,7 @@ const (
 // helios setup (setup.go, adapters.go, amp.go, opencode.go, antigravity.go, vibe.go, hooks.go).
 const (
 	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [gemini] [qwen] [windsurf] [cline]\n" +
-		"         [trae] [kiro] [junie] [kilo] [augment] [droid] [qoder] [crush] [fx] [vibe] [t3]\n" +
+		"         [zed] [trae] [kiro] [junie] [kilo] [augment] [droid] [qoder] [crush] [fx] [vibe] [t3]\n" +
 		"       Sets up every tool found, or only those named.\n" +
 		"       helios setup [claude] [codex] [antigravity] [opencode] -project\n" +
 		"       Records this repository's cloud sessions.\n" +
@@ -185,7 +185,7 @@ const (
 	txtFlagProject         = "add hooks for this repository's cloud sessions (claude, codex, antigravity, opencode; default all)"
 
 	txtSetupErrPrefix    = "helios setup:"
-	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, gemini, qwen, windsurf, cline, trae, kiro, junie, kilo, augment, droid, qoder, crush, fx, vibe, or t3"
+	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, gemini, qwen, windsurf, cline, zed, trae, kiro, junie, kilo, augment, droid, qoder, crush, fx, vibe, or t3"
 	txtSetupProjectOnly  = "helios setup: -project doesn't support %s\n"
 	txtSetupLooking      = "Looking for tools...\n\n"
 	txtSetupUnreadable   = "\n  Could not read %s (`helios -verbose` lists them)\n"
@@ -251,6 +251,13 @@ const (
 	txtOwnConfirm       = "\n  Add hooks to %s? This writes %s [Y/n] "
 	txtClineConfirm     = "\n  Add hooks to Cline? This writes hook files in %s [Y/n] "
 	txtClineTheirs      = "\n  %s is your own Cline hook; left unchanged, so Cline isn't counted for that event.\n"
+
+	// Zed (zed.go): helios has no hooks there, only two settings.
+	txtZedInstalled = "\n  Zed: set up (%s)\n"
+	txtZedConfirm   = "\n  Count Zed's agents? This adds the helios context server and the \"client\" log level to %s [Y/n] "
+	txtZedAdded     = "  Added. Zed picks it up at once.\n"
+	txtZedNameTaken = `a context server named "helios" that isn't helios's is there`
+	txtZedLogOff    = "installed, but Zed isn't logging its agent events"
 
 	// fx hooks.
 	txtFxSetupFailed = "\n  Could not set up fx hooks in %s: %v\n"
@@ -333,10 +340,15 @@ const (
 	txtHookCheckStdout = "stdout: %s\n"
 )
 
+// helios zed (zed.go), which Zed runs as a context server. Its stdout is the protocol's.
+const (
+	txtZedUsage = "helios zed is the context server Zed starts to count its agents. Run `helios setup zed` to add it to Zed.\n"
+)
+
 // helios acp (acp.go). Its stdout is the agent's, so these go to stderr.
 const (
 	txtAcpUsage = "Usage: helios acp [-tool name] -- <agent command> [args...]\n" +
-		"       Runs an ACP agent for an app such as T3 Code or Zed and records its prompts and turns.\n" +
+		"       Runs an ACP agent for an app such as T3 Code or a JetBrains IDE and records its prompts and turns.\n" +
 		"\n"
 	txtFlagAcpTool = "tool name to record the agent under (default: from its command)"
 	txtAcpPrefix   = "helios acp:"
@@ -493,6 +505,7 @@ const (
 	txtCheckHooks      = "%s hooks" // a connector's (connectors.go): %s is the tool
 	txtCheckWindsurf   = "Windsurf hooks"
 	txtCheckCline      = "Cline hooks"
+	txtCheckZed        = "Zed"
 
 	// What each check found, and what to do about it.
 	txtHeliosNoPath      = "%s (%v)"

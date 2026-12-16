@@ -91,6 +91,10 @@ var harnesses = []harness{
 	{Tool: "cline", Name: "Cline", Names: []string{"cline"}, Kinds: map[string]string{
 		"UserPromptSubmit": "prompt", "TaskComplete": "turn_end", "TaskCancel": "turn_end", "TaskError": "turn_end",
 	}, Ack: `{"cancel":false}`},
+	// Zed runs no hooks: helios reads these two telemetry events from its log (zed.go).
+	{Tool: "zed", Name: "Zed", Names: []string{"zed"}, Kinds: map[string]string{
+		"Agent Message Sent": "prompt", "Agent Turn Completed": "turn_end",
+	}},
 	// The tools below write their hooks through a connector (connectors.go).
 	{Tool: "trae", Name: "Trae", Names: []string{"trae", "trae-cn"}, Kinds: claudeEvents},
 	// Kiro CLI 2.x named its events in camelCase, which V3 still accepts.

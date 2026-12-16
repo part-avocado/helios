@@ -76,6 +76,30 @@ func LastJournalEvent(dir string, at time.Time, tool, session string) (JournalEv
 	return last, false
 }
 
+// JournalHasSession reports whether the end of the journal's file for the
+// month of at holds an event of session, from any tool.
+func JournalHasSession(dir string, at time.Time, session string) bool {
+	f, err := os.Open(filepath.Join(dir, "events-"+at.UTC().Format("2006-01")+".jsonl"))
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	if info, err := f.Stat(); err == nil && info.Size() > lastEventTail {
+		f.Seek(-lastEventTail, io.SeekEnd)
+	}
+	b, _ := io.ReadAll(f)
+	if !bytes.Contains(b, []byte(session)) {
+		return false
+	}
+	for _, line := range bytes.Split(b, []byte("\n")) {
+		var ev JournalEvent
+		if json.Unmarshal(line, &ev) == nil && ev.Session == session {
+			return true
+		}
+	}
+	return false
+}
+
 func ReadJournal(dir string) (out []Raw, warnings []string) {
 	return ReadJournalCached(dir, nil)
 }

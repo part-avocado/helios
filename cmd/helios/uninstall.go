@@ -55,6 +55,7 @@ func runUninstall(args []string) {
 	}
 	checkWindsurf(true, true)
 	checkCline(true, true)
+	checkZed(true, true)
 	checkT3(true, true)
 
 	if exeErr == nil {

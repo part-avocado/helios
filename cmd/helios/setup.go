@@ -253,13 +253,15 @@ type hookTool struct {
 }
 
 // hookTools are those tools: Cursor and Copilot, whose hooks checkFileHooks
-// sets, the ones with code of their own, then every connector.
+// sets, the ones with code of their own, such as Zed, which has no hooks and
+// is read from its log (zed.go), then every connector.
 var hookTools = func() []hookTool {
 	out := []hookTool{
 		{"Cursor", cursorDir, cursorStatus, func() bool { return exists(cursorDir()) }, nil},
 		{"GitHub Copilot", copilotHome, copilotStatus, copilotInstalled, nil},
 		{"Windsurf", windsurfDir, windsurfStatus, windsurfInstalled, checkWindsurf},
 		{"Cline", clineHooksDir, clineStatus, clineInstalled, checkCline},
+		{"Zed", zedConfigDir, zedStatus, zedInstalled, checkZed},
 	}
 	for _, c := range connectors {
 		out = append(out, hookTool{c.Name, c.Dir, c.status, c.Installed, c.check})

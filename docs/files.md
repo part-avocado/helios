@@ -27,6 +27,8 @@ helios keeps its files in one data folder:
 | Qwen Code hooks | The `hooks` setting in `~/.qwen/settings.json`, or `$QWEN_HOME/settings.json`. |
 | Windsurf hooks | `~/.codeium/windsurf/hooks.json` |
 | Cline hooks | The files in `~/Documents/Cline/Hooks` that start with a `# helios:` line. |
+| Zed settings | The `helios` entry of `context_servers` and the `client` entry of `log` in `~/.config/zed/settings.json`, or `%APPDATA%\Zed\settings.json` on Windows. |
+| Zed's log, read so far | `zed-log.json` in the data folder: how far into Zed's log helios has read. `zed-watch-*` files name the folder of each open Zed window. |
 | Trae hooks | `~/.trae/hooks.json` and `~/.trae-cn/hooks.json`. |
 | Kiro hooks | `~/.kiro/hooks/helios.json` |
 | Junie hooks | The `hooks` setting in `~/.junie/config.json`. |
