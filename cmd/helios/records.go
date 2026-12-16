@@ -22,8 +22,8 @@ import (
 //   - For each transcript turn that no hook saw, such as from before the hooks
 //     were set up, a prompt and a turn end at the transcript's times. They
 //     reach the site late, so they count as unwitnessed.
-//   - For every transcript turn, a usage record with the tokens and lines
-//     the transcript shows, which earns no time. It is keyed by the turn's
+//   - For every transcript turn, a usage record with the tokens, lines, and
+//     skills loaded that the transcript shows, which earns no time. It is keyed by the turn's
 //     prompt, so sending a growing turn again replaces it.
 
 // A transcript prompt this close to a hook's prompt in the same session is the same prompt.
@@ -119,15 +119,18 @@ func syncRecords(transcripts []sources.Raw, journal []sources.JournalEvent, reso
 				if !human {
 					use.In, use.Out, use.Cached, use.Added, use.Removed = use.In+turn[0].In, use.Out+turn[0].Out, use.Cached+turn[0].Cached, use.Added+turn[0].Added, use.Removed+turn[0].Removed
 				}
+				for _, e := range turn {
+					use.Skills = append(use.Skills, e.Skills...)
+				}
 				if len(turn) > 1 && !ended {
 					rec := base
 					rec.Time, rec.Event = turn[len(turn)-1].Time, "turn_end"
 					out = append(out, rec)
 				}
-				if use.In+use.Out+use.Cached > 0 || use.Added+use.Removed > 0 {
+				if use.In+use.Out+use.Cached > 0 || use.Added+use.Removed > 0 || len(use.Skills) > 0 {
 					rec := base
 					rec.Time, rec.Event = at, "usage"
-					rec.In, rec.Out, rec.Cached, rec.Added, rec.Removed = use.In, use.Out, use.Cached, use.Added, use.Removed
+					rec.In, rec.Out, rec.Cached, rec.Added, rec.Removed, rec.Skills = use.In, use.Out, use.Cached, use.Added, use.Removed, use.Skills
 					out = append(out, rec)
 				}
 			}

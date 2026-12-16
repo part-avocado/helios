@@ -77,7 +77,7 @@ These hooks install helios at session start. They skip sessions without `HELIOS_
 
 Each event sends the time, session, prompt word counts and fingerprint, and repository URL from `origin` with credentials removed. helios never sends prompt text.
 
-When Claude finishes, helios also sends token counts, lines added and removed, and your new commits' details. It never sends code.
+When Claude finishes, helios also sends token counts, lines added and removed, which skills Claude loaded, and your new commits' details. It never sends code.
 
 ### How it counts
 

@@ -332,7 +332,7 @@ func TestSyncRecords(t *testing.T) {
 		{Time: m(1), Kind: timeline.Agent, In: 100, Cached: 9000},
 		{Time: m(2), Kind: timeline.Agent, Out: 50, Added: 3},
 		{Time: m(10), Kind: timeline.Human},
-		{Time: m(11), Kind: timeline.Agent},
+		{Time: m(11), Kind: timeline.Agent, Skills: []timeline.Skill{{Name: "review", Source: "project"}}},
 	}, Scores: map[int]textscore.Score{3: {Judged: 7, Real: 6}}}
 	journal := []sources.JournalEvent{
 		{Time: m(0.1), Tool: "claude-code", Event: "UserPromptSubmit", Session: "s", Cwd: "/w", Human: true},
@@ -347,18 +347,19 @@ func TestSyncRecords(t *testing.T) {
 		if r.Git != "github.com/kid/site" || r.Cwd != "" {
 			t.Errorf("a record names its folder, or not its project: %+v", r)
 		}
-		got = append(got, fmt.Sprintf("%s@%v in%d out%d cached%d +%d judged%d", r.Event, r.Time.Sub(at), r.In, r.Out, r.Cached, r.Added, r.Judged))
+		got = append(got, fmt.Sprintf("%s@%v in%d out%d cached%d +%d judged%d%v", r.Event, r.Time.Sub(at), r.In, r.Out, r.Cached, r.Added, r.Judged, r.Skills))
 	}
 	want := []string{
-		"UserPromptSubmit@6s in0 out0 cached0 +0 judged0", "Stop@2m1.2s in0 out0 cached0 +0 judged0", // the hooks' own, sent again
-		"usage@0s in100 out50 cached9000 +3 judged0",                                             // the first turn's tokens and lines, and nothing the hooks sent
-		"prompt@10m0s in0 out0 cached0 +0 judged7", "turn_end@11m0s in0 out0 cached0 +0 judged0", // the turn no hook saw
+		"UserPromptSubmit@6s in0 out0 cached0 +0 judged0[]", "Stop@2m1.2s in0 out0 cached0 +0 judged0[]", // the hooks' own, sent again
+		"usage@0s in100 out50 cached9000 +3 judged0[]",                                               // the first turn's tokens and lines, and nothing the hooks sent
+		"prompt@10m0s in0 out0 cached0 +0 judged7[]", "turn_end@11m0s in0 out0 cached0 +0 judged0[]", // the turn no hook saw
+		"usage@10m0s in0 out0 cached0 +0 judged0[{review project}]", // its skill, though it used no tokens
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("records:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	// A later sync sends only what is after its cutoff, but still finds the first turn's hooks.
-	if later := syncRecords([]sources.Raw{transcript}, journal, resolve, m(5)); len(later) != 2 || later[0].Event != "prompt" {
+	if later := syncRecords([]sources.Raw{transcript}, journal, resolve, m(5)); len(later) != 3 || later[0].Event != "prompt" {
 		t.Errorf("after the cutoff: %+v", later)
 	}
 }

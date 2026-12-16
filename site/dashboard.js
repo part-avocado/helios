@@ -79,6 +79,10 @@ function render() {
 		(s.projects.map((p) => `<tr class="pick${only === p.key ? ' sel' : ''}" data-project="${esc(p.key)}"><td><button type="button" class="link" aria-pressed="${only === p.key}" title="${t(only === p.key ? 'dash.showAllProjects' : 'dash.showOnlyProject')}">${esc(p.name)}</button></td><td>${dur(p.engaged_seconds)}</td><td>${p.prompts}</td><td>${count(p.tokens_in)}/${count(p.tokens_out)}</td><td>${count(p.tokens_cached)}</td></tr>`).join('') ||
 			`<tr><td colspan="5" class="muted">${t('common.noActivityRange')}</td></tr>`)
 
+	$('skills').innerHTML = `<tr><th>${t('dash.col.skill')}</th><th>${t('dash.col.from')}</th><th>${t('dash.col.uses')}</th></tr>` +
+		(s.skills.map((k) => `<tr><td>${esc(k.name)}</td><td><span class="tag">${t('dash.skillSource.' + k.source)}</span></td><td>${count(k.uses)}</td></tr>`).join('') ||
+			`<tr><td colspan="3" class="muted">${t('dash.noSkills')}</td></tr>`)
+
 	// With a day picked, the server lists that day's blocks, even if it is outside the range above.
 	$('blocks-title').textContent = s.pick && pick ? t('dash.panel.blocksFor', { label: pick.label }) : t('dash.panel.recentBlocks')
 	$('blocks').innerHTML = `<tr><th>${t('dash.col.when')}</th><th>${t('common.project')}</th><th>${t('common.engaged')}</th><th>${t('dash.col.span')}</th><th>${t('dash.col.prompts')}</th><th>${t('dash.col.tokens')}</th><th>${t('dash.col.cached')}</th><th>${t('dash.col.tools')}</th></tr>` +

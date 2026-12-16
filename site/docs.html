@@ -312,7 +312,7 @@ helios setup -auto-sync off</code></pre>
 	</ul>
 
 	<h2 id="dashboard">The dashboard</h2>
-	<p>Your day by tool, an activity heatmap, daily totals, projects, tools, and recent work blocks. Use it <a href="#account">on the site</a> with an account, or <a href="#local">on your computer</a> without one.</p>
+	<p>Your day by tool, an activity heatmap, daily totals, projects, tools, Claude Code skills, and recent work blocks. Use it <a href="#account">on the site</a> with an account, or <a href="#local">on your computer</a> without one.</p>
 	<h3>Graphs</h3>
 	<ul>
 		<li><strong>Click a day</strong> or bar to list its work blocks. On the yearly chart, a bar is a week.</li>
@@ -397,7 +397,7 @@ helios setup -auto-sync off</code></pre>
 	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>A signature only proves a file wasn't edited after <code>helios export</code> made it. The key lives on your computer, so a file alone can't prove the numbers are real. For hours that count, <a href="#server">sync</a>.</p></div>
 
 	<h2 id="server">Sync</h2>
-	<p><code>helios sync</code> sends your records to your account on the site: one per prompt and one per turn end. A record holds the time, word counts, tokens, and lines. Never any text.</p>
+	<p><code>helios sync</code> sends your records to your account on the site: one per prompt and one per turn end. A record holds the time, word counts, tokens, lines, and the names of Claude Code skills a turn loaded. Never prompt text or code.</p>
 	<p>Each sync also sends the computer's details, which reviewers see: operating system and version, processor architecture, model, and core count, and memory in whole gigabytes. Never its name, your username, serial numbers, or network addresses. <code>helios sync -dry-run</code> prints them.</p>
 	<p>The first sync sends the past year. Later syncs send only what changed.</p>
 	<h3>Connect a computer</h3>
@@ -534,7 +534,7 @@ HELIOS_KEY=tdk_...</code></pre>
 	</table>
 	<h4>What it sends</h4>
 	<p>Each event sends the time, session, prompt word counts and fingerprint, and repository URL from <code>origin</code> with credentials removed. helios never sends prompt text.</p>
-	<p>When Claude finishes, helios also sends token counts, lines added and removed, and your new commits' details. It never sends code.</p>
+	<p>When Claude finishes, helios also sends token counts, lines added and removed, which skills Claude loaded, and your new commits' details. It never sends code.</p>
 	<h4>How it counts</h4>
 	<p>Claude Code, Codex cloud, and Codespaces share one source, <code>cloud</code>. Days use the UTC offset your computers set for your account. Subagents don't count.</p>
 	<p>To stop tracking, revoke the key or remove the install line from the setup script. To remove committed hooks, run <code>helios setup claude -project -remove-hooks</code>.</p>
@@ -1323,10 +1323,12 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<h3>Read</h3>
 	<p>helios reads timestamps, token counts, line counts, and working folders from your logs, and your commits from each project's git history.</p>
 	<p>Prompt text is read only in memory, to count recognized words and spot repeats. It is never stored, printed, or uploaded.</p>
+	<p>From Claude Code's logs, helios also reads which skills each turn loaded, and checks them against the skills on this computer.</p>
 	<p>From <a href="#zed">Zed</a>'s log, helios reads only the lines that say a message was sent, a turn ended, or how many tokens a model call used. Those lines hold no prompt text.</p>
 	<p>To recognize a project's own words, helios saves the words in its files to the data folder. They stay on this computer.</p>
 	<h3>Sent</h3>
 	<p>Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, word counts, and a fingerprint for spotting repeats. Never its text.</p>
+	<p><code>helios sync</code> sends each skill Claude Code loaded by name and where it's from: personal, project, or plugin. Never its path, contents, arguments, or a list of installed skills.</p>
 	<p><code>helios sync</code> sends each of your commits' ID, time, and lines added and removed. Never its message or code. For a GitHub repository, the site asks GitHub whether those commits exist, even if the repository is private.</p>
 	<p>Each upload names its helios version. <code>helios sync</code> also sends the computer's operating system and version, processor architecture, model, core count, and memory rounded to gigabytes, so reviewers can tell your computers apart. Never the computer's name, your username, serial numbers, or network addresses.</p>
 	<p><strong>Problem reports</strong> go out only when you send one: <strong>Report a problem</strong> on the site, or <code>helios report</code>. The site's sends what you wrote, the page's address without its query, its look, your browser, its recent requests with how long each took, and its recent script errors. The CLI's sends what you wrote, helios's version, the OS, what <code>helios doctor</code> finds, recent sync errors, and the end of <code>sync.log</code>. Neither sends prompt text, stats, or file contents, and anything that looks like a key is removed. Each becomes an issue in the helios team's Linear, linked to your account; the site keeps only a count, so one account can send 5 a day.</p>

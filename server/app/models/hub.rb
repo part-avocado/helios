@@ -68,6 +68,20 @@ class Hub
   def self.dig_number(v) = v.is_a?(Numeric) && v.finite? && v > 0 ? [v.round, 1e12.to_i].min : 0
   def self.text(v, max) = v.is_a?(String) ? v[0, max] : ""
 
+  # A record names at most this many skills, each by a name of the shape
+  # helios's parser keeps (internal/sources/claude.go) and where it was installed.
+  MAX_SKILLS = 20
+  SKILL_NAME = /\A[A-Za-z0-9][A-Za-z0-9._:-]{0,99}\z/
+  SKILL_SOURCES = %w[personal project plugin].freeze
+
+  # skills keeps the skills a record names that look like one, and nothing else about them.
+  def self.skills(v)
+    Array(v).first(MAX_SKILLS).filter_map do |s|
+      next unless s.is_a?(Hash) && s["name"].is_a?(String) && s["name"].match?(SKILL_NAME) && SKILL_SOURCES.include?(s["source"])
+      { "name" => s["name"], "source" => s["source"] }
+    end
+  end
+
   # day_key is the storage name of one person's records of one day.
   def self.day_key(user_id, day) = "#{user_id}/prompts/#{day[0, 4]}/#{day[5..]}.ndjson.gz"
 
@@ -175,6 +189,8 @@ class Hub
       rec["cached"] = [cached, MAX_TOKENS].min if cached > 0
       rec.merge!("added" => [added, MAX_LINES].min, "removed" => [removed, MAX_LINES].min) if added > 0 || removed > 0
       rec["clamped"] = true if clamped
+      skills = Hub.skills(ev["skills"])
+      rec["skills"] = skills if skills.any?
       rec["skew"] = skew if skew.abs >= 1000
       rec["sha"] = ev["sha"] if event == "commit" && ev["sha"].is_a?(String) && ev["sha"].match?(/\A[0-9a-f]{40}\z/)
       next if event == "commit" && !rec["sha"]
@@ -440,7 +456,7 @@ class Hub
       s = Timeline.totals(list, from, from + DAY)
       projects = s[:projects].transform_values { |p| [Timeline.js_round(p[:witnessed] / 1000.0), Timeline.js_round(p[:unwitnessed] / 1000.0), p[:prompts]] }
       day_blocks = computer == "" ? [] : Timeline.blocks(list, from, from + DAY).map do |b|
-        [b[:start], b[:end], Timeline.js_round(b[:engaged] / 1000.0), b[:prompts], b[:in], b[:out], b[:added], b[:removed], b[:project], b[:tools].join(","), b[:cached], b[:tool_ms].transform_values { |ms| Timeline.js_round(ms / 1000.0) }]
+        [b[:start], b[:end], Timeline.js_round(b[:engaged] / 1000.0), b[:prompts], b[:in], b[:out], b[:added], b[:removed], b[:project], b[:tools].join(","), b[:cached], b[:tool_ms].transform_values { |ms| Timeline.js_round(ms / 1000.0) }, b[:skills].map { |(name, source), n| [name, source, n] }]
       end
       [<<~SQL, user_id, computer, day, Timeline.js_round(s[:witnessed] / 1000.0), Timeline.js_round(s[:unwitnessed] / 1000.0), s[:prompts], s[:tokens_in], s[:tokens_out], s[:lines_added], s[:lines_removed],
         INSERT INTO prompt_days (user_id, computer_id, day, witnessed_seconds, unwitnessed_seconds, prompts, tokens_in, tokens_out, lines_added, lines_removed, projects, sha256, rules, updated_at, blocks, uncapped_seconds, tokens_cached)

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -24,6 +25,48 @@ type Event struct {
 	Out                  int64
 	Cached               int64 // input read back from the prompt cache
 	Added, Removed, Kept int
+	// Skills are the agent skills loaded at this event.
+	Skills []Skill
+}
+
+// A Skill is an agent skill a session loaded: its name, and where it was
+// installed, one of SkillSources. Nothing else about it leaves the computer.
+type Skill struct {
+	Name   string `json:"name"`
+	Source string `json:"source"`
+}
+
+// SkillSources are where a skill can be installed: for the person, in the
+// project, or by a plugin.
+var SkillSources = []string{"personal", "project", "plugin"}
+
+// SkillUse is how many times a skill was loaded.
+type SkillUse struct {
+	Skill
+	Uses int `json:"uses"`
+}
+
+// addSkill counts s as used n more times in uses.
+func addSkill(uses []SkillUse, s Skill, n int) []SkillUse {
+	i := slices.IndexFunc(uses, func(u SkillUse) bool { return u.Skill == s })
+	if i < 0 {
+		return append(uses, SkillUse{s, n})
+	}
+	uses[i].Uses += n
+	return uses
+}
+
+// sortSkills puts the most used first, then by name and source.
+func sortSkills(uses []SkillUse) {
+	slices.SortFunc(uses, func(a, b SkillUse) int {
+		if a.Uses != b.Uses {
+			return b.Uses - a.Uses
+		}
+		if a.Name != b.Name {
+			return strings.Compare(a.Name, b.Name)
+		}
+		return strings.Compare(a.Source, b.Source)
+	})
 }
 
 type Project struct {
@@ -222,6 +265,7 @@ type Block struct {
 	Tools []string `json:"tools"`
 	// ToolSeconds is how much of Engaged each tool earned (toolSeconds).
 	ToolSeconds map[string]Seconds `json:"tool_seconds,omitempty"`
+	Skills      []SkillUse         `json:"skills,omitempty"`
 }
 
 // tagged is a stretch of credited time and the tool that earned it.
@@ -359,7 +403,7 @@ func Build(sessions []Session, r Rules) Report {
 			case Noise, Repeat, Autopilot:
 				a.skipped[e.Kind-Noise]++
 			}
-			if e.In > 0 || e.Out > 0 || e.Cached > 0 || e.Added > 0 || e.Removed > 0 {
+			if e.In > 0 || e.Out > 0 || e.Cached > 0 || e.Added > 0 || e.Removed > 0 || len(e.Skills) > 0 {
 				a.usage = append(a.usage, e)
 			}
 		}
@@ -422,8 +466,12 @@ func Build(sessions []Session, r Rules) Report {
 				if !e.Time.Before(span.Start) && !e.Time.After(span.End) {
 					b.In, b.Out, b.Cached = b.In+e.In, b.Out+e.Out, b.Cached+e.Cached
 					b.Lines.add(e)
+					for _, s := range e.Skills {
+						b.Skills = addSkill(b.Skills, s, 1)
+					}
 				}
 			}
+			sortSkills(b.Skills)
 			for _, t := range a.credited {
 				if t.Start.Before(span.End) && t.End.After(span.Start) && !slices.Contains(b.Tools, t.tool) {
 					b.Tools = append(b.Tools, t.tool)

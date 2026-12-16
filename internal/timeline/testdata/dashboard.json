@@ -248,5 +248,25 @@
 				]
 			}
 		}
+	},
+	{
+		"name": "skills add up over the project's blocks in the range, the most used first, then by name",
+		"tz": "UTC",
+		"now": "2026-12-08T18:00:00Z",
+		"options": { "range": 7, "project": "a", "pick": "", "span": 0 },
+		"totals": null,
+		"blocks": [
+			{ "project": { "key": "a", "name": "A" }, "start": "2026-12-08T13:00:00Z", "end": "2026-12-08T14:00:00Z", "engaged_seconds": 3600, "prompts": 2, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code"], "skills": [{ "name": "review", "source": "project", "uses": 2 }, { "name": "tools:lint", "source": "plugin", "uses": 1 }] },
+			{ "project": { "key": "a", "name": "A" }, "start": "2026-12-07T13:00:00Z", "end": "2026-12-07T14:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code"], "skills": [{ "name": "notes", "source": "personal", "uses": 1 }, { "name": "review", "source": "project", "uses": 1 }] },
+			{ "project": { "key": "b", "name": "B" }, "start": "2026-12-08T10:00:00Z", "end": "2026-12-08T11:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code"], "skills": [{ "name": "review", "source": "personal", "uses": 5 }] },
+			{ "project": { "key": "a", "name": "A" }, "start": "2026-11-01T10:00:00Z", "end": "2026-11-01T11:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["claude-code"], "skills": [{ "name": "notes", "source": "personal", "uses": 9 }] }
+		],
+		"expect": {
+			"skills": [
+				{ "name": "review", "source": "project", "uses": 3 },
+				{ "name": "notes", "source": "personal", "uses": 1 },
+				{ "name": "tools:lint", "source": "plugin", "uses": 1 }
+			]
+		}
 	}
 ]

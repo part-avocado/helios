@@ -1,7 +1,7 @@
 <a id="server"></a>
 # Sync
 
-`helios sync` sends your records to your account on the site: one per prompt and one per turn end. A record holds the time, word counts, tokens, and lines. Never any text.
+`helios sync` sends your records to your account on the site: one per prompt and one per turn end. A record holds the time, word counts, tokens, lines, and the names of Claude Code skills a turn loaded. Never prompt text or code.
 
 Each sync also sends the computer's details, which reviewers see: operating system and version, processor architecture, model, and core count, and memory in whole gigabytes. Never its name, your username, serial numbers, or network addresses. `helios sync -dry-run` prints them.
 

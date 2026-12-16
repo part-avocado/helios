@@ -33,7 +33,8 @@ module Dashboard
       key = b["project"]["key"].to_s
       { key: key, name: (b["project"]["name"] || key).to_s, s: s, e: e, engaged: num.(b["engaged_seconds"]), prompts: num.(b["prompts"]),
         tin: num.(b["tokens_in"]), tout: num.(b["tokens_out"]), tcached: num.(b["tokens_cached"]), tools: Array(b["tools"]).map(&:to_s),
-        tool_seconds: (b["tool_seconds"].is_a?(Hash) ? b["tool_seconds"] : {}).to_h { |t, v| [t.to_s, num.(v)] } }
+        tool_seconds: (b["tool_seconds"].is_a?(Hash) ? b["tool_seconds"] : {}).to_h { |t, v| [t.to_s, num.(v)] },
+        skills: Array(b["skills"]).filter_map { |s| [s["name"], s["source"], num.(s["uses"])] if Hub.skills([s]).any? } }
     end
   end
 
@@ -88,9 +89,11 @@ module Dashboard
 
     hours = Array.new(24, 0.0)
     tools = Hash.new(0.0)
+    skills = Hash.new(0)
     sums = { engaged: 0, prompts: 0, tin: 0, tout: 0, tcached: 0 }
     window.each do |b|
       sums.each_key { |k| sums[k] += b[k] }
+      Array(b[:skills]).each { |name, source, uses| skills[[name, source]] += uses }
       spread(b, zone) { |h, share| hours[h] += share }
       tool_time(b).each { |t, s| tools[t] += s }
     end
@@ -147,7 +150,9 @@ module Dashboard
       "heatmap" => heat.map { |k, s| { "date" => k, "engaged_seconds" => s.round } },
       "pick" => picked ? { "date" => picked.iso8601, "span" => pick[1], "engaged_seconds" => window.sum { |b| b[:engaged] }.round } : nil,
       "day" => day(scoped, totals, picked && pick[1] == 1 ? picked : nil, today, start, date),
-      "blocks" => listed.map { |b| block(b) }
+      "blocks" => listed.map { |b| block(b) },
+      # The agent skills loaded in the window, the most used first.
+      "skills" => skills.sort_by { |(name, source), n| [-n, name, source] }.map { |(name, source), n| { "name" => name, "source" => source, "uses" => n.round } }
     }
   end
 

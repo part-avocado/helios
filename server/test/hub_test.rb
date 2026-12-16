@@ -71,6 +71,19 @@ class HubTest < ActiveSupport::TestCase
     assert_equal [["codex", 180], ["claude-code", 60]], tools.map { |t| [t["tool"], t["engaged_seconds"]] }
   end
 
+  test "the skills a turn loaded reach the dashboard by name and source, and nothing else about them" do
+    rec = ->(min, event, extra = {}) { JSON.generate({ t: Time.at((@noon + min * 60_000) / 1000.0).utc.iso8601(3), tool: "claude-code", event: event, session: "s", project: "p", human: event == "prompt" }.merge(extra)) }
+    skills = [{ name: "review", source: "project", path: "/home/ada/client/.claude/skills/review", args: "secret.go" }, { name: "tools:lint", source: "plugin" },
+      { name: "review", source: "project" }, { name: "../etc", source: "project" }, { name: "odd", source: "bundled" }, "notes"]
+    Hub.for(@user).add(Reports::CLOUD, 0, [rec.(0, "prompt"), rec.(0, "usage", skills: skills), rec.(2, "turn_end")])
+    Hub.for(@user).flush
+    stored = Store.get_text(Hub.day_key(@user, Helios.day_of(@noon)))
+    refute_match(/secret|ada|\.\.|odd|notes/, stored, "only a well-formed name and a known source are kept")
+    _, blocks, totals = Reports.dashboard_input(@user)
+    got = Dashboard.summary(blocks, totals: totals, range: 7, project: nil, pick: nil, zone: Dashboard.zone("UTC"), now: Helios.now_ms)["skills"]
+    assert_equal [{ "name" => "review", "source" => "project", "uses" => 2 }, { "name" => "tools:lint", "source" => "plugin", "uses" => 1 }], got
+  end
+
   test "a turn across midnight keeps its time on both days, even when its end arrives after its start was written" do
     midnight = @noon + Hub::DAY / 2
     rec = ->(t, event, human) { JSON.generate(t: Time.at(t / 1000.0).utc.iso8601(3), tool: "amp", event: event, session: "T-1", project: "p", human: human, judged: 6, real: 6) }

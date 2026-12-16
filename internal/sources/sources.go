@@ -40,6 +40,7 @@ type claim struct {
 	key             string
 	in, out, cached int64
 	edit            Edit
+	skill           timeline.Skill // a skill the event loaded
 }
 
 // Dedupe keeps each claim only in the first raw, in order, that makes it, and
@@ -59,6 +60,9 @@ func Dedupe(raws []Raw) {
 			}
 			ev := &r.Events[c.event]
 			ev.In, ev.Out, ev.Cached = ev.In-c.in, ev.Out-c.out, ev.Cached-c.cached
+			if i := slices.Index(ev.Skills, c.skill); c.skill.Name != "" && i >= 0 {
+				ev.Skills = slices.Delete(slices.Clone(ev.Skills), i, i+1)
+			}
 			if c.edit.Added > 0 || c.edit.Removed > 0 || len(c.edit.Hashes) > 0 {
 				if dropped == nil {
 					dropped = map[int]bool{}

@@ -56,6 +56,57 @@ func TestClaudeSubagentIgnored(t *testing.T) {
 	}
 }
 
+func TestClaudeSkills(t *testing.T) {
+	config, project := t.TempDir(), t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", config)
+	for _, dir := range []string{
+		filepath.Join(config, "skills", "notes"),
+		filepath.Join(config, "plugins", "cache", "mkt", "tools", "1.0.0", "skills", "lint"),
+		filepath.Join(project, ".claude", "skills", "review"),
+	} {
+		os.MkdirAll(dir, 0o700)
+		os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: x\n---\n"), 0o600)
+	}
+	lint := filepath.Join(config, "plugins", "cache", "mkt", "tools", "1.0.0", "skills", "lint")
+	cwd := filepath.Join(project, "sub")
+	log := strings.NewReplacer("CWD", cwd, "PROJECT", project, "LINT", lint).Replace(
+		`{"type":"user","uuid":"u1","timestamp":"2026-11-20T15:00:00.000Z","cwd":"CWD","message":{"role":"user","content":"<command-message>review</command-message>\n<command-name>/review</command-name>\n<command-args>main.go</command-args>"}}
+{"type":"user","uuid":"u2","timestamp":"2026-11-20T15:00:01.000Z","cwd":"CWD","isMeta":true,"message":{"role":"user","content":[{"type":"text","text":"Base directory for this skill: PROJECT/.claude/skills/review\n\nReview the file."}]}}
+{"type":"assistant","uuid":"u3","timestamp":"2026-11-20T15:00:05.000Z","cwd":"CWD","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Skill","input":{"skill":"tools:lint"}},{"type":"tool_use","id":"t2","name":"Skill","input":{"skill":"notes"}},{"type":"tool_use","id":"t3","name":"Skill","input":{"skill":"gone"}}]}}
+{"type":"user","uuid":"u4","timestamp":"2026-11-20T15:00:06.000Z","cwd":"CWD","isMeta":true,"message":{"role":"user","content":"Base directory for this skill: LINT\n\nLint it."}}
+{"type":"user","uuid":"u5","timestamp":"2026-11-20T15:00:07.000Z","cwd":"CWD","isMeta":true,"message":{"role":"user","content":"Base directory for this skill: /opt/elsewhere/skills/odd\n\nOdd."}}
+{"type":"user","uuid":"u6","timestamp":"2026-11-20T15:01:00.000Z","cwd":"CWD","message":{"role":"user","content":"<command-message>clear</command-message>\n<command-name>/clear</command-name>"}}
+{"type":"user","uuid":"u7","timestamp":"2026-11-20T15:02:00.000Z","cwd":"CWD","message":{"role":"user","content":"Base directory for this skill: PROJECT/.claude/skills/review is what I typed"}}
+`)
+	skills := func(r Raw) []timeline.Skill {
+		var out []timeline.Skill
+		for _, e := range r.Events {
+			out = append(out, e.Skills...)
+		}
+		return out
+	}
+	want := []timeline.Skill{{Name: "review", Source: "project"}, {Name: "notes", Source: "personal"}, {Name: "tools:lint", Source: "plugin"}}
+	r, err := ClaudeParser()(strings.NewReader(log), "s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The plugin's skill keeps its plugin in front and counts once, though
+	// both its call and its folder name it. A skill not installed, one from
+	// an unknown place, /clear, and a person typing the line name none.
+	got := skills(r)
+	if !slices.Equal(got, want) {
+		t.Errorf("skills = %v, want %v", got, want)
+	}
+
+	// A resumed session's file carries the same records over: they count once.
+	again, _ := ClaudeParser()(strings.NewReader(log), "s2")
+	raws := []Raw{r, again}
+	Dedupe(raws)
+	if n := len(skills(raws[1])); n != 0 {
+		t.Errorf("the resumed copy kept %d skills, want 0", n)
+	}
+}
+
 func TestParseCodex(t *testing.T) {
 	log := `{"timestamp":"2026-11-20T15:00:00.000Z","type":"session_meta","payload":{"id":"c1","cwd":"/src/app","source":"cli","git":{"repository_url":"git@github.com:o/app.git"}}}
 {"timestamp":"2026-11-20T15:00:01.000Z","type":"turn_context","payload":{"cwd":"/src/app/sub","model":"gpt"}}

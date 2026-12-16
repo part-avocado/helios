@@ -42,6 +42,7 @@ type savedClaim struct {
 	Key             string
 	In, Out, Cached int64
 	Edit            Edit
+	Skill           timeline.Skill
 }
 
 // Load reads the parses a Cache saved to path under the same stamp. It
@@ -62,7 +63,7 @@ func Load(path, stamp string) *Cache {
 	for p, sf := range s.Files {
 		r := Raw{Tool: sf.Tool, ID: sf.ID, Path: sf.Path, Cwd: sf.Cwd, GitURL: sf.GitURL, Events: sf.Events, Scores: sf.Scores, Edits: sf.Edits}
 		for _, cl := range sf.Claims {
-			r.claims = append(r.claims, claim{event: cl.Event, key: cl.Key, in: cl.In, out: cl.Out, cached: cl.Cached, edit: cl.Edit})
+			r.claims = append(r.claims, claim{event: cl.Event, key: cl.Key, in: cl.In, out: cl.Out, cached: cl.Cached, edit: cl.Edit, skill: cl.Skill})
 		}
 		c.files[p] = cachedFile{size: sf.Size, mod: sf.Mod, raw: r, warning: sf.Warning}
 	}
@@ -83,7 +84,7 @@ func (c *Cache) Save(path, stamp string) error {
 		r := f.raw
 		sf := savedFile{Size: f.size, Mod: f.mod, Warning: f.warning, Tool: r.Tool, ID: r.ID, Path: r.Path, Cwd: r.Cwd, GitURL: r.GitURL, Events: r.Events, Scores: r.Scores, Edits: r.Edits}
 		for _, cl := range r.claims {
-			sf.Claims = append(sf.Claims, savedClaim{cl.event, cl.key, cl.in, cl.out, cl.cached, cl.edit})
+			sf.Claims = append(sf.Claims, savedClaim{cl.event, cl.key, cl.in, cl.out, cl.cached, cl.edit, cl.skill})
 		}
 		s.Files[p] = sf
 	}

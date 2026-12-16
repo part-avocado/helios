@@ -31,6 +31,9 @@ type JournalEvent struct {
 	Added   int       `json:"added,omitempty"`
 	Removed int       `json:"removed,omitempty"`
 	Sha     string    `json:"sha,omitempty"`
+	// Skills are the agent skills a turn loaded, by name and where they were
+	// installed. Never their paths, contents, or arguments.
+	Skills []timeline.Skill `json:"skills,omitempty"`
 }
 
 func AppendJournal(dir string, ev JournalEvent) error {

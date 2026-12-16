@@ -16,7 +16,8 @@
 #
 # A record is a Hash with string keys, as the hub keeps it: t and arrived
 # (Unix milliseconds), tool, session, project, human, and optionally judged,
-# real, sim, low, in, out, cached, added, removed, sha, event, clamped, skew.
+# real, sim, low, in, out, cached, added, removed, sha, event, clamped, skew,
+# and skills: the agent skills a turn loaded, as [{"name", "source"}].
 module Timeline
   # The version of these rules, stamped on what they compute (prompt_days.rules).
   # 3: time on two projects at once is shared between them, and a day is held
@@ -462,7 +463,7 @@ module Timeline
           b[:end] = [b[:end], x[:end]].max
           b[:tools] << x[:tool] unless b[:tools].include?(x[:tool])
         else
-          mine << { project: project, start: x[:start], end: x[:end], engaged: 0, prompts: 0, in: 0, out: 0, cached: 0, added: 0, removed: 0, tools: [x[:tool]] }
+          mine << { project: project, start: x[:start], end: x[:end], engaged: 0, prompts: 0, in: 0, out: 0, cached: 0, added: 0, removed: 0, tools: [x[:tool]], skills: Hash.new(0) }
         end
       end
       # A block spans the clock time worked; engaged is what of it progress proved.
@@ -481,6 +482,7 @@ module Timeline
         b[:cached] += r["cached"] || 0
         b[:added] += r["added"] || 0
         b[:removed] += r["removed"] || 0
+        Array(r["skills"]).each { |s| b[:skills][[s["name"], s["source"]]] += 1 }
       end
       out.concat(mine)
     end

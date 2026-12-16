@@ -33,6 +33,8 @@ type Summary struct {
 	Pick         *SummaryPick     `json:"pick"`
 	Day          *SummaryDayView  `json:"day"`
 	Blocks       []SummaryBlock   `json:"blocks"`
+	// Skills are the agent skills loaded in the window, the most used first.
+	Skills []SkillUse `json:"skills"`
 }
 
 type SummaryTop struct {
@@ -135,6 +137,7 @@ type sumBlock struct {
 	prompts, in, out, cch float64
 	tools                 []string
 	toolSecs              map[string]float64
+	skills                []SkillUse
 }
 
 // toolTime calls add with each tool's engaged seconds in b: as its report
@@ -197,7 +200,7 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 			secs[t] = float64(time.Duration(s) / time.Second)
 		}
 		all = append(all, sumBlock{b.Project.Key, b.Project.Name, b.Start.UnixMilli(), b.End.UnixMilli(), float64(time.Duration(b.Engaged) / time.Second),
-			float64(b.Prompts), float64(b.In), float64(b.Out), float64(b.Cached), b.Tools, secs})
+			float64(b.Prompts), float64(b.In), float64(b.Out), float64(b.Cached), b.Tools, secs, b.Skills})
 	}
 	var named *sumBlock
 	for i := range all {
@@ -265,7 +268,11 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 	hours := make([]float64, 24)
 	tools := map[string]float64{}
 	var engaged, prompts, in, out, cached float64
+	skills := []SkillUse{}
 	for _, b := range window {
+		for _, u := range b.skills {
+			skills = addSkill(skills, u.Skill, u.Uses)
+		}
 		engaged += b.engaged
 		prompts += b.prompts
 		in += b.in
@@ -323,7 +330,8 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		}
 	}
 	projects := projectTotals(all, inWindow, n, func(b sumBlock) (int, bool) { i, ok := barOf[date(b.s)]; return i, ok })
-	sum := Summary{Today: iso(today), First: iso(first), HasData: len(all) > 0, Projects: projects}
+	sortSkills(skills)
+	sum := Summary{Today: iso(today), First: iso(first), HasData: len(all) > 0, Projects: projects, Skills: skills}
 	if named != nil {
 		sum.Project = &Project{Key: named.key, Name: named.name}
 		for _, p := range projects {
