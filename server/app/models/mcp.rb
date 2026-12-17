@@ -1,7 +1,10 @@
+require "ipaddr"
+require "net/http"
+
 # The helios connector: a remote MCP server, at /mcp, that chat apps add as
-# a connector. Clients sign in with OAuth (RFC 8414, 9728, 7591, and PKCE)
-# and then record time the way a harness's hooks do: a prompt record when a
-# reply starts, and a turn end when it finishes. The site stamps each record
+# a connector. Clients sign in with OAuth (RFC 8414, 9728, 7591, PKCE, and
+# client ID metadata documents) and then record time the way a harness's
+# hooks do: a prompt record when a reply starts, and a turn end when it finishes. The site stamps each record
 # with the time it arrives, so a chat's time is witnessed like any other.
 module Mcp
   PROTOCOLS = %w[2025-06-18 2025-03-26 2024-11-05].freeze
@@ -74,8 +77,82 @@ module Mcp
     "tdmcp_#{body}.#{Helios.b64url(OpenSSL::HMAC.digest("SHA256", client_key, body))}"
   end
 
+  # published? says whether a client_id is the address of a client ID metadata
+  # document: https on the default port, a host name, a path, and nothing else.
+  def published?(id)
+    u = URI.parse(id.to_s)
+    u.is_a?(URI::HTTPS) && u.host.to_s.match?(/\A[a-z0-9.-]+\.[a-z]{2,}\z/i) && u.port == 443 && u.userinfo.nil? && u.query.nil? && u.fragment.nil? &&
+      u.path.length > 1 && id.length <= 500 && !id.match?(/:443\//)
+  rescue URI::Error
+    false
+  end
+
+  # internal? says whether an address is one the internet can't reach, which a fetch must never ask.
+  def internal?(ip)
+    ip = ip.native if ip.ipv6? && ip.ipv4_mapped?
+    ip.loopback? || ip.private? || ip.link_local? || ip.to_i.zero? || IPAddr.new(ip.ipv4? ? "224.0.0.0/3" : "ff00::/8").include?(ip) ||
+      (ip.ipv4? && IPAddr.new("100.64.0.0/10").include?(ip))
+  end
+
+  # fetch_document reads a client ID metadata document: [body, seconds to keep it], or nil.
+  # It asks only an address on the internet, the one it checked, follows no redirects, and reads 5 KB at most.
+  def fetch_document(url)
+    uri = URI(url)
+    ips = Addrinfo.getaddrinfo(uri.host, 443, nil, :STREAM).map { |a| IPAddr.new(a.ip_address) }.uniq
+    return nil if ips.empty? || ips.any? { |ip| internal?(ip) }
+    http = Net::HTTP.new(uri.host, 443)
+    http.ipaddr = ips.first.to_s
+    http.use_ssl = true
+    http.open_timeout = http.read_timeout = 5
+    body, keep = +"", nil
+    http.start do |h|
+      h.request_get(uri.request_uri, "Accept" => "application/json") do |res|
+        return nil unless res.code == "200"
+        keep = res["cache-control"].to_s[/max-age=(\d+)/, 1].to_i.clamp(60, 3600)
+        res.read_body do |part|
+          body << part
+          return nil if body.bytesize > 5 << 10
+        end
+      end
+    end
+    [body, keep]
+  rescue StandardError
+    nil
+  end
+
+  # A client ID metadata document's client, by its address, until it is read again.
+  PUBLISHED = {}
+  PUBLISHED_LOCK = Mutex.new
+
+  # published_client returns the client a client ID metadata document describes, or nil
+  # for one that can't be read, names another address, or needs a client secret.
+  def published_client(url)
+    hit = PUBLISHED_LOCK.synchronize { PUBLISHED[url] }
+    return hit[:client] if hit && hit[:until] > Helios.now_ms
+    body, keep = fetch_document(url)
+    doc = (JSON.parse(body) rescue nil) if body
+    return nil unless doc.is_a?(Hash) && doc["client_id"] == url
+    redirects = doc["redirect_uris"].is_a?(Array) ? doc["redirect_uris"] : []
+    return nil if redirects.empty? || redirects.length > 10 || !redirects.all? { |r| r.is_a?(String) }
+    redirects.each { |r| SignIn.read_ask({ "redirect_uri" => r }) }
+    # A public client proves itself with PKCE alone, which is all this server takes.
+    methods = [doc["token_endpoint_auth_method"] || "none", *Array(doc["token_endpoint_auth_methods_supported"])]
+    return nil unless methods.include?("none")
+    name = (doc["client_name"].is_a?(String) ? doc["client_name"] : "").gsub(/\s+/, " ").strip[0, 60]
+    name = URI(url).host if name.empty?
+    client = { name: name, redirects: redirects, tool: tool_for(name) }
+    PUBLISHED_LOCK.synchronize do
+      PUBLISHED.clear if PUBLISHED.size >= 200
+      PUBLISHED[url] = { client: client, until: Helios.now_ms + keep * 1000 }
+    end
+    client
+  rescue Refusal
+    nil
+  end
+
   # read_client returns the client a client_id names, or nil for one this server didn't make.
   def read_client(id)
+    return published_client(id) if published?(id)
     m = /\Atdmcp_([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\z/.match(id.to_s) or return nil
     sig = Helios.from_b64url(m[2])
     return nil unless sig && ActiveSupport::SecurityUtils.secure_compare(OpenSSL::HMAC.digest("SHA256", client_key, m[1]), sig)
@@ -94,7 +171,7 @@ module Mcp
     else
       { issuer: origin, authorization_endpoint: "#{origin}/oauth/authorize", token_endpoint: "#{origin}/oauth/token", registration_endpoint: "#{origin}/oauth/register",
         response_types_supported: ["code"], grant_types_supported: ["authorization_code"], code_challenge_methods_supported: ["S256"],
-        token_endpoint_auth_methods_supported: ["none"], scopes_supported: ["helios"] }
+        token_endpoint_auth_methods_supported: ["none"], scopes_supported: ["helios"], client_id_metadata_document_supported: true }
     end
   end
 
@@ -125,7 +202,10 @@ module Mcp
       params = URI.decode_www_form(request.raw_post.to_s).to_h
     end
     client = read_client(params["client_id"])
-    return [:page, [400, "Can’t connect", "<p class=\"muted\">App isn’t registered here. Remove and re-add the connector.</p>"]] unless client
+    unless client
+      why = published?(params["client_id"]) ? "Couldn’t verify this app’s details from #{SignIn.esc(URI(params["client_id"]).host)}. Try again." : "App isn’t registered here. Remove and re-add the connector."
+      return [:page, [400, "Can’t connect", "<p class=\"muted\">#{why}</p>"]]
+    end
     ask = begin
       a = SignIn.read_ask(params)
       raise Refusal.new(400, "This app used an unregistered return address.") unless client[:redirects].include?(a.redirect_uri)

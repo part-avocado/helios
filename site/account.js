@@ -274,7 +274,9 @@ function renderSetup(el, again = false, start = null) {
 		'chat-apps': [
 			{
 				h: () => t('setup.chat.add.h'),
-				body: () => `<p>${t('setup.chat.add.p')}</p><div class="cmdbox">${cmd(location.origin + '/mcp', 'plain')}</div><p class="fine">${t('setup.chat.add.fine')}</p>`,
+				body: () => `<p>${t('setup.chat.add.p')}</p><div class="cmdbox">${cmd(location.origin + '/mcp', 'plain')}</div>
+					<dl class="setup-apps">${['Claude', 'ChatGPT'].map((app) => `<div><dt>${app}</dt><dd>${t(`setup.chat.add.${app.toLowerCase()}`)}</dd></div>`).join('')}</dl>
+					<p class="fine">${t('setup.chat.add.fine')}</p>`,
 				next: () => t('setup.next'),
 			},
 			checkStep(() => `<p>${t('setup.chat.check.p')}</p>${promptBox(t('setup.chat.check.prompt'))}`),

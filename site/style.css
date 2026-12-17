@@ -365,6 +365,11 @@ td > .tag:first-child { margin-left: 0; }
 .setup-body > p { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 .setup-body > p.fine { margin: 12px 0 0; }
 .setup-body > p.callout { margin: 16px 0 0; color: var(--text); }
+/* Where each chat app adds a connector, one app per row */
+.setup-apps { display: grid; gap: 6px; margin: 14px 0 0; font-size: 14px; }
+.setup-apps div { display: grid; grid-template-columns: 76px 1fr; gap: 12px; }
+.setup-apps dt { font-weight: 600; }
+.setup-apps dd { margin: 0; color: var(--muted); }
 .setup-nav { display: flex; justify-content: space-between; gap: 10px; margin: 24px 0 0; padding-top: 18px; border-top: var(--sep); }
 .setup-nav .btn.primary { margin-left: auto; }
 .setup-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }

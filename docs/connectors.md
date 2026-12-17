@@ -4,7 +4,7 @@ Your site acts as a remote MCP server at `/mcp` so chat apps can log hours. Work
 
 ## Add
 
-1. Open your app's connector settings (in Claude: Settings, Connectors, Add custom connector).
+1. Open your app's connector settings. In Claude: Customize, Connectors, Add, Custom, Web. In ChatGPT: Plugins, +, Add custom MCP server.
 2. Enter your site URL plus `/mcp` (such as `https://helios.example/mcp`).
 3. The app sends you to your site. Choose **Allow**.
 
