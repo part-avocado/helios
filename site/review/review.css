@@ -387,6 +387,26 @@ button.copyable:hover code { text-decoration: underline; }
 .ptools kbd, .tally-btn kbd { background: var(--panel-2); }
 #pnone { margin: 8px 0 0; font-size: 14px; }
 
+/* The team: who a new person becomes, the role switch in the bar, and the bar to remove those ticked */
+.rv-form label.grow input[name="slack_id"] { width: 100%; }
+.rv-view .panel > .grant { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.ptools .seg { box-sizing: border-box; height: var(--control); margin: 0; padding: 2px; }
+.ptools .seg button { min-height: 0; height: 100%; padding: 0 12px; font-size: 13px; }
+.seg button small { margin-left: 4px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.crew-bulk { display: flex; gap: 8px; margin-bottom: 12px; }
+.crew-bulk[hidden] { display: none; }
+table.crew .crew-name { display: flex; align-items: center; gap: 12px; }
+table.crew .crew-name > i, table.crew .crew-name > input[hidden] { display: block; visibility: hidden; flex: none; width: 18px; }
+table.crew td:last-child { text-align: right; }
+table.crew td { vertical-align: middle; }
+table.crew .sub { font-size: 12px; font-weight: 400; color: var(--faint); }
+@media (max-width: 640px) {
+	.ptools .seg { order: 1; flex-basis: 100%; overflow-x: auto; }
+	.ptools .seg button { flex: 1 0 auto; padding: 0 8px; white-space: nowrap; }
+	table.crew td:last-child { margin-left: auto; }
+	table.crew td:last-child::before { display: none; }
+}
+
 /* A project card, with its button to add it to the tally */
 .pcard-wrap { position: relative; display: grid; min-width: 0; }
 .pcard-wrap[hidden] { display: none; }

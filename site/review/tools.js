@@ -688,8 +688,8 @@ document.addEventListener('keydown', (e) => {
 	if (key === 'Escape' && root.dataset.tally === 'open') return showTally(false)
 	if (key === '?') $('keys-help').showModal()
 	else if (key === '/') {
-		if ($('pfind')) $('pfind').focus()
-		else if ($('find')) $('find').focus()
+		const box = $('pfind') ?? $('crew-find') ?? $('find')
+		if (box) box.focus()
 		else openPalette()
 	} else if (key === 't' || key === 'T') showTally()
 	else if ((key === 'c' || key === 'C') && onProject) setCutting(!cutting)

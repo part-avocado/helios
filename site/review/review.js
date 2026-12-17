@@ -40,7 +40,7 @@ const LEVELS = ['Superadmin', 'Neoadmin', 'Reviewer']
 const CAN = [
 	'view all accounts, add or remove neoadmins and reviewers, and ban anyone except superadmins',
 	'view all accounts, add or remove reviewers, and ban members and reviewers',
-	'look up the hours a person submitted, by Slack ID or submission link',
+	'look up submitted hours by Slack ID or submission link',
 ]
 // Who is signed in: {name, slack_id, level}.
 let me = null
@@ -1155,26 +1155,123 @@ async function person(arg) {
 
 // ---- Reviewers
 
+// Everyone on the team, superadmins first, as the server listed them, and how
+// the list is narrowed and ordered, kept while the app is open.
+let crew = []
+const crewView = { q: '', role: '', by: '' }
+const CREW_ORDERS = {
+	'': ['Role', null],
+	newest: ['Newest', (a, b) => (b.added_at ?? 0) - (a.added_at ?? 0)],
+	name: ['Name', (a, b) => (a.name ?? a.slack_id).localeCompare(b.name ?? b.slack_id)],
+}
+// Whom the visitor may remove: those below their level, but never a superadmin.
+const removable = (r) => r.level > me.level
+// The level a new person gets when the visitor adds them: a neoadmin adds reviewers only.
+const ADDABLE = () => [2, 1].filter((l) => l > me.level)
+const canLine = (level) => `Can ${CAN[level]}`
+
+// drawCrew fills the team table with who matches the search and role, in the order chosen.
+function drawCrew() {
+	const words = wordsIn($('crew-find'))
+	const list = crew.filter((r) => (crewView.role === '' || r.level === Number(crewView.role)) &&
+		words.every((w) => `${r.name ?? ''} ${r.slack_id} ${r.note ?? ''} ${r.added_by_name ?? ''}`.toLowerCase().includes(w)))
+	if (CREW_ORDERS[crewView.by][1]) list.sort(CREW_ORDERS[crewView.by][1])
+	$('crew-rows').innerHTML = list.map((r) => `<tr>
+		<td><div class="crew-name">${removable(r) ? `<input type="checkbox" data-pick="${esc(r.slack_id)}" aria-label="Select ${esc(r.name ?? r.slack_id)}">` : '<i></i>'}<span><a href="#/person/${encodeURIComponent(r.slack_id)}">${named(r.name, r.slack_id)}</a>${r.banned ? ' <span class="badge banned">Banned</span>' : ''}${r.name == null ? '<div class="sub">Never signed in</div>' : ''}</span></div></td>
+		<td>${badge(r.level)}</td>
+		<td>${r.level === 0 ? '<span class="muted">Set in <code>ADMINS</code></span>' : `<span title="${esc(exact(r.added_at))}">${esc(ago(r.added_at))}</span><div class="sub">by ${esc(r.added_by_name || r.added_by)}</div>`}</td>
+		<td>${r.note ? esc(r.note) : ''}</td>
+		<td>${removable(r) ? `<button class="btn small danger" type="button" data-remove="${esc(r.slack_id)}" data-name="${esc(r.name ?? r.slack_id)}">Remove</button>` : ''}</td>
+	</tr>`).join('') || `<tr><td colspan="5" class="muted">No matches</td></tr>`
+	$('crew-count').textContent = list.length < crew.length ? `${num(list.length)} of ${num(crew.length)}` : plural(crew.length, 'person', 'people')
+	labelCells(view)
+	pickedCrew()
+}
+
+// pickedCrew shows the bar to remove the people ticked, and keeps "select all" in step.
+function pickedCrew() {
+	const boxes = [...view.querySelectorAll('[data-pick]')]
+	const on = boxes.filter((b) => b.checked)
+	const all = $('crew-all')
+	all.hidden = !boxes.length
+	all.checked = boxes.length > 0 && on.length === boxes.length
+	all.indeterminate = on.length > 0 && on.length < boxes.length
+	$('crew-bulk').hidden = !on.length
+	$('crew-bulk-go').textContent = `Remove ${num(on.length)}`
+}
+
+// removeCrew takes review access from each Slack ID in turn, then draws the
+// page again. Whoever the server refused is named with its reason.
+async function removeCrew(ids) {
+	const failed = [], one = crew.find((r) => r.slack_id === ids[0])?.name ?? ids[0]
+	for (const id of ids) {
+		try {
+			await send('DELETE', '/team/' + encodeURIComponent(id))
+		} catch (e) {
+			failed.push(`${id}: ${e.message}`)
+		}
+	}
+	await route()
+	if (failed.length) say(view.querySelector('[data-area="crew"] .msg') ?? view.querySelector('[data-area] .msg'), failed.join(' · '))
+	else toast(`Removed ${ids.length === 1 ? one : plural(ids.length, 'person', 'people')}`)
+}
+
+// addCrew gives review access to each Slack ID typed, in turn, then draws the
+// page again. Whoever the server refused stays in the box, named with its reason.
+async function addCrew(form, fields) {
+	const ids = [...new Set(fields.slack_id.split(/[\s,]+/).filter(Boolean).map(asSlackID))]
+	const failed = [], added = []
+	for (const id of ids) {
+		try {
+			added.push(await send('POST', '/team', { ...fields, slack_id: id }))
+		} catch (e) {
+			failed.push([id, e.message])
+		}
+	}
+	await route()
+	const box = view.querySelector('[data-form="add"]') ?? form
+	if (failed.length) {
+		box.elements.slack_id.value = failed.map(([id]) => id).join(', ')
+		say(box.closest('[data-area]').querySelector('.msg'), failed.map(([id, why]) => (ids.length > 1 ? `${id}: ${why}` : why)).join(' · '))
+	}
+	if (added.length) toast(`Added ${added.length === 1 ? added[0].name ?? added[0].slack_id : plural(added.length, 'person', 'people')}`)
+}
+
 async function team() {
 	const t = await api('/team')
-	const row = (r) => `<div class="item">
-		<div class="grow"><a href="#/person/${encodeURIComponent(r.slack_id)}">${named(r.name, r.slack_id)}</a>${r.banned ? ' <span class="badge banned">Banned</span>' : ''}
-			<div class="sub">${r.name == null ? 'Never signed in. ' : ''}Added by ${named(r.added_by_name, r.added_by)}, ${esc(ago(r.added_at))}${r.note ? `: ${esc(r.note)}` : ''}</div>
-		</div>
-	</div>`
-	const list = (level, none) => t.reviewers.filter((r) => r.level === level).map(row).join('') || `<div class="item"><div class="grow muted">${none}</div></div>`
+	if (!everyone.length) everyone = (await api('/people').catch(() => ({ people: [] }))).people
+	crew = [...t.superadmins.map((s) => ({ ...s, level: 0 })), ...t.reviewers]
+	afterDraw = drawCrew
+	const levels = ADDABLE()
+	const count = (level) => crew.filter((r) => level === '' || r.level === level).length
 	const ACTIONS = { add: 'added', change: 'changed', remove: 'removed', ban: 'banned', unban: 'unbanned', permanent: 'removed the ban end date for', approve: 'approved a submission by', adjust: 'adjusted a submission by', reject: 'rejected a submission by', accept: 'accepted time for' }
-	return head('Reviewers', lookup()) + `<div class="panel">
-		<p class="muted">Manage access by Slack ID, even before first sign-in</p>
-		<h2>Superadmins ${badge(0)}</h2>
-		<p class="muted">They can ${CAN[0]}. Set superadmins in the Worker's <code>ADMINS</code> variable.</p>
-		<div class="list">${t.superadmins.map((s) => `<div class="item"><div class="grow">${named(s.name, s.slack_id)}${s.name == null ? '<div class="sub">Never signed in</div>' : ''}</div></div>`).join('') || '<div class="item"><div class="grow muted">No superadmins</div></div>'}</div>
-		<h2>Neoadmins ${badge(1)}</h2>
-		<p class="muted">They can ${CAN[1]}. Only superadmins can add or remove neoadmins.</p>
-		<div class="list">${list(1, 'None')}</div>
-		<h2>Reviewers ${badge(2)}</h2>
-		<p class="muted">They can ${CAN[2]}.</p>
-		<div class="list">${list(2, 'None')}</div>
+	return head('Reviewers', '<span class="status" id="crew-count"></span>') + `<div class="panel" data-area="add">
+		<h2>Add people</h2>
+		<form class="rv-form fieldrow" data-form="add">
+			<label class="grow">Slack IDs<input name="slack_id" list="crew-people" autocomplete="off" spellcheck="false" placeholder="U012ABCDEF, U034GHIJKL" required></label>
+			${levels.length > 1
+				? `<label>Role<select name="level">${levels.map((l) => `<option value="${l}">${LEVELS[l]}</option>`).join('')}</select></label>`
+				: `<input type="hidden" name="level" value="${levels[0]}">`}
+			<label class="grow">Note<input name="note" maxlength="200" autocomplete="off" placeholder="Optional"></label>
+			<button class="btn primary">Add</button>
+		</form>
+		<datalist id="crew-people">${everyone.filter((p) => p.slack_id && !crew.some((r) => r.slack_id === p.slack_id)).map((p) => `<option value="${esc(p.slack_id)}">${esc(personName(p))}</option>`).join('')}</datalist>
+		<p class="grant" id="crew-can"><span class="badge l${levels[0]}">${LEVELS[levels[0]]}</span>${esc(canLine(levels[0]))}</p>
+		<p class="msg" role="alert" hidden></p>
+	</div>
+	<div class="panel" data-area="crew">
+		<div class="ptools fieldrow compact">
+			<label class="pfind">${SEARCH}<input id="crew-find" type="search" autocomplete="off" spellcheck="false" placeholder="Search by name, Slack ID, or note" aria-label="Search the team" value="${esc(crewView.q)}"><kbd>/</kbd></label>
+			<div class="seg" role="group" aria-label="Role">${[['', 'All'], ['0', 'Superadmins'], ['1', 'Neoadmins'], ['2', 'Reviewers']]
+				.map(([v, name]) => `<button type="button" data-role="${v}" aria-pressed="${crewView.role === v}">${name} <small>${count(v === '' ? '' : Number(v))}</small></button>`).join('')}</div>
+			<label class="psort">Sort by<select id="crew-sort">${Object.entries(CREW_ORDERS).map(([by, [name]]) => `<option value="${by}"${by === crewView.by ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
+		</div>
+		<div class="crew-bulk" id="crew-bulk" hidden><button class="btn small danger" type="button" id="crew-bulk-go"></button><button class="btn small" type="button" data-unpick>Clear selection</button></div>
+		<div class="table-scroll"><table class="data left stack crew">
+			<thead><tr><th><div class="crew-name"><input type="checkbox" id="crew-all" aria-label="Select all listed"><span>Name</span></div></th><th>Role</th><th>Added</th><th>Note</th><th></th></tr></thead>
+			<tbody id="crew-rows"></tbody>
+		</table></div>
+		<p class="msg" role="alert" hidden></p>
 	</div>
 	<div class="panel">
 		<h2>Changes</h2>
@@ -1320,7 +1417,7 @@ view.addEventListener('submit', (e) => {
 		const to = picked ? picked.getAttribute('href') : me.level === 2 || SLACK_ID.test(id) ? '#/person/' + encodeURIComponent(id) : ''
 		if (to) location.hash = to
 	}
-	if (kind === 'add') act(form, () => send('POST', '/team', fields))
+	if (kind === 'add') addCrew(form, fields)
 	if (kind === 'ban') act(form, () => send('POST', '/bans', fields))
 	if (kind === 'key') {
 		act(form, async () => {
@@ -1335,7 +1432,20 @@ view.addEventListener('click', async (e) => {
 	const btn = e.target.closest('button')
 	if (!btn) return
 	const d = btn.dataset
-	if ('remove' in d && confirm(`Remove review access for ${d.remove}? Their API keys will stop working.`)) act(btn, () => send('DELETE', '/team/' + encodeURIComponent(d.remove)))
+	if ('remove' in d && confirm(`Remove ${d.name ?? d.remove} and delete their review API keys?`)) removeCrew([d.remove])
+	if (btn.id === 'crew-bulk-go') {
+		const ids = [...view.querySelectorAll('[data-pick]:checked')].map((b) => b.dataset.pick)
+		if (confirm(`Remove ${plural(ids.length, 'person', 'people')} and delete their review API keys?`)) removeCrew(ids)
+	}
+	if ('unpick' in d) {
+		for (const b of view.querySelectorAll('[data-pick]')) b.checked = false
+		pickedCrew()
+	}
+	if ('role' in d) {
+		crewView.role = d.role
+		for (const b of btn.parentElement.children) b.setAttribute('aria-pressed', String(b === btn))
+		drawCrew()
+	}
 	if ('lift' in d && confirm('Lift this ban?')) act(btn, () => send('DELETE', '/bans/' + d.lift))
 	if ('revoke' in d && confirm(`Revoke "${d.name}" immediately?`)) act(btn, () => send('DELETE', '/keys/' + d.revoke))
 	// A project chart's series, on or off, remembered for the next project.
@@ -1409,6 +1519,20 @@ view.addEventListener('change', (e) => {
 		lone = e.target.value
 		redraw()
 	}
+	// The team: whom to remove, its order, and what a new person may do.
+	if ('pick' in e.target.dataset) pickedCrew()
+	if (e.target.id === 'crew-all') {
+		for (const b of view.querySelectorAll('[data-pick]')) b.checked = e.target.checked
+		pickedCrew()
+	}
+	if (e.target.id === 'crew-sort') {
+		crewView.by = e.target.value
+		drawCrew()
+	}
+	if (e.target.name === 'level' && $('crew-can')) {
+		const l = Number(e.target.value)
+		$('crew-can').innerHTML = `${badge(l)}${esc(canLine(l))}`
+	}
 	// People's table: only those who have synced, and its order.
 	const narrowing = e.target.dataset.people
 	if (narrowing) {
@@ -1421,6 +1545,10 @@ view.addEventListener('change', (e) => {
 view.addEventListener('input', (e) => {
 	const form = e.target.closest?.('[data-form="find"]')
 	if (form) find(form)
+	if (e.target.id === 'crew-find') {
+		crewView.q = e.target.value
+		drawCrew()
+	}
 })
 view.addEventListener('keydown', (e) => {
 	const form = e.target.closest?.('[data-form="find"]')
