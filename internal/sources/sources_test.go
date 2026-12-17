@@ -69,7 +69,9 @@ func TestClaudeSkills(t *testing.T) {
 	}
 	lint := filepath.Join(config, "plugins", "cache", "mkt", "tools", "1.0.0", "skills", "lint")
 	cwd := filepath.Join(project, "sub")
-	log := strings.NewReplacer("CWD", cwd, "PROJECT", project, "LINT", lint).Replace(
+	// Claude Code writes Windows paths into its JSON with each \ escaped.
+	esc := func(p string) string { return strings.ReplaceAll(p, `\`, `\\`) }
+	log := strings.NewReplacer("CWD", esc(cwd), "PROJECT", esc(project), "LINT", esc(lint)).Replace(
 		`{"type":"user","uuid":"u1","timestamp":"2026-11-20T15:00:00.000Z","cwd":"CWD","message":{"role":"user","content":"<command-message>review</command-message>\n<command-name>/review</command-name>\n<command-args>main.go</command-args>"}}
 {"type":"user","uuid":"u2","timestamp":"2026-11-20T15:00:01.000Z","cwd":"CWD","isMeta":true,"message":{"role":"user","content":[{"type":"text","text":"Base directory for this skill: PROJECT/.claude/skills/review\n\nReview the file."}]}}
 {"type":"assistant","uuid":"u3","timestamp":"2026-11-20T15:00:05.000Z","cwd":"CWD","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Skill","input":{"skill":"tools:lint"}},{"type":"tool_use","id":"t2","name":"Skill","input":{"skill":"notes"}},{"type":"tool_use","id":"t3","name":"Skill","input":{"skill":"gone"}}]}}
