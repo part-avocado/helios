@@ -467,9 +467,11 @@ function spanOf(projects) {
 
 // hostCheck says what GitHub made of a claimed commit. Its date is the
 // author date, which the SHA pins, so one that differs from the claimed time
-// was changed after the commit was made.
-const hostCheck = (c) =>
-	c.found === false ? 'Not found'
+// was changed after the commit was made. One GitHub doesn't have that shares
+// its claimed second with one it has is what an amend or rebase left behind.
+const hostCheck = (c, repo) =>
+	c.replaced ? (c.replaced_by ? `Likely replaced by ${repo ? `<a href="${esc(repo)}/commit/${esc(c.replaced_by)}" rel="nofollow noopener" target="_blank"><code>${esc(c.replaced_by.slice(0, 7))}</code></a>` : `<code>${esc(c.replaced_by.slice(0, 7))}</code>`}` : 'Likely replaced')
+	: c.found === false ? 'Not found'
 	: c.found !== true ? 'Not checked'
 	: c.moved ? `<span title="Claimed ${esc(exact(c.t))}">Found, but GitHub dates it ${esc(exact(c.author_t))}</span>`
 	: 'Found'
@@ -491,7 +493,7 @@ function projectPage(name, back, whole, here, query) {
 	const bl = p.blocks
 	const sum = (i) => bl.reduce((s, b) => s + b[i], 0)
 	const commits = [...(p.commits ?? [])].sort((a, b) => b.t - a.t)
-	const found = commits.filter((c) => c.found === true).length, missing = commits.filter((c) => c.found === false).length, shifted = commits.filter((c) => c.moved).length
+	const found = commits.filter((c) => c.found === true).length, missing = commits.filter((c) => c.found === false && !c.replaced).length, replaced = commits.filter((c) => c.replaced).length, shifted = commits.filter((c) => c.moved).length
 	const repo = /^github\.com\//.test(p.key ?? '') ? 'https://' + p.key : ''
 	const { total } = series(p)
 	afterDraw = () => drawProject(p)
@@ -504,7 +506,7 @@ function projectPage(name, back, whole, here, query) {
 			['Blocks', num(bl.length)],
 			['Prompts', `${num(sum(B.prompts))}<small>${compact(sum(B.tin))} tokens in, ${compact(sum(B.tout))} out</small>`],
 			['Lines', `+${compact(sum(B.added))} -${compact(sum(B.removed))}<small>${compact(sum(B.kept))} kept</small>`],
-			['Commits', `${num(commits.length)}<small>${!commits.length ? 'none reported' : p.commit_checks === false ? 'not checked' : `${num(found)} found on GitHub${missing ? `, ${num(missing)} missing` : ''}${shifted ? `, ${num(shifted)} dated differently` : ''}`}</small>`],
+			['Commits', `${num(commits.length)}<small>${!commits.length ? 'none reported' : p.commit_checks === false ? 'not checked' : `${num(found)} found on GitHub${missing ? `, ${num(missing)} missing` : ''}${replaced ? `, ${num(replaced)} likely replaced` : ''}${shifted ? `, ${num(shifted)} dated differently` : ''}`}</small>`],
 			['Active', bl.length ? `${esc(longDate(bl[0][B.start]))}<small>to ${esc(longDate(bl.at(-1)[B.end]))}</small>` : '-'],
 		].map(([k, x]) => `<div><span>${k}</span><b>${x}</b></div>`).join('')}</div>
 		<div class="panel pchart-panel">
@@ -522,7 +524,7 @@ function projectPage(name, back, whole, here, query) {
 			${p.commit_checks === false ? '<p class="muted">Commits haven\'t been checked against GitHub</p>' : ''}
 			<div class="table-scroll tall"><table class="data left stack">
 			<tr><th>Claimed time</th><th>Lines</th><th>On GitHub</th>${commits[0].sha ? '<th>GitHub account</th><th>Commit</th>' : ''}</tr>
-			${commits.map((c) => `<tr><td>${esc(when(c.t))}</td><td>+${num(c.added)} −${num(c.removed)}</td><td class="${c.found === false || c.moved ? 'bad' : ''}">${hostCheck(c)}</td>${c.sha ? `<td>${c.login ? `<a href="https://github.com/${esc(c.login)}" rel="nofollow noopener" target="_blank">@${esc(c.login)}</a>` : c.found ? '<span class="muted">none linked</span>' : ''}</td><td>${repo ? `<a href="${esc(repo)}/commit/${esc(c.sha)}" rel="nofollow noopener" target="_blank"><code>${esc(c.sha.slice(0, 7))}</code></a>` : `<code>${esc(c.sha.slice(0, 7))}</code>`}</td>` : ''}</tr>`).join('')}
+			${commits.map((c) => `<tr><td>${esc(when(c.t))}</td><td>+${num(c.added)} −${num(c.removed)}</td><td class="${(c.found === false && !c.replaced) || c.moved ? 'bad' : ''}">${hostCheck(c, repo)}</td>${c.sha ? `<td>${c.login ? `<a href="https://github.com/${esc(c.login)}" rel="nofollow noopener" target="_blank">@${esc(c.login)}</a>` : c.found ? '<span class="muted">none linked</span>' : ''}</td><td>${repo ? `<a href="${esc(repo)}/commit/${esc(c.sha)}" rel="nofollow noopener" target="_blank"><code>${esc(c.sha.slice(0, 7))}</code></a>` : `<code>${esc(c.sha.slice(0, 7))}</code>`}</td>` : ''}</tr>`).join('')}
 		</table></div></div>` : ''}
 		<p class="muted fine">Totals use each computer’s latest work blocks and commits. All figures are self-reported.</p>
 	</div>`
@@ -616,7 +618,7 @@ function drawProject(p, range = null) {
 		bars.setData(s.days.filter(([, d]) => d[id]).map(([t, d]) => ({ time: t, value: d[id] / per })))
 	})
 	// Each commit is a dot on the committed line, red when the host doesn't have it.
-	if (drawn.line.committed) LW.createSeriesMarkers(drawn.line.committed, (p.commits ?? []).map((c) => ({ time: s.slot(localSec(c.t)), position: 'inBar', shape: 'circle', size: 0.3, color: c.found === false || c.moved ? v('bad') : color('important') })).sort((a, b) => a.time - b.time))
+	if (drawn.line.committed) LW.createSeriesMarkers(drawn.line.committed, (p.commits ?? []).map((c) => ({ time: s.slot(localSec(c.t)), position: 'inBar', shape: 'circle', size: 0.3, color: (c.found === false && !c.replaced) || c.moved ? v('bad') : color('important') })).sort((a, b) => a.time - b.time))
 	// The top pane gets TOP of the height and each day pane PANE, however wide the page is.
 	const panes = chart.panes()
 	panes[0]?.setStretchFactor(TOP)

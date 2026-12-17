@@ -5,7 +5,8 @@
 # one found, its author date and the GitHub account it is linked to. The SHA
 # pins the author date, so a claimed time GitHub disagrees with was changed
 # after the commit was made. A commit is a Hash with string keys: sha, t,
-# added, removed, seen, and once checked found, author_t, and login.
+# added, removed, seen, and once checked found, author_t, and login, or, while
+# GitHub doesn't have it, asked: when the check last asked.
 module Git
   # How many commits a project's row keeps.
   RECENT = 50
@@ -14,11 +15,38 @@ module Git
   # How many projects one run checks, and how much of GitHub's hourly allowance it leaves alone.
   BATCH = 40
   RESERVE = 200
+  # How long after the site first sees a commit GitHub doesn't have it keeps
+  # asking, since a commit is often pushed hours or days after it's made, and
+  # the longest it waits between asks.
+  PUSH_WINDOW = 30 * 86_400_000
+  MOST_BETWEEN = 86_400_000
 
   module_function
 
   # moved is whether GitHub dates a found commit differently from its claimed time, which git keeps to the second.
   def moved?(c) = !c["author_t"].nil? && c["author_t"].div(1000) != c["t"].div(1000)
+
+  # due says whether the check should ask GitHub about a commit now: one never
+  # asked about, one found before dates were kept, or one not found yet that
+  # may have been pushed since. That one waits as long as it had gone unfound
+  # when last asked, up to MOST_BETWEEN, so a commit amended away costs a few
+  # dozen asks rather than one an hour.
+  def due?(c, now)
+    return true if !c.key?("found") || (c["found"] && !c.key?("author_t"))
+    return false if c["found"]
+    seen = c["seen"] || c["t"]
+    asked = c["asked"] || seen
+    now - seen < PUSH_WINDOW && now - asked >= (asked - seen).clamp(0, MOST_BETWEEN)
+  end
+
+  # replaced gives each commit GitHub doesn't have, but whose claimed second
+  # it has in another commit, that commit's SHA as replaced_by. An amend or a
+  # rebase keeps the author time, so the copy it left behind proves the same
+  # time as the commit that replaced it.
+  def replaced(commits)
+    kept = commits.select { |c| c["found"] }.to_h { |c| [c["t"].div(1000), c["sha"]] }
+    commits.map { |c| c["found"] == false && (by = kept[c["t"].div(1000)]) ? c.merge("replaced_by" => by) : c }
+  end
 
   # remember merges new commits into a project's row.
   def remember(user_id, project, commits)
@@ -65,8 +93,7 @@ module Git
         # A repository GitHub won't show (private, or gone) leaves its commits unchecked.
         r = ask.call("/repos/#{repo}")
         if r[:status] == 200
-          # Commits found before dates were kept are asked about once more.
-          recent.select { |c| !c.key?("found") || (c["found"] && !c.key?("author_t")) }.each do |c|
+          recent.select { |c| due?(c, now) }.each do |c|
             q = ask.call("/repos/#{repo}/commits/#{c["sha"]}")
             if q[:status] == 200
               got = q[:body] || {}
@@ -76,6 +103,7 @@ module Git
               c["login"] = got.dig("author", "login")
             elsif [404, 422].include?(q[:status])
               c["found"] = false
+              c["asked"] = now
             end
             break if q[:low]
           end
@@ -94,6 +122,6 @@ module Git
 
   def project_commits(user_id)
     DB.all(*project_commits_query(user_id))
-      .to_h { |r| [r[:project_key], { checked: !r[:checked_at].nil?, commits: JSON.parse(r[:recent]) }] }
+      .to_h { |r| [r[:project_key], { checked: !r[:checked_at].nil?, commits: replaced(JSON.parse(r[:recent])) }] }
   end
 end

@@ -75,8 +75,8 @@ module Review
       p.merge(
         commit_checks: !Helios.env("GITHUB_TOKEN").empty?,
         commits: (git[p[:key]]&.dig(:commits) || []).map do |c|
-          { t: c["t"], added: c["added"], removed: c["removed"], found: c.fetch("found", nil), author_t: c["author_t"], moved: Git.moved?(c) }
-            .merge(full ? { sha: c["sha"], login: c["login"] } : {})
+          { t: c["t"], added: c["added"], removed: c["removed"], found: c.fetch("found", nil), author_t: c["author_t"], moved: Git.moved?(c), replaced: !c["replaced_by"].nil? }
+            .merge(full ? { sha: c["sha"], login: c["login"], replaced_by: c["replaced_by"] } : {})
         end
       )
     end

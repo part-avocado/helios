@@ -63,7 +63,7 @@ module Profile
         repos = repos_of(p[:key], ch)
         g = PublicApi.repo(p[:key]) && repos[0] == PublicApi.repo(p[:key]) ? git[p[:key]] : nil
         { name: p[:name], repo: repos[0], repos: repos, engaged_seconds: p[:engaged_seconds] }
-          .merge(g ? { checked: g[:checked], commits: g[:commits].first(5).map { |c| { sha: c["sha"], t: c["t"], found: c.fetch("found", nil) } } } : {})
+          .merge(g ? { checked: g[:checked], commits: g[:commits].reject { |c| c["replaced_by"] }.first(5).map { |c| { sha: c["sha"], t: c["t"], found: c.fetch("found", nil) } } } : {})
       end,
       other_projects: { count: unnamed.length, engaged_seconds: unnamed.sum { |p| p[:engaged_seconds] } },
       week: week(blocks, ch)
