@@ -44,7 +44,7 @@ Your submissions and their links are listed under **Submitted hours** on the Pro
 | Setup | Add a source, set up [Amp cloud threads](amp.md#amp-cloud), and manage sync keys. |
 | Profile | Your [public profile](#profile): handle, visibility, and a README badge. |
 | Sources | Each synced source and its last sync. Removing one drops its hours. |
-| Data | Upload a stats file from a computer that can't reach the site: make it with `helios export -o stats.json` and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file. |
+| Data | Download your name, Slack ID, handle, and each source's latest stats as one file. |
 | API | Read keys, for a script or another site to read your stats. See [Public API](run-server.md#public-api). |
 | Theme | The site's look: Koichi Sato (the default), b2b saas, or Product-style. |
 | Account | Name, Slack ID, join date, and role. Sign out. Delete your account; reviewers keep its data. |
@@ -103,7 +103,7 @@ On a project's page, choose **Make card**. Copy the link, or the Markdown to put
 <a id="verification-keys"></a>
 ## Verification keys
 
-Every sync and export is signed with your account's key (Ed25519). The signature covers the numbers, when they were made, and when they expire.
+Every sync is signed with your account's key (Ed25519). The signature covers the numbers, when they were made, and when they expire.
 
 The site refuses a report that:
 
@@ -111,7 +111,4 @@ The site refuses a report that:
 - is over 7 days old;
 - is dated in the future, or has activity after it was made.
 
-Each computer makes its key at its first sync or export, saved as `account.key` in the data folder. Settings lists sources by its ID, such as `td-4283292a8f76`.
-
-> [!WARNING]
-> A signature only proves a file wasn't edited after `helios export` made it. The key lives on your computer, so a file alone can't prove the numbers are real. For hours that count, [sync](sync.md).
+Each computer makes its key at its first sync, saved as `account.key` in the data folder. Settings lists sources by its ID, such as `td-4283292a8f76`.

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -84,5 +85,47 @@ func TestLogin(t *testing.T) {
 				t.Errorf("polled %d times, want %d", polled.Load(), want)
 			}
 		})
+	}
+}
+
+// Setup changes nothing until this computer is signed in: with no site to
+// ask, it stops; with a site and no key, it signs in there and remembers the
+// key; with a key, it goes on without asking the site.
+func TestSetupSignsIn(t *testing.T) {
+	t.Setenv("HELIOS_NO_LOGIN", "")
+	t.Setenv("HELIOS_DATA_DIR", t.TempDir())
+	stdin, _ := os.CreateTemp(t.TempDir(), "stdin") // not a terminal
+	defer func(old *os.File) { os.Stdin = old }(os.Stdin)
+	os.Stdin = stdin
+
+	if signed, err := signIn("", nil); signed || err == nil || !strings.Contains(err.Error(), "sign in first") {
+		t.Fatalf("no site: signed=%v err=%v, want a refusal", signed, err)
+	}
+
+	var logins atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/login":
+			logins.Add(1)
+			fmt.Fprintf(w, `{"code":"tdl_c","user_code":"BCDF-GH23","url":"http://%s/connect","expires_in":30,"interval":1}`, r.Host)
+		case "/api/v1/login/tdl_c":
+			io.WriteString(w, `{"status":"done","key":"tdk_new","name":"Ada"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer ts.Close()
+	opened := ""
+	if signed, err := signIn(ts.URL+"/", func(u string) { opened = u }); !signed || err != nil || opened != ts.URL+"/connect" {
+		t.Fatalf("site without a key: signed=%v err=%v opened %q", signed, err, opened)
+	}
+	if srv, _ := serverURL(""); srv != ts.URL {
+		t.Errorf("remembered site %q, want %q", srv, ts.URL)
+	}
+	if key, _ := syncKey("", ts.URL); key != "tdk_new" {
+		t.Errorf("remembered key %q, want tdk_new", key)
+	}
+	if signed, err := signIn("", nil); signed || err != nil || logins.Load() != 1 {
+		t.Errorf("signed in already: signed=%v err=%v logins=%d, want no new login", signed, err, logins.Load())
 	}
 }

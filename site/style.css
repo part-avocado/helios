@@ -312,8 +312,6 @@ table.data th { color: var(--faint); font: 500 12px/1.6 var(--mono); border-bott
 .note-bar .dot.live { animation: pulse 2s infinite; }
 .note-bar.done { border-color: var(--good); color: var(--text); }
 .note-bar .tick { flex: none; color: var(--good); font-weight: 700; line-height: 1; }
-.drop { display: block; padding: 28px; text-align: center; border: 1.5px dashed var(--line-2); border-radius: var(--radius); cursor: pointer; background: var(--bg); color: var(--muted); }
-.drop:hover, .drop.over { border-color: var(--accent); color: var(--text); }
 /* A tag names something, such as a tool. Green is kept for a tag that says something is right. */
 .tag { display: inline-block; font: 500 11.5px/1.75 var(--mono); padding: 0 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); margin-left: 4px; }
 .tag.ok { background: var(--good-soft); color: var(--good); }
@@ -333,7 +331,6 @@ td > .tag:first-child { margin-left: 0; }
 .steps h3 { margin: 3px 0 4px; font-size: 16px; font-weight: 600; }
 .steps p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
 .steps p.fine { margin: 10px 0 0; }
-.steps .drop { margin-top: 12px; }
 .steps .msg { margin: 12px 0 0; }
 .cmdbox { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); overflow: hidden; }
 .cmdbox .tabs { display: flex; gap: 4px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); background: var(--panel); }

@@ -3,7 +3,8 @@
 #   irm https://raw.githubusercontent.com/part-avocado/helios/main/install.ps1 | iex
 #
 # Settings, all optional: $env:HELIOS_VERSION (such as v0.1.0),
-# $env:HELIOS_INSTALL_DIR, $env:HELIOS_NO_MODIFY_PATH, $env:HELIOS_NO_SETUP.
+# $env:HELIOS_INSTALL_DIR, $env:HELIOS_NO_MODIFY_PATH, $env:HELIOS_NO_SETUP,
+# $env:HELIOS_SERVER (the site `helios setup` signs in to).
 # $env:HELIOS_CLOUD = '1' is for a cloud environment: it sets up Claude Code and
 # every other tool found, without asking. Also set $env:HELIOS_SERVER and
 # $env:HELIOS_KEY as secrets there; hooks then send time straight to the site.
@@ -129,7 +130,7 @@
 			# -in ignores case, so True and TRUE count too.
 			if (-not $env:HELIOS_SERVER -or -not $env:HELIOS_KEY) {
 				Write-Host 'Warning: HELIOS_CLOUD is set, but HELIOS_SERVER and HELIOS_KEY are not both set.'
-				Write-Host 'Add them as secrets of this environment, or its hooks will send nothing.'
+				Write-Host "Add them as secrets of this environment: setup can't sign in without them."
 				Write-Host ''
 			}
 			# Naming claude makes its folder on a fresh container; the second run

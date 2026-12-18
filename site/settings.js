@@ -218,29 +218,6 @@ $('computer-list').addEventListener('click', async (e) => {
 	}
 })
 
-async function upload(file) {
-	const msg = $('upload-msg')
-	$('file').value = '' // so choosing the same file again still uploads it
-	try {
-		const { computer } = await change('/api/reports', 'POST', await file.text())
-		msg.innerHTML = t('settings.upload.added', { computer: esc(computer) })
-		msg.className = 'msg ok'
-		msg.hidden = false
-		listComputers((await api('/api/me')).computers)
-	} catch (e) {
-		say(msg, e.message, false)
-	}
-}
-$('file').addEventListener('change', (e) => e.target.files[0] && upload(e.target.files[0]))
-const drop = $('drop')
-drop.addEventListener('dragover', (e) => (e.preventDefault(), drop.classList.add('over')))
-drop.addEventListener('dragleave', () => drop.classList.remove('over'))
-drop.addEventListener('drop', (e) => {
-	e.preventDefault()
-	drop.classList.remove('over')
-	if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0])
-})
-
 $('delete-confirm').addEventListener('input', () => ($('delete-account').disabled = $('delete-confirm').value.trim().toLowerCase() !== t('settings.delete.word')))
 $('delete-account').addEventListener('click', async (e) => {
 	try {

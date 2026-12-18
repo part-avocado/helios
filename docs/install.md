@@ -53,6 +53,7 @@ Optional environment variables:
 | `HELIOS_INSTALL_DIR` | Install to another folder. |
 | `HELIOS_NO_MODIFY_PATH` | Don't change your shell profile or PATH; print the line to add instead. |
 | `HELIOS_NO_SETUP` | Skip `helios setup`. |
+| `HELIOS_SERVER` | The helios site `helios setup` signs in to, so it doesn't ask for it. |
 | `HELIOS_CLOUD` | `1` in a cloud environment, Codespace, or dev container. Sets up every tool found without asking. Also set `HELIOS_SERVER` and `HELIOS_KEY`; see [Remote sessions](cloud.md#claude-code-in-the-cloud-codespaces-and-remote-machines). |
 | `HELIOS_BASE_URL` | Download the binary and `checksums.txt` from this URL, such as a mirror. |
 

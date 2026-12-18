@@ -111,7 +111,6 @@ Setup:
 Account:
   helios login -server URL  connect this computer
   helios sync               send totals (never text)
-  helios export             save a signed report
 
 Install:
   helios update             install the latest version
@@ -174,11 +173,12 @@ const (
 const (
 	txtSetupUsage = "Usage: helios setup [flags] [claude] [codex] [amp] [opencode] [antigravity] [copilot] [cursor] [gemini] [qwen] [windsurf] [cline]\n" +
 		"         [zed] [trae] [kiro] [junie] [kilo] [augment] [droid] [qoder] [crush] [fx] [vibe] [t3]\n" +
-		"       Sets up every tool found, or only those named.\n" +
+		"       Signs in, then sets up every tool found, or only those named.\n" +
 		"       helios setup [claude] [codex] [antigravity] [opencode] -project\n" +
 		"       Records this repository's cloud sessions.\n" +
 		"\n"
-	txtFlagYes             = "apply without asking"
+	txtFlagYes             = "apply without asking (default; -yes=false asks before each change)"
+	txtFlagSetupServer     = "your helios site, to sign in to (remembered)"
 	txtFlagRemoveHooks     = "remove hooks and plugins, keep helios"
 	txtFlagSetupAutoUpdate = "install updates automatically: `on|off` (default on)"
 	txtFlagSetupAutoSync   = "sync automatically after login: `on|off` (default on)"
@@ -188,6 +188,9 @@ const (
 	txtSetupUnknownTool  = "unknown tool %q; use claude, codex, amp, opencode, antigravity, copilot, cursor, gemini, qwen, windsurf, cline, zed, trae, kiro, junie, kilo, augment, droid, qoder, crush, fx, vibe, or t3"
 	txtSetupProjectOnly  = "helios setup: -project doesn't support %s\n"
 	txtSetupLooking      = "Looking for tools...\n\n"
+	txtSetupSignIn       = "Sign in to %s to continue. New here? Signing in makes your account.\n\n"
+	txtSetupAskSite      = "Sign in to continue.\nYour helios site, such as https://helios.example.org: "
+	txtSetupNoSite       = "sign in first: run `helios setup -server https://your-site` in a terminal"
 	txtSetupUnreadable   = "\n  Could not read %s (`helios -verbose` lists them)\n"
 	txtSetupJournal      = "\n  Hook journal: %s from %s, in %s\n"
 	txtSetupNoGit        = "\n  No git; projects grouped by folder\n"
@@ -382,23 +385,8 @@ const (
 	txtCalibrateInUse     = "*"
 )
 
-// helios export (export.go).
-const (
-	txtExportUsage = "Usage: helios export [-o stats.json] [-since 365d]\n" +
-		"       Writes a signed report to upload under Settings, Data,\n" +
-		"       from a computer that can't reach your site.\n" +
-		"\n"
-	txtFlagExportSince   = "only events newer than this: 30d, 365d"
-	txtFlagOut           = "output file (default: standard output)"
-	txtExportSigned      = "Signed by account %s. Upload it in Settings before %s.\n"
-	txtExportUntilFormat = "Mon Jan 2 15:04"
-	txtKeyDamaged        = "%s is damaged; delete it to make a new account key"
-	txtNotSigned         = "not a signed helios file"
-	txtSignatureMismatch = "changed after signing (signature mismatch)"
-	txtSignedInFuture    = "dated in the future; check your clock"
-	txtSignedExpired     = "key expired on %s"
-	txtSignedTooLong     = "key is valid longer than helios allows"
-)
+// account.key (records.go).
+const txtKeyDamaged = "%s is damaged; delete it to make a new account key"
 
 // helios login (login.go).
 const (

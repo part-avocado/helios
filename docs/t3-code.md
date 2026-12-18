@@ -19,7 +19,7 @@ helios remembers seen worktrees, so deleted ones still count toward their reposi
 
 ## Set up
 
-Run `helios setup` (or `helios setup t3`). It checks `~/.t3` (or `$T3CODE_HOME`) and asks before editing.
+Run `helios setup` (or `helios setup t3`). It checks `~/.t3` (or `$T3CODE_HOME`) and edits its settings.
 
 Setup wraps each local ACP agent (**Settings, Providers, Local ACP command**) in `~/.t3/userdata/settings.json` to run through `helios acp -- <command> <args>`. `helios setup -remove-hooks t3` restores them.
 

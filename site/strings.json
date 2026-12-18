@@ -205,7 +205,6 @@
 		"dash.profileNote": "Your profile is public at <a id='profile-note-link'></a>. <a href='settings.html#profile'>Change this</a>",
 		"dash.gotIt": "Got it",
 		"dash.setup.waiting": "Waiting for your first sync…",
-		"dash.setup.upload": "Can't sync from that computer? <a href='settings.html#data'>Upload a stats file</a>",
 		"dash.stat.today": "Today",
 		"dash.stat.topProject": "Top project",
 		"dash.stat.prompts": "Prompts",
@@ -420,14 +419,6 @@
 		"settings.computers.removeText": "Removes {id} and its hours. It comes back if it syncs again.",
 
 		"settings.data.h2": "Data",
-		"settings.upload.h3": "Upload stats",
-		"settings.upload.lead": "For computers that can't sync.",
-		"settings.upload.step1.h": "Make the file",
-		"settings.upload.step1.p": "On that computer, run:",
-		"settings.upload.step2.h": "Upload it within 7 days",
-		"settings.upload.drop": "Drop <code>stats.json</code> here, or click to choose",
-		"settings.upload.fine": "Edited files are rejected.",
-		"settings.upload.added": "Added stats from <code>{computer}</code>.",
 		"settings.export.h3": "Export",
 		"settings.export.p": "Your account and stats as one JSON file.",
 		"settings.export.go": "Download",
@@ -575,7 +566,7 @@
 		"setup.cloud.step2.h": "Paste this into any Amp thread",
 		"setup.cloud.step2.p": "Amp adds the plugin to your settings.",
 		"setup.agent.p": "Paste this into Claude Code, Codex, or Amp. It shows a code to type here.",
-		"setup.agentPrompt": "Set up helios on this computer and connect it to my account.\n\n1. Install: run `{sh}` (Windows PowerShell: `{ps}`). HELIOS_NO_SETUP=1 stops the installer from asking questions. If `helios` is not found in a new shell, it is in ~/.local/bin (Windows: %LOCALAPPDATA%\\Programs\\helios).\n2. Run `helios setup -yes`. It adds the Claude Code hooks and the Amp plugin for the tools I have.\n3. Run `{connect}` and leave it running. It prints a code and a web address: show me both right away, so I can type the code on my dashboard and allow this computer. It exits on its own once I have.\n4. Run `helios` and show me the output.\n\nIf you are Amp, tell me to run \"plugins: reload\" in my open threads.",
+		"setup.agentPrompt": "Set up helios on this computer and connect it to my account.\n\n1. Install: run `{sh}` (Windows PowerShell: `{ps}`). HELIOS_NO_SETUP=1 stops the installer from running setup itself. If `helios` is not found in a new shell, it is in ~/.local/bin (Windows: %LOCALAPPDATA%\\Programs\\helios).\n2. Run `{connect}` and leave it running. It prints a code and a web address: show me both right away, so I can type the code on my dashboard and allow this computer. Once I have, it adds the hooks and plugins for the tools I have, without asking, and syncs.\n3. Run `helios` and show me the output.\n\nIf you are Amp, tell me to run \"plugins: reload\" in my open threads.",
 		"setup.cloudPrompt": "Count my Amp cloud threads with helios.\n\n1. Save https://raw.githubusercontent.com/part-avocado/helios/main/amp/helios-cloud.ts as helios-cloud.ts in my personal Amp plugins, and push it.\n2. Add a personal environment variable named HELIOS_SERVER with the value {origin}\n3. Add a personal secret named HELIOS_KEY. Ask me for its value; I will paste it myself.\n\nTell me when it is done."
 	},
 
@@ -785,7 +776,6 @@
 		"dash.profileNote": "プロフィールは <a id='profile-note-link'></a> で公開中です。<a href='settings.html#profile'>変更する</a>",
 		"dash.gotIt": "OK",
 		"dash.setup.waiting": "最初の同期を待機中…",
-		"dash.setup.upload": "そのコンピューターから同期できない場合は<a href='settings.html#data'>統計ファイルをアップロード</a>",
 		"dash.stat.today": "今日",
 		"dash.stat.topProject": "トップのプロジェクト",
 		"dash.stat.prompts": "プロンプト",
@@ -1000,14 +990,6 @@
 		"settings.computers.removeText": "{id} とその時間を削除します。再び同期すれば戻ります。",
 
 		"settings.data.h2": "データ",
-		"settings.upload.h3": "統計をアップロード",
-		"settings.upload.lead": "同期できないコンピューター用です。",
-		"settings.upload.step1.h": "ファイルを作成",
-		"settings.upload.step1.p": "そのコンピューターで次を実行します:",
-		"settings.upload.step2.h": "7日以内にアップロード",
-		"settings.upload.drop": "<code>stats.json</code> をここにドロップするか、クリックして選択",
-		"settings.upload.fine": "編集されたファイルは拒否されます。",
-		"settings.upload.added": "<code>{computer}</code> の統計を追加しました。",
 		"settings.export.h3": "エクスポート",
 		"settings.export.p": "アカウントと統計を1つの JSON ファイルにまとめます。",
 		"settings.export.go": "ダウンロード",
@@ -1155,7 +1137,7 @@
 		"setup.cloud.step2.h": "任意の Amp スレッドに次を貼り付ける",
 		"setup.cloud.step2.p": "Amp がプラグインを設定に追加します。",
 		"setup.agent.p": "これを Claude Code、Codex、Amp に貼り付けます。ここに入力するコードが表示されます。",
-		"setup.agentPrompt": "このコンピューターに helios をセットアップして、私のアカウントに接続してください。\n\n1. インストール: `{sh}` を実行してください（Windows では PowerShell で `{ps}`）。HELIOS_NO_SETUP=1 により、インストーラーは質問で止まりません。そのあと新しいシェルで `helios` が見つからない場合は、~/.local/bin（Windows では %LOCALAPPDATA%\\Programs\\helios）にあります。\n2. `helios setup -yes` を実行してください。私が使っているツール向けに、Claude Code のフックと Amp のプラグインが追加されます。\n3. `{connect}` を実行して、そのまま動かし続けてください。コードとウェブアドレスが表示されるので、すぐに両方を私に見せてください。私がダッシュボードでコードを入力してこのコンピューターを許可します。許可が済めば自動的に終了します。\n4. `helios` を実行して、出力を見せてください。\n\nあなたが Amp なら、開いているスレッドで「plugins: reload」を実行するよう私に伝えてください。",
+		"setup.agentPrompt": "このコンピューターに helios をセットアップして、私のアカウントに接続してください。\n\n1. インストール: `{sh}` を実行してください（Windows では PowerShell で `{ps}`）。HELIOS_NO_SETUP=1 により、インストーラーはセットアップを実行しません。そのあと新しいシェルで `helios` が見つからない場合は、~/.local/bin（Windows では %LOCALAPPDATA%\\Programs\\helios）にあります。\n2. `{connect}` を実行して、そのまま動かし続けてください。コードとウェブアドレスが表示されるので、すぐに両方を私に見せてください。私がダッシュボードでコードを入力してこのコンピューターを許可します。許可されると、私が使っているツール向けのフックとプラグインを確認なしで追加し、同期します。\n3. `helios` を実行して、出力を見せてください。\n\nあなたが Amp なら、開いているスレッドで「plugins: reload」を実行するよう私に伝えてください。",
 		"setup.cloudPrompt": "helios で私の Amp クラウドスレッドをカウントしてください。\n\n1. https://raw.githubusercontent.com/part-avocado/helios/main/amp/helios-cloud.ts を helios-cloud.ts として私の個人用 Amp プラグインに保存し、プッシュしてください。\n2. HELIOS_SERVER という名前の個人用環境変数を、値 {origin} で追加してください。\n3. HELIOS_KEY という名前の個人用シークレットを追加してください。値は私に尋ねてください。私が自分で貼り付けます。\n\n完了したら教えてください。"
 	}
 }

@@ -124,24 +124,7 @@
 
 		<section class="pane" id="data" hidden>
 			<h2 data-i18n="settings.data.h2">Data</h2>
-			<h3 class="first" data-i18n="settings.upload.h3">Upload stats</h3>
-			<p class="muted" data-i18n="settings.upload.lead">For computers that can't sync.</p>
-			<ol class="steps">
-				<li><div>
-					<h3 data-i18n="settings.upload.step1.h">Make the file</h3>
-					<p data-i18n="settings.upload.step1.p">On that computer, run:</p>
-					<div class="cmdbox"><div class="cmd"><code>helios export -o stats.json</code><button class="copy" type="button" data-i18n="common.copy">Copy</button></div></div>
-				</div></li>
-				<li><div>
-					<h3 data-i18n="settings.upload.step2.h">Upload it within 7 days</h3>
-					<label class="drop" id="drop"><span data-i18n="settings.upload.drop">Drop <code>stats.json</code> here, or click to choose</span>
-						<input type="file" id="file" accept=".json,application/json" hidden>
-					</label>
-					<p class="msg" id="upload-msg" role="status" hidden></p>
-				</div></li>
-			</ol>
-			<p class="muted fine" data-i18n="settings.upload.fine">Edited files are rejected.</p>
-			<h3 data-i18n="settings.export.h3">Export</h3>
+			<h3 class="first" data-i18n="settings.export.h3">Export</h3>
 			<p class="muted" data-i18n="settings.export.p">Your account and stats as one JSON file.</p>
 			<a class="btn small" href="/api/export" download data-i18n="settings.export.go">Download</a>
 		</section>

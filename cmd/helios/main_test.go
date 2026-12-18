@@ -18,8 +18,10 @@ import (
 // TestMain runs the tests outside any repository a shell or git hook named,
 // so the git repositories they make are their own, and git never writes to
 // that one. It also runs them without the site and key of the machine they
-// run on, such as an orb's, so no test sends to a person's real site.
+// run on, such as an orb's, so no test sends to a person's real site, and
+// lets setup run without signing in.
 func TestMain(m *testing.M) {
+	os.Setenv("HELIOS_NO_LOGIN", "1")
 	for _, v := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
 		"HELIOS_SERVER", "HELIOS_KEY", "HELIOS_CLOUD", "CLAUDE_CODE_REMOTE", "CODESPACES"} {
 		os.Unsetenv(v)

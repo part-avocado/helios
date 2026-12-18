@@ -364,7 +364,6 @@ html[data-look="product"] .list .sub { font-size: 12px; }
 html[data-look="product"] .facts div { padding: 9px 14px; font-size: 13px; }
 html[data-look="product"] .avatar.pic, html[data-look="product"] .avatar.profile-pic { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, var(--important))); color: #fff; font-family: var(--sans); font-weight: 500; }
 html[data-look="product"] .avatar.pic { width: 44px; height: 44px; border-radius: 10px; font-size: 18px; }
-html[data-look="product"] .drop { border-radius: 8px; padding: 22px; font-size: 13px; }
 html[data-look="product"] .cmdbox { border-radius: 8px; }
 html[data-look="product"] .prompt { border-radius: 8px; }
 /* The Look choice in Settings, whatever markup the switcher gives it. */

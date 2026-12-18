@@ -425,19 +425,19 @@ test('reports that fail helios\'s checks are refused', async () => {
 	assert.deepEqual(other.computers, [])
 })
 
-test('settings: upload, revoking a key, and removing a computer', async () => {
+test('settings: revoking a key, and removing a computer', async () => {
 	const cookie = await signIn('settings')
 	const signed = computer()
 	const body = signed({ engaged_seconds: 600, blocks: [block(Date.now() - 1000)] })
 
-	assert.equal((await call('/api/reports', { method: 'POST', body, cookie })).status, 403, 'no Origin')
-	assert.equal((await call('/api/reports', { method: 'POST', body, cookie, origin: 'http://evil.example' })).status, 403)
-	const up = await call('/api/reports', { method: 'POST', body, cookie, origin: SITE })
-	assert.equal(up.status, 200)
-	const { computer: id } = (await up.json()) as { computer: string }
-
+	// The site takes no stats file: a computer reaches it only by syncing.
+	assert.equal((await call('/api/reports', { method: 'POST', body, cookie, origin: SITE })).status, 404)
 	const oldKey = await newSyncKey(cookie)
 	const newKey = await newSyncKey(cookie, 'replacement')
+	const up = await call('/api/v1/reports', { method: 'POST', body, key: oldKey })
+	assert.equal(up.status, 200)
+	const { account: id } = (await up.json()) as { account: string }
+
 	await revokeSyncKey(cookie, oldKey)
 	const fresh = signed({ engaged_seconds: 700, blocks: [] }, Date.now() + 1000)
 	assert.equal((await call('/api/v1/reports', { method: 'POST', body: fresh, key: oldKey })).status, 401)
@@ -458,7 +458,7 @@ test('the site adds up the dashboard: day totals for all projects, blocks for on
 	const blocks = [{ ...block(end, 'a'), prompts: 2, tools: ['amp'] }, { ...block(end, 'b'), engaged_seconds: 300, prompts: 1, tools: [] }]
 	// The day's total counts the two projects at once only once.
 	const body = computer()({ engaged_seconds: 600, blocks, days: [{ date: day, engaged_seconds: 600 }] })
-	assert.equal((await call('/api/reports', { method: 'POST', body, cookie, origin: SITE })).status, 200)
+	assert.equal((await call('/api/v1/reports', { method: 'POST', body, key: await newSyncKey(cookie) })).status, 200)
 	const ask = async (q: string) => {
 		const res = await call('/api/dashboard?tz=UTC&days=7' + q, { cookie })
 		assert.equal(res.status, 200)
@@ -478,7 +478,7 @@ test('only reviewers see other people, in the review app', async () => {
 	const member = await signIn('member')
 	const admin = await signIn('admin')
 	assert.deepEqual([(await me(admin)).admin, (await me(admin)).level, (await me(member)).level], [true, 0, null])
-	await call('/api/reports', { method: 'POST', body: computer()({ engaged_seconds: 600, blocks: [] }), cookie: member, origin: SITE })
+	await call('/api/v1/reports', { method: 'POST', body: computer()({ engaged_seconds: 600, blocks: [] }), key: await newSyncKey(member) })
 
 	assert.equal((await call('/review/', { cookie: member })).headers.get('Location'), '/dashboard')
 	assert.equal((await call('/api/review/people', { cookie: member })).status, 403)
@@ -566,9 +566,9 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 	// Refused reports are in the log too. An edited one is flagged; a late one is not.
 	const edited = JSON.parse(signed({ engaged_seconds: 600, blocks: [] }, now))
 	edited.payload = edited.payload.replace('"engaged_seconds":600', '"engaged_seconds":99999')
-	assert.equal((await call('/api/reports', { method: 'POST', body: JSON.stringify(edited), cookie, origin: SITE })).status, 400)
+	assert.equal((await call('/api/v1/reports', { method: 'POST', body: JSON.stringify(edited), key })).status, 400)
 	row = (await review()).log[0]!
-	assert.deepEqual([row.event, row.flagged, row.engaged_seconds], ['upload', 1, 99999])
+	assert.deepEqual([row.event, row.flagged, row.engaged_seconds], ['sync', 1, 99999])
 	assert.match(row.refusal, /contents modified/)
 	assert.equal((await call('/api/v1/reports', { method: 'POST', body: signed({ blocks: [] }, now - 5000), key })).status, 409)
 	row = (await review()).log[0]!
@@ -957,7 +957,6 @@ test('reviewers have levels, which decide what they read, whom they add and ban,
 	assert.match(said, /This account is banned/)
 	assert.doesNotMatch(said, /Edited reports/)
 	assert.equal((await call('/api/v1/events', { method: 'POST', body: '', key: memberKey })).status, 403)
-	assert.equal((await call('/api/reports', { method: 'POST', body: laptop(report(6000)), cookie: member, origin: SITE })).status, 403)
 	// They can still sign in and see what they had.
 	const banned = await me(member)
 	assert.deepEqual(banned.ban, { until: null })

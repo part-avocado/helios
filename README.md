@@ -34,7 +34,7 @@ Details: [Install](docs/install.md).
 
 ### Setup
 
-`helios setup` finds your tools and asks before each change: keep Claude Code transcripts past 30 days, and add each tool's hooks or plugin. It keeps your own hooks and is safe to rerun.
+`helios setup` signs you in to your helios site first, making your account if you're new, and stops until you do. Then it finds your tools and configures them without asking: keep Claude Code transcripts past 30 days, and add each tool's hooks or plugin. It keeps your own hooks and is safe to rerun.
 
 - **One tool:** `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `gemini`, `qwen`, `windsurf`, `cline`, `zed`, `trae`, `kiro`, `junie`, `kilo`, `augment`, `droid`, `qoder`, `crush`, `fx`, `vibe`, or `t3`.
 - **Cloud sessions of a repository:** run `helios setup -project` in it and commit what it writes.
@@ -65,7 +65,6 @@ helios -since 30d
 helios -json         # the same report as data
 helios -l            # stay on screen, updating as you work (also --live)
 helios dashboard     # live charts in your browser, on localhost only
-helios export -o stats.json   # signed report to upload under Settings, Data
 ```
 
 **ACTIVE** is the time you spend working with your AI tools. Prompt text is never stored.

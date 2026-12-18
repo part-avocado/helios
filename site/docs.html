@@ -134,14 +134,14 @@
 	<pre><code>irm https://raw.githubusercontent.com/part-avocado/helios/main/install.ps1 | iex</code></pre>
 	<p>Or install the <a href="#desktop-app">desktop app</a>.</p>
 	<h3>2. Set up</h3>
-	<p>The installer runs <code>helios setup</code>, which asks before each change:</p>
+	<p>The installer runs <code>helios setup</code>, which signs you in to your helios site, making your account if you're new, then makes these changes without asking:</p>
 	<ul>
 		<li>Keep Claude Code transcripts past 30 days.</li>
 		<li>Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, Zed, Trae, Kiro, Junie, Kilo Code, Augment, Factory Droid, Qoder, Crush, fx, and T3 Code.</li>
 	</ul>
-	<p>Say yes, then work as usual. See <a href="#setup">helios setup</a>.</p>
+	<p>Then work as usual. See <a href="#setup">helios setup</a>.</p>
 	<h3>3. See your time</h3>
-	<p>On this computer, no account needed. Nothing leaves your computer.</p>
+	<p>On this computer:</p>
 	<ul>
 		<li><code>helios</code>: timeline and project totals.</li>
 		<li><code>helios dashboard</code>: charts in your browser.</li>
@@ -191,6 +191,7 @@
 		<tr><td><code>HELIOS_INSTALL_DIR</code></td><td>Install to another folder.</td></tr>
 		<tr><td><code>HELIOS_NO_MODIFY_PATH</code></td><td>Don't change your shell profile or PATH; print the line to add instead.</td></tr>
 		<tr><td><code>HELIOS_NO_SETUP</code></td><td>Skip <code>helios setup</code>.</td></tr>
+		<tr><td><code>HELIOS_SERVER</code></td><td>The helios site <code>helios setup</code> signs in to, so it doesn't ask for it.</td></tr>
 		<tr><td><code>HELIOS_CLOUD</code></td><td><code>1</code> in a cloud environment, Codespace, or dev container. Sets up every tool found without asking. Also set <code>HELIOS_SERVER</code> and <code>HELIOS_KEY</code>; see <a href="#claude-code-in-the-cloud-codespaces-and-remote-machines">Remote sessions</a>.</td></tr>
 		<tr><td><code>HELIOS_BASE_URL</code></td><td>Download the binary and <code>checksums.txt</code> from this URL, such as a mirror.</td></tr>
 	</table>
@@ -220,14 +221,16 @@
 	<p>If the app bundles a newer helios than the one installed, it installs it on start. It never replaces a newer one.</p>
 
 	<h2 id="setup">helios setup</h2>
-	<p><code>helios setup</code> shows where it found each tool's logs, then asks before each change:</p>
+	<p><code>helios setup</code> signs this computer in to your helios site, then shows where it found each tool's logs and makes these changes without asking:</p>
 	<ul>
 		<li><strong>Keep Claude Code history.</strong> Claude Code deletes transcripts after 30 days. Setup raises <code>cleanupPeriodDays</code> to 3650.</li>
 		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, <a href="#vibe">Mistral Vibe</a>, <a href="#gemini-qwen">Gemini CLI and Qwen Code</a>, <a href="#windsurf">Windsurf</a>, <a href="#cline">Cline</a>, <a href="#zed">Zed</a>, <a href="#trae">Trae</a>, <a href="#kiro">Kiro</a>, <a href="#junie">Junie</a>, <a href="#kilo-code">Kilo Code</a>, <a href="#augment">Augment</a>, <a href="#droid">Factory Droid</a>, <a href="#qoder">Qoder</a>, <a href="#crush">Crush</a>, <a href="#fx">fx</a>, and <a href="#t3-code">T3 Code</a>, to record your work as it happens.</li>
 	</ul>
-	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Setup changes nothing unless you say yes. It keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. <code>-yes</code> accepts everything.</p></div>
+	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Setup keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. <code>-yes=false</code> asks before each change instead.</p></div>
+	<h3>Signing in</h3>
+	<p>Setup needs an account and changes nothing until this computer is signed in. The first time, it asks for your site's address, or takes it from <code>-server https://your-site</code> or <code>HELIOS_SERVER</code>. Then it prints a code to type on the site, as <a href="#server"><code>helios login</code></a> does. Signing in to a site for the first time makes your account there. Once you're in, setup syncs the past year. Later runs use the remembered site and key and don't ask again. <code>-remove-hooks</code> and <code>-project</code> don't need an account.</p>
 	<h3>Automatic updates and sync</h3>
-	<p>helios <a href="#automatic-updates">updates itself</a> and, after <code>helios login</code>, <a href="#auto-sync">syncs by itself</a>. Both are on by default. To turn either off:</p>
+	<p>helios <a href="#automatic-updates">updates itself</a> and, once signed in, <a href="#auto-sync">syncs by itself</a>. Both are on by default. To turn either off:</p>
 	<pre><code>helios setup -auto-update off
 helios setup -auto-sync off</code></pre>
 	<p><code>on</code> turns them back on. <code>helios doctor</code> shows both.</p>
@@ -349,7 +352,7 @@ helios setup -auto-sync off</code></pre>
 		<tr><td>Setup</td><td>Add a source, set up <a href="#amp-cloud">Amp cloud threads</a>, and manage sync keys.</td></tr>
 		<tr><td>Profile</td><td>Your <a href="#profile">public profile</a>: handle, visibility, and a README badge.</td></tr>
 		<tr><td>Sources</td><td>Each synced source and its last sync. Removing one drops its hours.</td></tr>
-		<tr><td>Data</td><td>Upload a stats file from a computer that can't reach the site: make it with <code>helios export -o stats.json</code> and upload it within 7 days. Or download your name, Slack ID, handle, and each source's latest stats as one file.</td></tr>
+		<tr><td>Data</td><td>Download your name, Slack ID, handle, and each source's latest stats as one file.</td></tr>
 		<tr><td>API</td><td>Read keys, for a script or another site to read your stats. See <a href="#public-api">Public API</a>.</td></tr>
 		<tr><td>Theme</td><td>The site's look: Koichi Sato (the default), b2b saas, or Product-style.</td></tr>
 		<tr><td>Account</td><td>Name, Slack ID, join date, and role. Sign out. Delete your account; reviewers keep its data.</td></tr>
@@ -388,15 +391,14 @@ helios setup -auto-sync off</code></pre>
 	<p>A card shares one project as a link and an image: its name, its time, the days you worked on it over the last 30 weeks, and a caption if you add one. It works with a private profile, and shows your handle only when your profile is public.</p>
 	<p>On a project's page, choose <strong>Make card</strong>. Copy the link, or the Markdown to put the image in a README. <strong>Remove card</strong> turns the link off; making it again gives a new link.</p>
 	<h3 id="verification-keys">Verification keys</h3>
-	<p>Every sync and export is signed with your account's key (Ed25519). The signature covers the numbers, when they were made, and when they expire.</p>
+	<p>Every sync is signed with your account's key (Ed25519). The signature covers the numbers, when they were made, and when they expire.</p>
 	<p>The site refuses a report that:</p>
 	<ul>
 		<li>is unsigned, or its signature doesn't match;</li>
 		<li>is over 7 days old;</li>
 		<li>is dated in the future, or has activity after it was made.</li>
 	</ul>
-	<p>Each computer makes its key at its first sync or export, saved as <code>account.key</code> in the data folder. Settings lists sources by its ID, such as <code>td-4283292a8f76</code>.</p>
-	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>A signature only proves a file wasn't edited after <code>helios export</code> made it. The key lives on your computer, so a file alone can't prove the numbers are real. For hours that count, <a href="#server">sync</a>.</p></div>
+	<p>Each computer makes its key at its first sync, saved as <code>account.key</code> in the data folder. Settings lists sources by its ID, such as <code>td-4283292a8f76</code>.</p>
 
 	<h2 id="server">Sync</h2>
 	<p><code>helios sync</code> sends your records to your account on the site: one per prompt and one per turn end. A record holds the time, word counts, tokens, lines, and the names of the <a href="#skills">skills</a> a turn loaded. Never prompt text or code.</p>
@@ -628,7 +630,7 @@ HELIOS_KEY=tdk_...</code></pre>
 		<li>Choose <strong>On my computer</strong>, then <strong>Let your agent do it</strong>.</li>
 		<li>Paste the prompt into Claude Code, Codex, or Amp. It includes your server address and no key.</li>
 	</ol>
-	<p>The agent installs helios and runs <code>helios setup -yes</code> and <code>helios login</code>. Enter the code it shows in the last setup step on your site.</p>
+	<p>The agent installs helios and runs <code>helios setup -server</code> with your site. Enter the code it shows in the last setup step on your site.</p>
 
 	<h2 id="copilot-cursor">Copilot and Cursor</h2>
 	<p>Both tools rely on hooks because helios can't read their transcripts. Connect this computer to sync time to your site.</p>
@@ -1068,7 +1070,7 @@ registry.install(Helios)</code></pre>
 	<p>Worktrees under <code>~/.t3/worktrees/&lt;repo&gt;/&lt;branch&gt;</code> count toward their repository (by main checkout or remote), not the worktree folder.</p>
 	<p>helios remembers seen worktrees, so deleted ones still count toward their repository. The same applies to <code>git worktree add</code> worktrees from any tool.</p>
 	<h3>Set up</h3>
-	<p>Run <code>helios setup</code> (or <code>helios setup t3</code>). It checks <code>~/.t3</code> (or <code>$T3CODE_HOME</code>) and asks before editing.</p>
+	<p>Run <code>helios setup</code> (or <code>helios setup t3</code>). It checks <code>~/.t3</code> (or <code>$T3CODE_HOME</code>) and edits its settings.</p>
 	<p>Setup wraps each local ACP agent (<strong>Settings, Providers, Local ACP command</strong>) in <code>~/.t3/userdata/settings.json</code> to run through <code>helios acp -- &lt;command&gt; &lt;args&gt;</code>. <code>helios setup -remove-hooks t3</code> restores them.</p>
 	<p>Agents from the ACP Registry can't be counted because they have no local command. Add them as a local command instead.</p>
 	<h3 id="acp-agents">ACP agents</h3>
@@ -1287,13 +1289,12 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td><code>helios report</code></td><td>Report a problem to the helios team through your site. It asks what went wrong (or takes <code>-m TEXT</code>) and sends it with a short trace: helios's version, the OS, what <code>helios doctor</code> finds, kept background errors, and the end of <code>sync.log</code>, with your home folder written as <code>~</code>. <code>-dry-run</code> prints what it would send and sends nothing.</td></tr>
 		<tr><td><code>helios hook -check &lt;tool&gt;</code></td><td>Print the record a hook payload on stdin would make. Writes nothing.</td></tr>
 	</table>
-	<p><code>helios setup</code> takes <code>-yes</code> and <code>-remove-hooks</code>, before or after a tool name. It also takes <code>-auto-update on|off</code> and <code>-auto-sync on|off</code>, which turn automatic <a href="#automatic-updates">updates</a> and <a href="#auto-sync">sync</a> on or off. Both are on by default.</p>
-	<h3>Sync and export</h3>
+	<p><code>helios setup</code> signs in first, then applies every change without asking. It takes <code>-server URL</code>, the site to sign in to, <code>-yes=false</code>, which asks before each change, and <code>-remove-hooks</code>, before or after a tool name. It also takes <code>-auto-update on|off</code> and <code>-auto-sync on|off</code>, which turn automatic <a href="#automatic-updates">updates</a> and <a href="#auto-sync">sync</a> on or off. Both are on by default.</p>
+	<h3>Sync</h3>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios login</code></td><td>Connect this computer by typing a code on the site. Pass <code>-server URL</code> the first time. <code>-no-open</code> prints the address instead of opening a browser.</td></tr>
 		<tr><td><code>helios sync</code></td><td>Send your records to your account. Pass <code>-server URL -key KEY</code> the first time; both are remembered. <code>-dry-run</code> prints the records without sending. <code>-force</code> sends the past year again and has the site <a href="#force">replace</a> the records it has. Hooks sync on their own after you log in; <code>-auto off</code> stops that, <code>-auto on</code> restarts it.</td></tr>
-		<tr><td><code>helios export</code></td><td>Write a signed report to upload under Settings, Data. Takes <code>-o file</code> and <code>-since</code> (default <code>365d</code>).</td></tr>
 	</table>
 	<h3>Update and uninstall</h3>
 	<table>

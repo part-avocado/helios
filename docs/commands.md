@@ -34,15 +34,14 @@ Flags for `helios`:
 | `helios report` | Report a problem to the helios team through your site. It asks what went wrong (or takes `-m TEXT`) and sends it with a short trace: helios's version, the OS, what `helios doctor` finds, kept background errors, and the end of `sync.log`, with your home folder written as `~`. `-dry-run` prints what it would send and sends nothing. |
 | `helios hook -check <tool>` | Print the record a hook payload on stdin would make. Writes nothing. |
 
-`helios setup` takes `-yes` and `-remove-hooks`, before or after a tool name. It also takes `-auto-update on|off` and `-auto-sync on|off`, which turn automatic [updates](install.md#automatic-updates) and [sync](sync.md#auto-sync) on or off. Both are on by default.
+`helios setup` signs in first, then applies every change without asking. It takes `-server URL`, the site to sign in to, `-yes=false`, which asks before each change, and `-remove-hooks`, before or after a tool name. It also takes `-auto-update on|off` and `-auto-sync on|off`, which turn automatic [updates](install.md#automatic-updates) and [sync](sync.md#auto-sync) on or off. Both are on by default.
 
-## Sync and export
+## Sync
 
 | Command | Action |
 | --- | --- |
 | `helios login` | Connect this computer by typing a code on the site. Pass `-server URL` the first time. `-no-open` prints the address instead of opening a browser. |
 | `helios sync` | Send your records to your account. Pass `-server URL -key KEY` the first time; both are remembered. `-dry-run` prints the records without sending. `-force` sends the past year again and has the site [replace](sync.md#force) the records it has. Hooks sync on their own after you log in; `-auto off` stops that, `-auto on` restarts it. |
-| `helios export` | Write a signed report to upload under Settings, Data. Takes `-o file` and `-since` (default `365d`). |
 
 ## Update and uninstall
 

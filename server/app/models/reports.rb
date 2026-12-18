@@ -1,4 +1,4 @@
-# Signed reports from `helios sync` and `helios export`: checking them,
+# Signed reports from `helios sync`: checking them,
 # storing the latest one of each computer, and reading them back. Every report
 # is also kept as it arrived, in object storage, for reviewers.
 module Reports
@@ -69,7 +69,7 @@ module Reports
     signed = JSON.parse(body) rescue nil
     payload_text = signed.is_a?(Hash) && signed["v"] == 1 && signed["payload"].is_a?(String) && signed["key"].is_a?(String) ? signed["payload"] : nil
     p = payload_text && (JSON.parse(payload_text) rescue nil)
-    raise refuse("Not a signed helios report. Run: helios export -o stats.json") unless p.is_a?(Hash)
+    raise refuse("Not a signed helios report. Run: helios sync") unless p.is_a?(Hash)
     raise refuse("Old submission format. Submissions are no longer accepted.") if p["kind"].is_a?(String) ? p["kind"] != "" : !!p["kind"]
     public_key = Helios.from_b64url(p["account"].is_a?(String) ? p["account"] : "")
     signature = Helios.from_b64url(signed["key"])

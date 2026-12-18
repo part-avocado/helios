@@ -36,27 +36,39 @@ func runLogin(args []string) {
 		err = errors.New(txtLoginNameSite)
 	}
 	check(err)
-	id, err := thisComputer()
-	check(err)
 	open := openBrowser
 	if *noOpen {
 		open = func(string) {}
 	}
-	key, name, err := login(&http.Client{Timeout: 15 * time.Second}, srv, id, os.Stdout, open)
+	key, err := connect(srv, open)
 	check(err)
-	if *server != "" {
-		_, err = serverURL(*server)
-		check(err)
-	}
-	_, err = syncKey(key, srv)
-	check(err)
-	fmt.Printf(txtLoginConnected, name, srv)
 	if env := os.Getenv("HELIOS_KEY"); env != "" && env != key {
 		// syncKey reads the environment first, so the key just saved would go unused.
 		check(errors.New(txtLoginEnvKey))
 	}
 	runSync(nil)
 	fmt.Print(txtLoginDoctorTip)
+}
+
+// connect signs this computer in to srv with login's code flow, then
+// remembers the site and the sync key it gets, which it returns.
+func connect(srv string, open func(string)) (string, error) {
+	id, err := thisComputer()
+	if err != nil {
+		return "", err
+	}
+	key, name, err := login(&http.Client{Timeout: 15 * time.Second}, srv, id, os.Stdout, open)
+	if err != nil {
+		return "", err
+	}
+	if _, err := serverURL(srv); err != nil {
+		return "", err
+	}
+	if _, err := syncKey(key, srv); err != nil {
+		return "", err
+	}
+	fmt.Printf(txtLoginConnected, name, srv)
+	return key, nil
 }
 
 // login asks srv to connect computer, tells the person on out what to type

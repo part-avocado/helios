@@ -42,12 +42,14 @@ func parseSetupArgs(fs *flag.FlagSet, args []string) (map[string]bool, error) {
 	}
 }
 
-// runSetup checks which tools helios can read and fixes settings that would
-// lose history. Naming tools limits it to those. It changes nothing without
-// asking, and is safe to rerun.
+// runSetup signs this computer in, then checks which tools helios can read
+// and fixes settings that would lose history. Naming tools limits it to
+// those. It applies every change without asking, unless -yes=false, and is
+// safe to rerun.
 func runSetup(args []string) {
 	fs := flag.NewFlagSet("setup", flag.ExitOnError)
-	yes := fs.Bool("yes", false, txtFlagYes)
+	yes := fs.Bool("yes", true, txtFlagYes)
+	server := fs.String("server", "", txtFlagSetupServer)
 	removeHooks := fs.Bool("remove-hooks", false, txtFlagRemoveHooks)
 	claudeDir := fs.String("claude-dir", "", txtFlagClaudeDirs)
 	codexDir := fs.String("codex-dir", "", txtFlagCodexDirs)
@@ -86,6 +88,14 @@ func runSetup(args []string) {
 			}
 		}
 		return
+	}
+	signedIn := false
+	if !*removeHooks {
+		signedIn, err = signIn(*server, openBrowser)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, txtSetupErrPrefix, err)
+			os.Exit(1)
+		}
 	}
 
 	fmt.Print(txtSetupLooking)
@@ -240,6 +250,67 @@ func runSetup(args []string) {
 	if !*removeHooks {
 		fmt.Print(autoStatus())
 	}
+	if signedIn {
+		// As after `helios login`: the first sync sends the past year.
+		fmt.Println()
+		runSync(nil)
+	}
+}
+
+// signIn makes sure this computer is connected to an account before setup
+// changes anything. Without a sync key for the site, it runs login's code
+// flow, where a person new to the site signs up. The site is -server, else
+// $HELIOS_SERVER or the remembered one, else asked for on the terminal. It
+// reports whether it signed in just now. HELIOS_NO_LOGIN skips it, for tests.
+func signIn(set string, open func(string)) (bool, error) {
+	if os.Getenv("HELIOS_NO_LOGIN") != "" {
+		return false, nil
+	}
+	srv, err := serverURL("")
+	if set != "" {
+		srv, err = checkServer(set)
+	}
+	switch {
+	case errors.Is(err, errNoServer):
+		if srv, err = askSite(); err != nil {
+			return false, err
+		}
+	case err != nil:
+		return false, err
+	default:
+		if key, _ := syncKey("", srv); key != "" {
+			return false, nil
+		}
+	}
+	fmt.Printf(txtSetupSignIn, srv)
+	if _, err := connect(srv, open); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// askSite asks on the terminal which helios site to sign in to.
+func askSite() (string, error) {
+	if !terminal() {
+		return "", errors.New(txtSetupNoSite)
+	}
+	fmt.Print(txtSetupAskSite)
+	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	site := strings.TrimSpace(line)
+	if err != nil || site == "" {
+		fmt.Println()
+		return "", errors.New(txtSetupNoSite)
+	}
+	if !strings.Contains(site, "://") {
+		site = "https://" + site
+	}
+	return checkServer(site)
+}
+
+// terminal reports whether standard input is a terminal to ask on.
+func terminal() bool {
+	st, err := os.Stdin.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
 }
 
 // hookTool is a tool setup finds by its folder and records through hooks,
@@ -358,7 +429,7 @@ func writeSettings(path string, m map[string]json.RawMessage) error {
 // confirm asks a yes/no question, defaulting to yes. Without a terminal to
 // ask on, it answers no.
 func confirm(q string) bool {
-	if st, err := os.Stdin.Stat(); err != nil || st.Mode()&os.ModeCharDevice == 0 {
+	if !terminal() {
 		fmt.Print(txtNoTerminal)
 		return false
 	}

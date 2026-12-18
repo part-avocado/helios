@@ -3,9 +3,15 @@ package main
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -258,11 +264,50 @@ func computerHeader() (http.Header, error) {
 	return header, nil
 }
 
-// thisComputer is this install's td- ID, which its reports are signed as too.
+// thisComputer is this install's td- ID.
 func thisComputer() (string, error) {
 	priv, err := accountKey()
 	if err != nil {
 		return "", err
 	}
 	return accountID(priv.Public().(ed25519.PublicKey)), nil
+}
+
+// accountKey loads this install's signing key, creating it on first use.
+func accountKey() (ed25519.PrivateKey, error) {
+	path := filepath.Join(dataDir(), "account.key")
+	if b, err := os.ReadFile(path); err == nil {
+		seed, err := base64.RawURLEncoding.DecodeString(strings.TrimSpace(string(b)))
+		if err != nil || len(seed) != ed25519.SeedSize {
+			return nil, fmt.Errorf(txtKeyDamaged, path)
+		}
+		return ed25519.NewKeyFromSeed(seed), nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	if err := os.MkdirAll(dataDir(), 0o700); err != nil {
+		return nil, err
+	}
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if errors.Is(err, os.ErrExist) {
+		return accountKey() // another helios created it first
+	}
+	if err != nil {
+		return nil, err
+	}
+	_, err = f.WriteString(base64.RawURLEncoding.EncodeToString(priv.Seed()) + "\n")
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return priv, err
+}
+
+// accountID is a short, readable name for a public key, such as td-3f9a1c0b77e2.
+func accountID(pub ed25519.PublicKey) string {
+	sum := sha256.Sum256(pub)
+	return "td-" + hex.EncodeToString(sum[:6])
 }

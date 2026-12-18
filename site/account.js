@@ -101,13 +101,13 @@ async function api(path, init) {
 const INSTALL = 'https://raw.githubusercontent.com/part-avocado/helios/main/install'
 // The name of the sync key made for cloud sessions.
 const CLOUD_KEY = 'Cloud sessions'
-// setupCommands are the one line to paste on each OS: install (or update),
-// then connect to this site. install.ps1 puts helios on this session's
-// PATH; install.sh only on a new terminal's, so its own path is named.
+// setupCommands are the one line to paste on each OS: install (or update).
+// The installer's helios setup signs in to the site HELIOS_SERVER names
+// before it sets up any tool.
 function setupCommands() {
 	return {
-		sh: `curl -fsSL ${INSTALL}.sh | sh && ~/.local/bin/helios login -server ${location.origin}`,
-		ps: `irm ${INSTALL}.ps1 | iex; helios login -server ${location.origin}`,
+		sh: `curl -fsSL ${INSTALL}.sh | HELIOS_SERVER=${location.origin} sh`,
+		ps: `$env:HELIOS_SERVER='${location.origin}'; irm ${INSTALL}.ps1 | iex`,
 	}
 }
 
@@ -145,12 +145,12 @@ const PING_PROMPT = 'Run ~/.local/bin/helios ping and show me its output.'
 // SETUP_PATHS, the steps open at that path's first step.
 function renderSetup(el, again = false, start = null) {
 	const { sh, ps } = setupCommands()
-	// What to paste into an agent so it does the setup itself. The questions
-	// helios setup asks are answered up front, since an agent can't answer them.
+	// What to paste into an agent so it does the setup itself. The site is
+	// named up front, since an agent can't answer setup's question for it.
 	const prompt = t('setup.agentPrompt', {
 		sh: `curl -fsSL ${INSTALL}.sh | HELIOS_NO_SETUP=1 sh`,
 		ps: `$env:HELIOS_NO_SETUP=1; irm ${INSTALL}.ps1 | iex`,
-		connect: `helios login -server ${location.origin}`,
+		connect: `helios setup -server ${location.origin}`,
 	})
 	const cloudInstall = `curl -fsSL ${INSTALL}.sh | HELIOS_CLOUD=1 sh`
 

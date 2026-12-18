@@ -38,7 +38,7 @@ var version = "dev"
 const noiseThreshold = 0.5
 
 // helpCommands are the commands people run, for `helios help <command>` and typo suggestions.
-var helpCommands = []string{"setup", "dashboard", "calibrate", "export", "login", "sync", "status", "doctor", "ping", "report", "update", "uninstall", "acp"}
+var helpCommands = []string{"setup", "dashboard", "calibrate", "login", "sync", "status", "doctor", "ping", "report", "update", "uninstall", "acp"}
 
 func main() {
 	// helios help sync is helios sync -h.
@@ -61,9 +61,6 @@ func main() {
 			return
 		case "dashboard":
 			runDashboard(os.Args[2:])
-			return
-		case "export":
-			runExport(os.Args[2:])
 			return
 		case "sync":
 			runSync(os.Args[2:])

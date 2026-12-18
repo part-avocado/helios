@@ -68,4 +68,4 @@ In the Mac app, turn on App Settings, Runner. Choose **This Mac** when starting 
 2. Choose **On my computer**, then **Let your agent do it**.
 3. Paste the prompt into Claude Code, Codex, or Amp. It includes your server address and no key.
 
-The agent installs helios and runs `helios setup -yes` and `helios login`. Enter the code it shows in the last setup step on your site.
+The agent installs helios and runs `helios setup -server` with your site. Enter the code it shows in the last setup step on your site.

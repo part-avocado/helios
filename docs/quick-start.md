@@ -18,16 +18,16 @@ Or install the [desktop app](desktop-app.md).
 
 ## 2. Set up
 
-The installer runs `helios setup`, which asks before each change:
+The installer runs `helios setup`, which signs you in to your helios site, making your account if you're new, then makes these changes without asking:
 
 - Keep Claude Code transcripts past 30 days.
 - Add hooks or plugins to Claude Code, Codex, Amp, OpenCode, Antigravity, Mistral Vibe, Copilot, Cursor, Gemini CLI, Qwen Code, Windsurf, Cline, Zed, Trae, Kiro, Junie, Kilo Code, Augment, Factory Droid, Qoder, Crush, fx, and T3 Code.
 
-Say yes, then work as usual. See [helios setup](setup.md).
+Then work as usual. See [helios setup](setup.md).
 
 ## 3. See your time
 
-On this computer, no account needed. Nothing leaves your computer.
+On this computer:
 
 - `helios`: timeline and project totals.
 - `helios dashboard`: charts in your browser.
