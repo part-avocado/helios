@@ -3,6 +3,7 @@ package sources
 import (
 	"encoding/json"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/part-avocado/helios/internal/timeline"
@@ -13,6 +14,7 @@ func ParseCodex(r io.Reader, id string) (Raw, error) {
 	subagent, seenMeta := false, false
 	var lastIn, lastOut, lastCached int64
 	patched := map[string]bool{}
+	var turnSkills []timeline.Skill // the skills this turn loaded so far
 	err := lines(r, func(b []byte) {
 		var rec struct {
 			Timestamp string `json:"timestamp"`
@@ -72,6 +74,19 @@ func ParseCodex(r io.Reader, id string) (Raw, error) {
 				out.addAgent(ev, patchEdit(patch))
 				return
 			}
+			// A skill loads when a command reads its SKILL.md; it counts once a
+			// turn, and not in a subagent's session, as in Claude Code's.
+			if !subagent && len(p.Input+p.Arguments) <= skillArgLimit {
+				for _, file := range skillFiles(p.Input + p.Arguments) {
+					if s, ok := skillAt(file, out.Cwd); ok && !slices.Contains(turnSkills, s) {
+						turnSkills = append(turnSkills, s)
+						ev.Skills = append(ev.Skills, s)
+						if p.CallID != "" {
+							out.claims = append(out.claims, claim{event: len(out.Events), key: "skill\x00" + p.CallID + "\x00" + s.Name, skill: s})
+						}
+					}
+				}
+			}
 		}
 		if rec.Type != "event_msg" {
 			out.Events = append(out.Events, ev)
@@ -95,6 +110,7 @@ func ParseCodex(r io.Reader, id string) (Raw, error) {
 		case "user_message", "item_completed":
 			text, ok := codexPrompt(p.Type, p.Message, p.Item)
 			if ok && !subagent {
+				turnSkills = turnSkills[:0]
 				ev.Kind = timeline.Human
 				out.addPrompt(ev, text)
 				return

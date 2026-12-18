@@ -1,6 +1,6 @@
 # The dashboard
 
-Your day by tool, an activity heatmap, daily totals, projects, tools, Claude Code skills, and recent work blocks. Use it [on the site](#account) with an account, or [on your computer](#local) without one.
+Your day by tool, an activity heatmap, daily totals, projects, tools, [skills](skills.md), and recent work blocks. Use it [on the site](#account) with an account, or [on your computer](#local) without one.
 
 ## Graphs
 

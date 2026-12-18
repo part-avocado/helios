@@ -11,10 +11,12 @@ Each hook runs `helios hook windsurf`:
 | `pre_user_prompt` | Your prompt, read on your computer, then discarded. |
 | `post_cascade_response` | Turn end. |
 | `post_write_code` | Lines changed. |
+| `post_cascade_response_with_transcript` | The [skills](skills.md) the turn loaded. |
 
 - The session is the Cascade conversation. Its project is the workspace the hook runs in.
 - A response with no prompt before it counts nothing.
 - No token counts.
+- For the last hook, Cascade writes each conversation's transcript to `~/.windsurf/transcripts`, which it keeps to 100 files. helios reads only which skills a turn loaded from it.
 - Only new conversations count; past ones aren't read.
 
 ## Devin Desktop

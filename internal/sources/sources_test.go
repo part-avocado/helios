@@ -1,6 +1,7 @@
 package sources
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -403,5 +404,178 @@ func TestWalkSince(t *testing.T) {
 	recent, _ := Walk(dir, ClaudeParser(), now.Add(-2*24*time.Hour))
 	if len(recent) != 1 || recent[0].ID != "new" {
 		t.Errorf("since 2 days ago: %+v, want only new.jsonl", recent)
+	}
+}
+
+// Other tools' transcripts, in the shapes Copilot CLI, Cursor, Windsurf, and
+// Gemini CLI write, read a turn at a time.
+func TestTranscriptSkills(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home folder
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	t.Setenv("CODEX_HOME", "")
+	t.Setenv("COPILOT_HOME", "")
+	for _, dir := range []string{
+		filepath.Join(home, ".copilot", "skills", "deploy"),
+		filepath.Join(home, ".gemini", "skills", "lint"),
+		filepath.Join(home, ".gemini", "extensions", "ext", "skills", "audit"),
+		filepath.Join(home, ".cache", "tool", "skills", "builtin"),
+		filepath.Join(project, ".github", "skills", "review"),
+		filepath.Join(project, ".cursor", "skills", "style"),
+		filepath.Join(project, ".agents", "skills", "notes"),
+	} {
+		os.MkdirAll(dir, 0o700)
+		os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: x\n---\n"), 0o600)
+	}
+	slash := func(p string) string { return filepath.ToSlash(p) }
+	path := func(rel string) string { return slash(filepath.Join(project, rel)) }
+	deploy := slash(filepath.Join(home, ".copilot", "skills", "deploy", "SKILL.md"))
+	audit := slash(filepath.Join(home, ".gemini", "extensions", "ext", "skills", "audit", "SKILL.md"))
+	builtin := slash(filepath.Join(home, ".cache", "tool", "skills", "builtin", "SKILL.md"))
+	review, notes := path(".github/skills/review/SKILL.md"), path(".agents/skills/notes/SKILL.md")
+	log := strings.NewReplacer("DEPLOY", deploy, "AUDIT", audit, "BUILTIN", builtin, "REVIEW", review, "NOTES", notes, "STYLE", path(".cursor/skills/style/SKILL.md"), "GONE", path(".agents/skills/gone/SKILL.md")).Replace(
+		`{"type":"session.start","data":{"skills":[{"name":"notes","path":"NOTES"},{"name":"style","path":"STYLE"}]}}
+{"type":"user.message","data":{"content":"follow REVIEW please"}}
+{"type":"assistant.message","data":{"content":"I'll deploy.","toolRequests":[{"toolCallId":"c1","name":"skill","arguments":{"skill":"deploy"}}]}}
+{"type":"skill.invoked","data":{"name":"deploy","path":"DEPLOY","trigger":"model"}}
+{"type":"assistant.message","data":{"toolRequests":[{"toolCallId":"c2","name":"view","arguments":{"path":"REVIEW"}}]}}
+{"type":"tool.execution_complete","data":{"result":{"content":"REVIEW\nNOTES"}}}
+{"type":"tool.execution_complete","data":{"results":["NOTES","STYLE"]}}
+{"type":"assistant.message","data":{"toolRequests":[{"toolCallId":"c3","name":"create","arguments":{"path":"NOTES","file_text":"---\nname: notes\n---"}}]}}
+{"type":"assistant.message","data":{"toolRequests":[{"toolCallId":"c4","name":"bash","arguments":{"command":"cat GONE BUILTIN"}}]}}
+{"type":"assistant.message","data":{"toolRequests":[{"toolCallId":"c5","name":"bash","arguments":{"command":"head -50 AUDIT"}}]}}
+`)
+	file := filepath.Join(t.TempDir(), "events.jsonl")
+	os.WriteFile(file, []byte(log), 0o600)
+	// The list of skills at the start, prose, a tool's output and search results, a skill written, one
+	// not installed, and one a tool keeps in its cache name none. The skill
+	// asked for by name and then read counts once.
+	got, mark := TranscriptSkills(file, project, SkillMark{})
+	want := []timeline.Skill{{Name: "deploy", Source: "personal"}, {Name: "review", Source: "project"}, {Name: "audit", Source: "plugin"}}
+	if !slices.Equal(got, want) {
+		t.Errorf("first turn: %v, want %v", got, want)
+	}
+
+	// The next turn reads on from there. A line still being written waits for its end.
+	f, _ := os.OpenFile(file, os.O_APPEND|os.O_WRONLY, 0o600)
+	f.WriteString(`{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"path":".cursor/skills/style/SKILL.md"}}]}}` + "\n" + `{"status":"done","type":"view_file","view_file":{"absolute_path_uri":"`)
+	got, mark = TranscriptSkills(file, project, mark)
+	if want := []timeline.Skill{{Name: "style", Source: "project"}}; !slices.Equal(got, want) {
+		t.Errorf("second turn: %v, want %v", got, want)
+	}
+	uri := "file://" + review
+	if !strings.HasPrefix(review, "/") {
+		uri = "file:///" + review // file:///C:/...
+	}
+	f.WriteString(uri + `"}}` + "\n")
+	f.Close()
+	got, mark = TranscriptSkills(file, project, mark)
+	if want := []timeline.Skill{{Name: "review", Source: "project"}}; !slices.Equal(got, want) {
+		t.Errorf("Windsurf's line, once written: %v, want %v", got, want)
+	}
+	if got, _ := TranscriptSkills(file, project, mark); len(got) != 0 {
+		t.Errorf("nothing new, yet found %v", got)
+	}
+
+	// Gemini CLI writes its session as one indented document, anew each time.
+	listed := map[string]any{"name": "review", "path": review}
+	doc := map[string]any{"sessionId": "g1", "availableSkills": []any{listed}, "context": map[string]any{"a": listed, "b": map[string]any{"path": notes}, "c": map[string]any{"path": path(".cursor/skills/style/SKILL.md")}}, "messages": []any{
+		map[string]any{"type": "gemini", "toolCalls": []any{map[string]any{"name": "activate_skill", "args": map[string]any{"name": "lint"}}}},
+	}}
+	gemini := filepath.Join(t.TempDir(), "session.json")
+	write := func() {
+		b, _ := json.MarshalIndent(doc, "", "  ")
+		os.WriteFile(gemini, b, 0o600)
+	}
+	write()
+	got, mark = TranscriptSkills(gemini, project, SkillMark{})
+	if want := []timeline.Skill{{Name: "lint", Source: "personal"}}; !slices.Equal(got, want) {
+		t.Errorf("Gemini's first turn: %v, want %v", got, want)
+	}
+	doc["messages"] = append(doc["messages"].([]any), map[string]any{"type": "gemini", "toolCalls": []any{map[string]any{"name": "activate_skill", "args": map[string]any{"name": "review"}}}})
+	write()
+	if got, _ := TranscriptSkills(gemini, project, mark); !slices.Equal(got, []timeline.Skill{{Name: "review", Source: "project"}}) {
+		t.Errorf("Gemini's second turn: %v, want review only", got)
+	}
+}
+
+// Codex reads a skill with a shell command; it counts once a turn.
+func TestCodexSkills(t *testing.T) {
+	project := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
+	dir := filepath.Join(project, ".agents", "skills", "notes")
+	os.MkdirAll(dir, 0o700)
+	os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("x"), 0o600)
+	cwd, _ := json.Marshal(project)
+	log := strings.ReplaceAll(`{"timestamp":"2026-11-20T15:00:00.000Z","type":"session_meta","payload":{"id":"c1","cwd":CWD,"source":"cli"}}
+{"timestamp":"2026-11-20T15:00:00.500Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"<skills>notes: .agents/skills/notes/SKILL.md</skills>"}]}}
+{"timestamp":"2026-11-20T15:00:01.000Z","type":"event_msg","payload":{"type":"user_message","message":"write notes"}}
+{"timestamp":"2026-11-20T15:00:02.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","call_id":"x1","arguments":"{\"cmd\":\"sed -n 1,200p .agents/skills/notes/SKILL.md\"}"}}
+{"timestamp":"2026-11-20T15:00:03.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","call_id":"x2","arguments":"{\"cmd\":\"sed -n 200,400p .agents/skills/notes/SKILL.md\"}"}}
+{"timestamp":"2026-11-20T15:01:00.000Z","type":"event_msg","payload":{"type":"user_message","message":"again"}}
+{"timestamp":"2026-11-20T15:01:02.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","call_id":"x3","arguments":"{\"cmd\":\"cat .agents/skills/notes/SKILL.md\"}"}}
+`, "CWD", string(cwd))
+	r, err := ParseCodex(strings.NewReader(log), "file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []timeline.Skill
+	for _, e := range r.Events {
+		got = append(got, e.Skills...)
+	}
+	notes := timeline.Skill{Name: "notes", Source: "project"}
+	if !slices.Equal(got, []timeline.Skill{notes, notes}) {
+		t.Errorf("skills = %v, want notes in each of two turns", got)
+	}
+}
+
+// Windsurf writes its transcript anew each turn. A line that changes length
+// before the mark, or a turn undone, never counts a skill twice nor misses a new one.
+func TestTranscriptRewritten(t *testing.T) {
+	project := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
+	for _, name := range []string{"review", "style", "deploy"} {
+		dir := filepath.Join(project, ".windsurf", "skills", name)
+		os.MkdirAll(dir, 0o700)
+		os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("x"), 0o600)
+	}
+	step := func(name string) string {
+		return `{"status":"done","type":"view_file","view_file":{"file_path":".windsurf/skills/` + name + `/SKILL.md"}}` + "\n"
+	}
+	input := func(status string) string {
+		return `{"status":"` + status + `","type":"user_input","user_input":{"user_response":"go"}}` + "\n"
+	}
+	file := filepath.Join(t.TempDir(), "tr1.jsonl")
+	write := func(s string) { os.WriteFile(file, []byte(s), 0o600) }
+	names := func(s []timeline.Skill) string {
+		var out []string
+		for _, k := range s {
+			out = append(out, k.Name)
+		}
+		return strings.Join(out, ",")
+	}
+	write(input("running") + step("review"))
+	got, mark := TranscriptSkills(file, project, SkillMark{})
+	if names(got) != "review" {
+		t.Errorf("first turn: %v", got)
+	}
+	// The first line's status grows, so the mark falls mid-line.
+	write(input("done") + step("review") + input("done") + step("style"))
+	got, mark = TranscriptSkills(file, project, mark)
+	if names(got) != "style" {
+		t.Errorf("rewritten with a new turn: %v, want style", got)
+	}
+	// The last turn was undone: nothing is new, and what was read is not read again.
+	write(input("done") + step("review"))
+	got, mark = TranscriptSkills(file, project, mark)
+	if len(got) != 0 {
+		t.Errorf("after an undo: %v, want none", got)
+	}
+	write(input("done") + step("review") + input("done") + step("deploy"))
+	if got, _ = TranscriptSkills(file, project, mark); names(got) != "deploy" {
+		t.Errorf("the turn after the undo: %v, want deploy", got)
 	}
 }

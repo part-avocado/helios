@@ -20,12 +20,15 @@ import (
 //   - post_cascade_response ends the turn. It runs once Cascade has answered
 //     a prompt, so one that follows no prompt counts nothing (strayTurnEnd).
 //   - post_write_code counts the lines an edit changed.
+//   - post_cascade_response_with_transcript names the conversation's
+//     transcript, which Windsurf writes to ~/.windsurf/transcripts for it.
+//     helios reads the skills the turn loaded from it (turnSkills in hooks.go).
 //
 // Windsurf is now Devin Desktop, which runs these hooks only for Cascade, its
 // legacy agent. Its new agent, Devin Local, runs the person's Claude Code
 // hooks, which helios records as Devin's (claudeHost in hooks.go).
 
-var windsurfEvents = []string{"pre_user_prompt", "post_cascade_response", "post_write_code"}
+var windsurfEvents = []string{"pre_user_prompt", "post_cascade_response", "post_write_code", "post_cascade_response_with_transcript"}
 
 func windsurfDir() string {
 	home, _ := os.UserHomeDir()

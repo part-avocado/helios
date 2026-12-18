@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -98,6 +99,11 @@ type hookInput struct {
 	Prompt       string   `json:"prompt"`
 	Time         string   `json:"time"`            // when it happened, if the plugin hands it over late
 	Transcript   string   `json:"transcript_path"` // Claude Code's: the session file, read in the cloud for the turn's usage
+	Transcript2  string   `json:"transcriptPath"`  // Copilot CLI's
+	// The names of the skills the turn loaded, from a harness that knows
+	// them, such as helios's Amp and OpenCode plugins. Read leniently: a
+	// tool may send something else under this name.
+	Skills json.RawMessage `json:"skills"`
 	// Mistral Vibe's: whether pre_agent's turn is on its own context, and
 	// post_tool's call, which vibeEdit reads (vibe.go).
 	InputKind  string          `json:"input_kind"`
@@ -116,12 +122,13 @@ type hookInput struct {
 		New string `json:"new_string"`
 	} `json:"edits"` // Cursor's afterFileEdit
 	// Windsurf's Cascade names its event and conversation this way, and puts
-	// a prompt's text and an edit's changes under tool_info (windsurf.go).
+	// a prompt's text, an edit's changes, and the transcript under tool_info (windsurf.go).
 	Action     string `json:"agent_action_name"`
 	Trajectory string `json:"trajectory_id"`
 	ToolInfo   struct {
-		UserPrompt string `json:"user_prompt"`
-		Edits      []struct {
+		UserPrompt     string `json:"user_prompt"`
+		TranscriptPath string `json:"transcript_path"`
+		Edits          []struct {
 			Old string `json:"old_string"`
 			New string `json:"new_string"`
 		} `json:"edits"`
@@ -286,6 +293,62 @@ func strayTurnEnd(ev sources.JournalEvent, kind string, last sources.JournalEven
 	return !found || !last.Human && kindOf(ev.Tool, last.Event) != "edit"
 }
 
+// skillMarksDir is where hooks remember how far they read each transcript
+// for skills: a file per transcript, named by a hash of its path, so hooks
+// of two sessions that end at once never write over each other's.
+const skillMarksDir = "skill-marks"
+
+// turnSkills returns the skills a tool's turn loaded: those its payload
+// names, found on this computer, and those its transcript shows loaded
+// since a hook last read it. Claude Code's and Codex's transcripts are read
+// at sync (internal/sources) instead. With save, it notes how far it read.
+func turnSkills(tool string, in hookInput, cwd string, save bool) []timeline.Skill {
+	var out []timeline.Skill
+	var names []string
+	json.Unmarshal(in.Skills, &names)
+	for _, n := range names {
+		if s, ok := sources.SkillNamed(n, cwd); ok && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	transcript := first(in.Transcript, in.Transcript2, in.ToolInfo.TranscriptPath)
+	if tool == "claude-code" || tool == "codex" || transcript == "" {
+		return out
+	}
+	dir := filepath.Join(dataDir(), skillMarksDir)
+	sum := sha256.Sum256([]byte(transcript))
+	path := filepath.Join(dir, hex.EncodeToString(sum[:8])+".json")
+	var old sources.SkillMark
+	if b, err := os.ReadFile(path); err == nil {
+		json.Unmarshal(b, &old)
+	}
+	found, mark := sources.TranscriptSkills(transcript, cwd, old)
+	for _, s := range found {
+		if !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	if !save || mark == old {
+		return out
+	}
+	if b, err := json.Marshal(mark); err == nil && os.MkdirAll(dir, 0o700) == nil {
+		// Written whole and renamed into place, so a parallel hook never reads half of it.
+		tmp := path + "." + rand.Text()
+		if os.WriteFile(tmp, b, 0o600) != nil || os.Rename(tmp, path) != nil {
+			os.Remove(tmp)
+		}
+	}
+	// Marks untouched for a week are of sessions long over.
+	if entries, _ := os.ReadDir(dir); len(entries) > 500 {
+		for _, e := range entries {
+			if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > 7*24*time.Hour {
+				os.Remove(filepath.Join(dir, e.Name()))
+			}
+		}
+	}
+	return out
+}
+
 // folderSession names the session of a harness that names none, by the folder
 // it runs in.
 func folderSession(cwd string) string {
@@ -399,6 +462,19 @@ func runHookFrom(args []string, stdin io.Reader) {
 		in.Cwd = os.Getenv("DEVIN_PROJECT_DIR")
 	}
 	ev, kind, ok := hookRecord(tool, event, in, time.Now())
+	if ok && (kind == "turn_end" || kind == "skills") {
+		ev.Skills = turnSkills(tool, in, ev.Cwd, !check)
+	}
+	// Windsurf names its turn's transcript in a hook of its own, after the
+	// turn's end. Its skills go as a usage record, which earns no time, at
+	// the turn end's time when the journal has it.
+	if ok && kind == "skills" {
+		ok = len(ev.Skills) > 0
+		ev.Event = "usage"
+		if last, found := sources.LastJournalEvent(dataDir(), ev.Time, tool, ev.Session); found && !relay && kindOf(tool, last.Event) == "turn_end" && ev.Time.Sub(last.Time) < 10*time.Minute {
+			ev.Time = last.Time
+		}
+	}
 	// There is no sync in the cloud to read the transcript later, so the turn's
 	// end sends the turn's usage. It goes as a usage record at the time of the
 	// turn's prompt, which the site replaces when it is sent again: a turn that
@@ -406,8 +482,8 @@ func runHookFrom(args []string, stdin io.Reader) {
 	// sends it on, is counted once. The turn end itself carries no tokens.
 	var usage *sources.JournalEvent
 	if ok && kind == "turn_end" && !check && cloudEnv() && tool == "claude-code" && in.Transcript != "" && ev.In+ev.Out == 0 {
-		if at, use := lastTurnUsage(in.Transcript); !at.IsZero() && (use.In+use.Out+use.Cached > 0 || use.Added+use.Removed > 0) {
-			usage = &sources.JournalEvent{Time: at.UTC(), Tool: tool, Event: "usage", Session: ev.Session, In: use.In, Out: use.Out, Cached: use.Cached, Added: use.Added, Removed: use.Removed}
+		if at, use := lastTurnUsage(in.Transcript); !at.IsZero() && (use.In+use.Out+use.Cached > 0 || use.Added+use.Removed > 0 || len(use.Skills) > 0) {
+			usage = &sources.JournalEvent{Time: at.UTC(), Tool: tool, Event: "usage", Session: ev.Session, In: use.In, Out: use.Out, Cached: use.Cached, Added: use.Added, Removed: use.Removed, Skills: use.Skills}
 		}
 	}
 	if check {
@@ -604,7 +680,7 @@ func siteSet() bool {
 // hook must be quick, and a long session's file runs to hundreds of megabytes.
 const usageTail = 8 << 20
 
-// lastTurnUsage returns the tokens and lines of the latest turn of a Claude
+// lastTurnUsage returns the tokens, lines, and skills of the latest turn of a Claude
 // Code transcript: everything after the last prompt a person typed, and when
 // that prompt was sent, which names the turn. Subagent records are not
 // counted (see sources.ClaudeParser). It returns zeros when the file can't be
@@ -643,6 +719,7 @@ func lastTurnUsage(path string) (at time.Time, use timeline.Event) {
 	for _, e := range raw.Events[start:] {
 		use.In, use.Out, use.Cached = use.In+e.In, use.Out+e.Out, use.Cached+e.Cached
 		use.Added, use.Removed = use.Added+e.Added, use.Removed+e.Removed
+		use.Skills = append(use.Skills, e.Skills...)
 	}
 	return
 }

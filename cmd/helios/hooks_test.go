@@ -556,3 +556,103 @@ func TestClaudeHooksOfOtherTools(t *testing.T) {
 		}
 	}
 }
+
+// A turn's end carries the skills it loaded: from the transcript Copilot CLI
+// names, from the names Amp's plugin sends, and from the transcript Windsurf
+// names in a hook after its turn's end, which goes as a usage record at the
+// turn end's time and never stops a later turn end from counting.
+func TestHookSkills(t *testing.T) {
+	old := spawn
+	spawn = func(string, ...string) {}
+	t.Cleanup(func() { spawn = old })
+	home, project, data := t.TempDir(), t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // Windows' home folder
+	t.Setenv("HELIOS_DATA_DIR", data)
+	t.Setenv("COPILOT_HOME", "")
+	t.Setenv("CODEX_HOME", "")
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	t.Chdir(project) // where Windsurf runs its hooks
+	for _, dir := range []string{filepath.Join(home, ".copilot", "skills", "deploy"), filepath.Join(project, ".github", "skills", "review")} {
+		os.MkdirAll(dir, 0o700)
+		os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("x"), 0o600)
+	}
+	read := func(name string) string {
+		b, _ := json.Marshal(filepath.ToSlash(filepath.Join(project, ".github", "skills", name, "SKILL.md")))
+		return string(b)
+	}
+	transcript := filepath.Join(t.TempDir(), "t.jsonl")
+	appendLine := func(line string) {
+		f, _ := os.OpenFile(transcript, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+		f.WriteString(line + "\n")
+		f.Close()
+	}
+	tpath, _ := json.Marshal(transcript)
+	hook := func(args string, payload string) {
+		quiet(t, func() { runHookFrom(strings.Fields(args), strings.NewReader(payload)) })
+	}
+	type got struct {
+		event  string
+		skills []string
+	}
+	journal := func(tool string) (out []got, times []time.Time) {
+		for _, ev := range sources.ReadJournalEvents(data, time.Time{}) {
+			if ev.Tool != tool {
+				continue
+			}
+			g := got{event: ev.Event}
+			for _, s := range ev.Skills {
+				g.skills = append(g.skills, s.Name+"/"+s.Source)
+			}
+			out, times = append(out, g), append(times, ev.Time)
+		}
+		return
+	}
+	str := func(gs []got) string { return fmt.Sprint(gs) }
+
+	// Copilot CLI: its camelCase turn end names the transcript.
+	appendLine(`{"type":"assistant.message","data":{"toolRequests":[{"name":"skill","arguments":{"skill":"deploy"}}]}}`)
+	hook("copilot -event userPromptSubmitted", `{"sessionId":"c1","timestamp":1796700000000,"cwd":`+mustJSON(project)+`,"prompt":"ship the release notes"}`)
+	hook("copilot -event agentStop", `{"sessionId":"c1","timestamp":1796700005000,"cwd":`+mustJSON(project)+`,"transcriptPath":`+string(tpath)+`,"stopReason":"end_turn"}`)
+	if g, _ := journal("copilot"); str(g) != "[{userPromptSubmitted []} {agentStop [deploy/personal]}]" {
+		t.Errorf("Copilot: %v", g)
+	}
+
+	// Amp's plugin names the skills; one not installed here counts nothing.
+	hook("amp", `{"session_id":"T-1","cwd":`+mustJSON(project)+`,"hook_event_name":"agent.start","prompt":"review the change"}`)
+	hook("amp", `{"session_id":"T-1","cwd":`+mustJSON(project)+`,"hook_event_name":"agent.end","skills":["review","not-here"]}`)
+	if g, _ := journal("amp"); str(g) != "[{agent.start []} {agent.end [review/project]}]" {
+		t.Errorf("Amp: %v", g)
+	}
+
+	// Windsurf: the transcript's hook after the turn's end.
+	windsurf := filepath.Join(t.TempDir(), "tr1.jsonl")
+	wpath, _ := json.Marshal(windsurf)
+	os.WriteFile(windsurf, []byte(`{"status":"done","type":"view_file","view_file":{"absolute_path_uri":`+read("review")+`}}`+"\n"), 0o600)
+	withTranscript := `{"agent_action_name":"post_cascade_response_with_transcript","trajectory_id":"tr1","tool_info":{"transcript_path":` + string(wpath) + `}}`
+	hook("windsurf", `{"agent_action_name":"pre_user_prompt","trajectory_id":"tr1","tool_info":{"user_prompt":"review the login page"}}`)
+	hook("windsurf", `{"agent_action_name":"post_cascade_response","trajectory_id":"tr1","tool_info":{"response":"done"}}`)
+	hook("windsurf", withTranscript)
+	hook("windsurf", withTranscript) // nothing new since
+	// A turn end that follows no prompt still counts nothing, after a usage record too.
+	hook("windsurf", `{"agent_action_name":"post_cascade_response","trajectory_id":"tr1","tool_info":{"response":"done"}}`)
+	g, times := journal("windsurf")
+	if str(g) != "[{pre_user_prompt []} {post_cascade_response []} {usage [review/project]}]" || !times[2].Equal(times[1]) {
+		t.Errorf("Windsurf: %v at %v", g, times)
+	}
+	// Its transcript may come before its turn's end, which still counts.
+	f, _ := os.OpenFile(windsurf, os.O_APPEND|os.O_WRONLY, 0o600)
+	f.WriteString(`{"status":"done","type":"view_file","view_file":{"absolute_path_uri":` + read("review") + `}}` + "\n")
+	f.Close()
+	hook("windsurf", `{"agent_action_name":"pre_user_prompt","trajectory_id":"tr1","tool_info":{"user_prompt":"and the signup page"}}`)
+	hook("windsurf", withTranscript)
+	hook("windsurf", `{"agent_action_name":"post_cascade_response","trajectory_id":"tr1","tool_info":{"response":"done"}}`)
+	if g, _ := journal("windsurf"); len(g) != 6 || str(g[3:]) != "[{pre_user_prompt []} {usage [review/project]} {post_cascade_response []}]" {
+		t.Errorf("Windsurf, transcript first: %v", g)
+	}
+}
+
+func mustJSON(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
+}

@@ -15,6 +15,8 @@ Use lowercase letters, digits, and dashes for `<tool>`.
 | `cwd` | Working folder. The project is named from its git remote, and only that name leaves the computer. |
 | `prompt` | For `prompt` events. Read on your computer, then discarded. Never stored or sent. |
 | `tokens_in`, `tokens_out`, `tokens_cached`, `lines_added`, `lines_removed` | Optional, on `turn_end` or `edit`. `tokens_cached` is prompt-cache input, excluded from `tokens_in`. |
+| `skills` | Optional, on `turn_end`: the names of the [skills](skills.md) the turn loaded. A name counts only when its skill is installed on this computer. |
+| `transcript_path` | Optional, on `turn_end`: the session's transcript, as JSON lines or one JSON document. helios reads the skills the turn loaded from it. |
 
 ## What it does
 

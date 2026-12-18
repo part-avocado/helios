@@ -5,7 +5,7 @@ import type { PluginAPI } from '@ampcode/plugin'
 import { spawn } from 'node:child_process'
 
 export const description =
-	'Records when you prompt and when Amp finishes, with token counts and no prompt text, in the local helios journal.'
+	'Records when you prompt and when Amp finishes, with token counts, the names of skills loaded, and no prompt text, in the local helios journal.'
 
 const helios = __HELIOS_PATH__
 
@@ -28,6 +28,22 @@ function tokens(messages: readonly unknown[] = []) {
 		tokens_cached += (m.usage.cacheCreationInputTokens ?? 0) + (m.usage.cacheReadInputTokens ?? 0)
 	}
 	return { tokens_in, tokens_out, tokens_cached }
+}
+
+/**
+ * Names the skills the turn loaded with Amp's skill tool. helios looks each
+ * up on this computer and keeps only its name and where it is installed.
+ */
+function skills(messages: readonly unknown[] = []) {
+	const names: string[] = []
+	for (const m of messages as { role?: string; content?: unknown }[]) {
+		if (m?.role !== 'assistant' || !Array.isArray(m.content)) continue
+		for (const c of m.content as { type?: string; name?: string; input?: { name?: unknown } }[]) {
+			const name = c?.input?.name
+			if (c?.type === 'tool_use' && c.name === 'skill' && typeof name === 'string' && !names.includes(name)) names.push(name)
+		}
+	}
+	return names
 }
 
 export default function (amp: PluginAPI) {
@@ -58,5 +74,5 @@ export default function (amp: PluginAPI) {
 		return {}
 	})
 	// A turn that was stopped ends here too, with the tokens it used until then.
-	amp.on('agent.end', (e) => record('agent.end', e.thread.id, '', tokens(e.messages)))
+	amp.on('agent.end', (e) => record('agent.end', e.thread.id, '', { ...tokens(e.messages), skills: skills(e.messages) }))
 }

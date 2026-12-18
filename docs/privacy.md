@@ -8,7 +8,7 @@ helios reads timestamps, token counts, line counts, and working folders from you
 
 Prompt text is read only in memory, to count recognized words and spot repeats. It is never stored, printed, or uploaded.
 
-From Claude Code's logs, helios also reads which skills each turn loaded, and checks them against the skills on this computer.
+From Claude Code's and Codex's logs, and the transcript another tool's turn-end hook names, helios also reads which [skills](skills.md) each turn loaded, and checks them against the skills on this computer. Windsurf writes its transcripts to `~/.windsurf/transcripts` for helios's hook.
 
 From [Zed](zed.md)'s log, helios reads only the lines that say a message was sent, a turn ended, or how many tokens a model call used. Those lines hold no prompt text.
 
@@ -18,7 +18,7 @@ To recognize a project's own words, helios saves the words in its files to the d
 
 Hooks and plugins, including Amp's cloud plugin, send your site each prompt's time, session, folder, repository, word counts, and a fingerprint for spotting repeats. Never its text.
 
-`helios sync` sends each skill Claude Code loaded by name and where it's from: personal, project, or plugin. Never its path, contents, arguments, or a list of installed skills.
+Hooks and `helios sync` send each skill a turn loaded by name and where it's from: personal, project, or plugin. Never its path, contents, arguments, or a list of installed skills.
 
 `helios sync` sends each of your commits' ID, time, and lines added and removed. Never its message or code. For a GitHub repository, the site asks GitHub whether those commits exist, even if the repository is private.
 

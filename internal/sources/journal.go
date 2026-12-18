@@ -58,6 +58,10 @@ func AppendJournal(dir string, ev JournalEvent) error {
 
 const lastEventTail = 256 << 10
 
+// LastJournalEvent is the last event the journal holds for a session of
+// tool, near the end of the file for the month of at. A usage record, which
+// only notes what a turn used, is not one: what came before it decides
+// whether a turn was left open or a turn end is stray.
 func LastJournalEvent(dir string, at time.Time, tool, session string) (JournalEvent, bool) {
 	var last JournalEvent
 	f, err := os.Open(filepath.Join(dir, "events-"+at.UTC().Format("2006-01")+".jsonl"))
@@ -72,7 +76,7 @@ func LastJournalEvent(dir string, at time.Time, tool, session string) (JournalEv
 	lines := bytes.Split(b, []byte("\n"))
 	for i := len(lines) - 1; i >= 0; i-- {
 		var ev JournalEvent
-		if json.Unmarshal(lines[i], &ev) == nil && ev.Tool == tool && ev.Session == session {
+		if json.Unmarshal(lines[i], &ev) == nil && ev.Tool == tool && ev.Session == session && ev.Event != "usage" {
 			return ev, true
 		}
 	}
@@ -241,6 +245,7 @@ func (j *journal) add(ev JournalEvent, path string) {
 	if !ev.Human {
 		e.In, e.Out, e.Cached = max(0, ev.In), max(0, ev.Out), max(0, ev.Cached)
 		e.Added, e.Removed = max(0, ev.Added), max(0, ev.Removed)
+		e.Skills = ev.Skills
 		r.Events = append(r.Events, e)
 		return
 	}

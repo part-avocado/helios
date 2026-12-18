@@ -20,6 +20,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 - [Sync](sync.md)
 - [Lines of code](lines.md)
 - [Tokens](tokens.md)
+- [Skills](skills.md)
 
 ## Editors & agents
 

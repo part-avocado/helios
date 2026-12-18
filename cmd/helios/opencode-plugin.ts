@@ -10,7 +10,7 @@ const before: string[] = __HELIOS_ARGS__
 
 // Hand the event to helios, which scores the prompt and keeps only the
 // counts. Failures are ignored so OpenCode is never blocked.
-const record = (event: string, sessionID: string, cwd: string, prompt = '') =>
+const record = (event: string, sessionID: string, cwd: string, prompt = '', skills: string[] = []) =>
 	new Promise<void>((resolve) => {
 		try {
 			const child = spawn(helios, [...before, 'hook', 'opencode', '-event', event], { cwd: cwd || undefined, stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true })
@@ -19,7 +19,7 @@ const record = (event: string, sessionID: string, cwd: string, prompt = '') =>
 			child.on('error', done) // helios was moved or uninstalled
 			child.on('close', done)
 			child.stdin.on('error', () => {})
-			child.stdin.end(JSON.stringify({ session_id: sessionID, cwd, prompt }))
+			child.stdin.end(JSON.stringify({ session_id: sessionID, cwd, prompt, skills }))
 		} catch {
 			resolve()
 		}
@@ -78,7 +78,15 @@ export default {
 			const s = (await input.client.session.get({ path: { id } }).catch(() => undefined))?.data
 			return { sub: Boolean(s?.parentID), cwd: s?.directory ?? input.directory }
 		}
+		// The names of the skills each session's turn loaded, sent with its end.
+		const loaded = new Map<string, string[]>()
 		return {
+			'tool.execute.before': async (i: { tool: string; sessionID: string }, o: { args?: { name?: unknown } }) => {
+				const name = o.args?.name
+				if (i.tool !== 'skill' || typeof name !== 'string') return
+				const names = loaded.get(i.sessionID) ?? []
+				if (!names.includes(name)) loaded.set(i.sessionID, [...names, name])
+			},
 			// Each message a person sends; the parts OpenCode adds itself are synthetic.
 			'chat.message': async (i: { sessionID: string }, o: { parts: { type: string; text?: string; synthetic?: boolean }[] }) => {
 				const text = o.parts.filter((p) => p.type === 'text' && !p.synthetic).map((p) => p.text ?? '').join('\n')
@@ -89,8 +97,10 @@ export default {
 			event: async ({ event }: { event: { type: string; properties?: { sessionID?: string } } }) => {
 				const id = event.properties?.sessionID
 				if (event.type !== 'session.idle' || !id) return
+				const skills = loaded.get(id) ?? []
+				loaded.delete(id)
 				const s = await session(id)
-				if (!s.sub) await record('turn_end', id, s.cwd)
+				if (!s.sub) await record('turn_end', id, s.cwd, '', skills)
 			},
 		}
 	},

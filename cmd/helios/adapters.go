@@ -83,8 +83,11 @@ var harnesses = []harness{
 	}},
 	{Tool: "qwen", Name: "Qwen Code", Names: []string{"qwen", "qwen-code", "qwencode"}, Kinds: claudeEvents},
 	// Windsurf's Cascade names its event in agent_action_name (windsurf.go).
+	// Its turn's transcript comes after the turn's end, for the skills the
+	// turn loaded, a kind of helios's own.
 	{Tool: "windsurf", Name: "Windsurf", Names: []string{"windsurf", "cascade"}, Kinds: map[string]string{
 		"pre_user_prompt": "prompt", "post_cascade_response": "turn_end", "post_write_code": "edit",
+		"post_cascade_response_with_transcript": "skills",
 	}},
 	// Cline runs a hook file per event, which passes the event with -event
 	// (cline.go). Its VS Code extension reads a hook's stdout as JSON.
