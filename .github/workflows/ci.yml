@@ -116,6 +116,8 @@ jobs:
         if: runner.os != 'Windows'
         env:
           HELIOS_NO_MODIFY_PATH: ""
+          # This step checks install and uninstall, not signing in.
+          HELIOS_NO_LOGIN: "1"
         run: |
           export HOME="$RUNNER_TEMP/home" SHELL=/bin/bash
           mkdir -p "$HOME/.claude"

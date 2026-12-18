@@ -95,6 +95,7 @@ func TestSetupSignsIn(t *testing.T) {
 	t.Setenv("HELIOS_NO_LOGIN", "")
 	t.Setenv("HELIOS_DATA_DIR", t.TempDir())
 	stdin, _ := os.CreateTemp(t.TempDir(), "stdin") // not a terminal
+	defer stdin.Close() // Windows can't delete the temp folder while it is open
 	defer func(old *os.File) { os.Stdin = old }(os.Stdin)
 	os.Stdin = stdin
 
