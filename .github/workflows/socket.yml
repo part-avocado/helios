@@ -26,5 +26,13 @@ jobs:
       - env:
           SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
           GH_API_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || 0 }}
-        run: socketcli --target-path "$GITHUB_WORKSPACE" --scm github --pr-number "$PR_NUMBER"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        # Only a pull request has comments to read and write. On a push,
+        # --scm github reads the comments of pull request 0 once a dependency
+        # file changes, which fails, so a push scans without it.
+        run: |
+          if [ -n "$PR_NUMBER" ]; then
+            socketcli --target-path "$GITHUB_WORKSPACE" --scm github --pr-number "$PR_NUMBER"
+          else
+            socketcli --target-path "$GITHUB_WORKSPACE"
+          fi
