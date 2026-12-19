@@ -350,6 +350,10 @@ class ApplicationController < ActionController::API
     when "GET /bans" then return json(bans: Staff.bans)
     when "POST /bans" then return json(Staff.issue_ban(actor, json_body))
     end
+    if method == "POST" && (m = %r{\A/entries/(\d{1,15})/dismiss\z}.match(path))
+      Review.dismiss(actor, m[1].to_i)
+      return json({})
+    end
     if method == "DELETE" && path.start_with?("/team/")
       Staff.remove_reviewer(actor, rest.call("/team/"))
       return json({})

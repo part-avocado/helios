@@ -90,6 +90,21 @@ module Review
       "findings" => e["refusal"].to_s != "" ? [] : AccountLog.findings(e), "remarks" => AccountLog.remarks(e))
   end
 
+  # dismiss clears the flag of one flagged log row, in the database or its
+  # archive, and notes who dismissed it and when. Reviewers then see it as a
+  # row that was never flagged; neoadmins and superadmins see who dismissed it.
+  def dismiss(actor, id)
+    at = Helios.now_ms
+    return if DB.run("UPDATE account_log SET flagged = 0, dismissed_by = ?, dismissed_at = ? WHERE id = ? AND flagged = 1", actor.slack_id, at, id) > 0
+    a = DB.first("SELECT key FROM log_archives WHERE first_id <= ?1 AND last_id >= ?1", id)
+    rows = a ? AccountLog.read_archive(a[:key]) : []
+    row = rows.find { |r| r["id"] == id && r["flagged"] == 1 }
+    raise Refusal.new(404, "No flagged entry #{id}.") unless row
+    row.merge!("flagged" => 0, "dismissed_by" => actor.slack_id, "dismissed_at" => at)
+    AccountLog.write_archive(a[:key], rows)
+    DB.run("UPDATE log_archives SET flagged = flagged - 1 WHERE key = ? AND flagged > 0", a[:key])
+  end
+
   # full_log returns everything in one person's log that the filter in params asks for (see AccountLog.filter).
   def full_log(params)
     who = lookup(params)

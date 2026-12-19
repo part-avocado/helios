@@ -954,9 +954,10 @@ function entry(e) {
 			<span class="num">${gone || (e.refusal && !e.engaged_seconds) ? '' : dur(e.engaged_seconds)}${change == null ? '' : ` <span class="muted">(${signed(change)})</span>`}</span>
 			<time datetime="${iso(e.at)}" title="${esc(ago(e.at))}">${esc(exact(e.at))}</time>
 		</div>
-		${e.findings.map((f) => `<p class="finding">${esc(f)}</p>`).join('')}
+		${findings(e)}
 		${e.refusal ? `<p class="${e.flagged ? 'finding' : 'remark'}">${esc(e.refusal)}</p>` : ''}
 		${e.remarks.map((r) => `<p class="remark">${esc(r)}</p>`).join('')}
+		${dismissal(e)}
 		${held || e.has_report ? `<p class="held">${held}${e.has_report ? `${held ? ' - ' : ''}<a href="/api/review/report?entry=${e.id}" target="_blank" rel="noopener" title="Original report with all work blocks">Full report</a>` : ''}</p>` : ''}
 		<details><summary>Details</summary>
 			<dl>${raw.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -965,6 +966,15 @@ function entry(e) {
 			${d && !d.full && d.days && !d.days.length ? '<p class="remark">No days changed since last report</p>' : ''}
 		</details>
 	</li>`
+}
+
+// findings draws what the server found in an entry, no longer as a warning once it is dismissed.
+const findings = (e) => e.findings.map((f) => `<p class="${e.dismissed_at ? 'remark' : 'finding'}">${esc(f)}</p>`).join('')
+
+// dismissal draws a flagged entry's Dismiss button, or who dismissed it and when.
+function dismissal(e) {
+	if (e.dismissed_at) return `<p class="remark">Dismissed by <code>${esc(e.dismissed_by)}</code> <time datetime="${new Date(e.dismissed_at).toISOString()}" title="${esc(exact(e.dismissed_at))}">${esc(ago(e.dismissed_at))}</time></p>`
+	return e.flagged ? `<p><button class="btn small" type="button" data-dismiss="${e.id}">Dismiss</button></p>` : ''
 }
 
 // rewriteEntry draws a forced sync that changed records the site already
@@ -980,8 +990,9 @@ function rewriteEntry(e) {
 			<span class="num">${plural(d.replaced ?? 0, 'record')} replaced</span>
 			<time datetime="${iso}" title="${esc(ago(e.at))}">${esc(exact(e.at))}</time>
 		</div>
-		${e.findings.map((f) => `<p class="finding">${esc(f)}</p>`).join('')}
+		${findings(e)}
 		${e.remarks.map((r) => `<p class="remark">${esc(r)}</p>`).join('')}
+		${dismissal(e)}
 		${d.days?.length ? `<details><summary>Details</summary><dl>
 			<div><dt>received</dt><dd>${esc(iso)}</dd></div>
 			<div><dt>helios</dt><dd>${esc(e.helios_version || 'unknown')}</dd></div>
@@ -1349,6 +1360,7 @@ async function keyList() {
 		['GET /api/review/log?slack=…', 'Full or filtered account log'],
 		['GET /api/review/entries?id=…', 'Up to 200 entries per page. Filters: show (flagged or refused), computer (comma-separated IDs), from and to (Unix ms), order (newest or oldest). For before or after, use the previous page’s “more” value.'],
 		['GET /api/review/report?entry=… or ?computer=…', 'Full report as signed'],
+		['POST /api/review/entries/12/dismiss', 'Dismiss a flagged entry'],
 		['GET /api/review/team', 'Reviewers and team changes'],
 		['POST /api/review/team', 'Add a reviewer: {"slack_id", "level", "note"}.'],
 		['DELETE /api/review/team/U012ABCDEF', 'Remove reviewer'],
@@ -1487,6 +1499,7 @@ view.addEventListener('click', async (e) => {
 		drawCrew()
 	}
 	if ('lift' in d && confirm('Lift this ban?')) act(btn, () => send('DELETE', '/bans/' + d.lift))
+	if ('dismiss' in d && confirm('Dismiss this flag? Reviewers will see the entry as not flagged.')) act(btn, () => send('POST', `/entries/${d.dismiss}/dismiss`))
 	if ('revoke' in d && confirm(`Revoke "${d.name}" immediately?`)) act(btn, () => send('DELETE', '/keys/' + d.revoke))
 	// A project chart's series, on or off, remembered for the next project.
 	if ('series' in d && drawn) {
