@@ -32,8 +32,13 @@ func runLogin(args []string) {
 	var err error
 	if *server != "" {
 		srv, err = checkServer(*server)
-	} else if srv, err = serverURL(""); err != nil {
-		err = errors.New(txtLoginNameSite)
+	} else if srv, err = serverURL(""); errors.Is(err, errNoServer) {
+		srv, err = defaultSite, nil
+		if os.Getenv("HELIOS_KEY") != "" {
+			// As in setup: the key may belong to another site, and it would go
+			// to defaultSite once this login remembers it.
+			err = errors.New(txtSetupKeyNoSite)
+		}
 	}
 	check(err)
 	open := openBrowser

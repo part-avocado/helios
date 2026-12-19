@@ -109,7 +109,7 @@ Setup:
   helios report             report a problem
 
 Account:
-  helios login -server URL  connect this computer
+  helios login              connect this computer
   helios sync               send totals (never text)
 
 Install:
@@ -189,8 +189,7 @@ const (
 	txtSetupProjectOnly  = "helios setup: -project doesn't support %s\n"
 	txtSetupLooking      = "Looking for tools...\n\n"
 	txtSetupSignIn       = "Sign in to %s to continue. New here? Signing in makes your account.\n\n"
-	txtSetupAskSite      = "Sign in to continue.\nYour helios site, such as https://helios.example.org: "
-	txtSetupNoSite       = "sign in first: run `helios setup -server https://your-site` in a terminal"
+	txtSetupKeyNoSite    = "HELIOS_KEY is set but no site is: set HELIOS_SERVER to the site the key is from, or pass -server URL"
 	txtSetupNoKey        = "sign in to %s first: run `helios setup` in a terminal, or set HELIOS_KEY to a sync key from Settings"
 	txtSetupUnreadable   = "\n  Could not read %s (`helios -verbose` lists them)\n"
 	txtSetupJournal      = "\n  Hook journal: %s from %s, in %s\n"
@@ -398,10 +397,9 @@ const txtKeyDamaged = "%s is damaged; delete it to make a new account key"
 
 // helios login (login.go).
 const (
-	txtLoginUsage = "Usage: helios login -server https://your-site\n" +
+	txtLoginUsage = "Usage: helios login [-server https://your-site]   default https://helios.partavocado.cc\n" +
 		"\n"
 	txtFlagLoginServer = "your helios site, e.g. https://helios.example.org (remembered)"
-	txtLoginNameSite   = "no site given. Run `helios login -server https://your-site` or copy the command from Settings, Setup"
 	txtLoginConnected  = "Connected to %s's account on %s.\n\n"
 	txtLoginEnvKey     = "HELIOS_KEY is set, so helios ignores this login's key. Unset it or set a sync key from Settings, then run `helios sync`."
 	txtLoginDoctorTip  = "\nCheck with `helios doctor`.\n"
@@ -432,7 +430,7 @@ const (
 	txtAutoSyncOff = "Auto-sync off; run `helios sync` to send tokens, lines, and commits.\n"
 
 	txtBadServer     = "-server %q: use a URL such as https://helios.example.org"
-	txtNoServer      = "no site set; run `helios login -server https://your-site`"
+	txtNoServer      = "no site set; run `helios login` to sign in to https://helios.partavocado.cc or another site"
 	txtSyncBusy      = "another sync is running"
 	txtSyncNotFound  = "no helios site at %s (%w); if it moved, run `helios login -server` with the new address"
 	txtDryRunSummary = "Would send %s, and these computer details: %s\nDry run: nothing sent.\n"

@@ -145,6 +145,18 @@ func TestE2E(t *testing.T) {
 		t.Fatalf("setup did not install a hook running %s:\n%s", exe, settings)
 	}
 
+	// With a key in the environment but no site, login refuses before
+	// signing in anywhere: the key may be another site's, and remembering
+	// the default site would send it there.
+	keyOnly := exec.Command(exe, "login", "-no-open")
+	keyOnly.Env, keyOnly.Dir = append(env, "HELIOS_KEY=tdk_other"), project
+	if out, err := keyOnly.CombinedOutput(); err == nil || !strings.Contains(string(out), "HELIOS_SERVER") {
+		t.Fatalf("login with only HELIOS_KEY: %v\n%s", err, out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "data", "server")); err == nil {
+		t.Fatal("login with only HELIOS_KEY remembered a site")
+	}
+
 	// login prints a code; the person types it on the site and allows the
 	// computer it names. helios then keeps the key and syncs, and never
 	// shows the key.

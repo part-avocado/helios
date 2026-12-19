@@ -17,7 +17,7 @@ helios login -server https://your-site
 2. Sign in and type the code.
 3. Check the source ID matches your terminal, then choose **Connect**.
 
-helios saves a sync key for this computer and syncs. Settings, Setup on the site shows this command with your site filled in.
+helios saves a sync key for this computer and syncs. Settings, Setup on the site shows this command with your site filled in. Without `-server`, and with no site remembered, `helios login` signs in to `https://helios.partavocado.cc`.
 
 A code lasts 10 minutes, works once, and must be typed. A link can't connect a computer, so nobody can send you one that connects their computer to your account.
 

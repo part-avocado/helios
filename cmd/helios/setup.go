@@ -272,7 +272,7 @@ func runSetup(args []string) {
 // signIn makes sure this computer is connected to an account before setup
 // changes anything. Without a sync key for the site, it runs login's code
 // flow, where a person new to the site signs up. The site is -server, else
-// $HELIOS_SERVER or the remembered one, else asked for on the terminal. It
+// $HELIOS_SERVER or the remembered one, else defaultSite. It
 // reports whether it signed in just now. HELIOS_NO_LOGIN skips it, for tests.
 func signIn(set string, open func(string)) (bool, error) {
 	if os.Getenv("HELIOS_NO_LOGIN") != "" {
@@ -284,8 +284,10 @@ func signIn(set string, open func(string)) (bool, error) {
 	}
 	switch {
 	case errors.Is(err, errNoServer):
-		if srv, err = askSite(); err != nil {
-			return false, err
+		srv = defaultSite
+		if os.Getenv("HELIOS_KEY") != "" {
+			// The key may belong to another site; never send it to defaultSite unasked.
+			return false, errors.New(txtSetupKeyNoSite)
 		}
 	case err != nil:
 		return false, err
@@ -305,24 +307,6 @@ func signIn(set string, open func(string)) (bool, error) {
 		return false, err
 	}
 	return true, nil
-}
-
-// askSite asks on the terminal which helios site to sign in to.
-func askSite() (string, error) {
-	if !terminal() {
-		return "", errors.New(txtSetupNoSite)
-	}
-	fmt.Print(txtSetupAskSite)
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	site := strings.TrimSpace(line)
-	if err != nil || site == "" {
-		fmt.Println()
-		return "", errors.New(txtSetupNoSite)
-	}
-	if !strings.Contains(site, "://") {
-		site = "https://" + site
-	}
-	return checkServer(site)
 }
 
 // terminal reports whether standard input is a terminal to ask on. The null

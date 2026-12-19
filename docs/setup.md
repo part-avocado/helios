@@ -10,7 +10,7 @@
 
 ## Signing in
 
-Setup needs an account and changes nothing until this computer is signed in. The first time, it asks for your site's address, or takes it from `-server https://your-site` or `HELIOS_SERVER`. Then it prints a code to type on the site, as [`helios login`](sync.md) does. Signing in to a site for the first time makes your account there. Once you're in, setup syncs the past year. Later runs use the remembered site and key and don't ask again. Without a terminal, or on a cloud machine, nobody is there to type the code, so setup stops at once unless `HELIOS_KEY` holds a sync key. `-remove-hooks`, `-project`, and the `-auto-update` and `-auto-sync` flags on their own don't need an account.
+Setup needs an account and changes nothing until this computer is signed in. The first time, it takes your site from `-server https://your-site` or `HELIOS_SERVER`, else uses `https://helios.partavocado.cc`. Then it prints a code to type on the site, as [`helios login`](sync.md) does. Signing in to a site for the first time makes your account there. Once you're in, setup syncs the past year. Later runs use the remembered site and key and don't ask again. Without a terminal, or on a cloud machine, nobody is there to type the code, so setup stops at once unless `HELIOS_KEY` holds a sync key. `-remove-hooks`, `-project`, and the `-auto-update` and `-auto-sync` flags on their own don't need an account.
 
 ## Automatic updates and sync
 

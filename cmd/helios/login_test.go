@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -88,11 +89,12 @@ func TestLogin(t *testing.T) {
 	}
 }
 
-// Setup changes nothing until this computer is signed in: with no site to
-// ask, it stops; with a site and no key, it signs in there and remembers the
-// key, unless no one is at a terminal to allow it, when it stops at once
-// rather than wait for the code to expire; with a key, it goes on without
-// asking the site.
+// Setup changes nothing until this computer is signed in: with no site set,
+// it picks defaultSite (and here stops, with no terminal), but a key in the
+// environment, which may be another site's, needs HELIOS_SERVER; with a site
+// and no key, it signs in there and remembers the key, unless no one is at a
+// terminal to allow it, when it stops at once rather than wait for the code
+// to expire; with a key, it goes on without asking the site.
 func TestSetupSignsIn(t *testing.T) {
 	t.Setenv("HELIOS_NO_LOGIN", "")
 	t.Setenv("HELIOS_DATA_DIR", t.TempDir())
@@ -101,9 +103,17 @@ func TestSetupSignsIn(t *testing.T) {
 	defer func(old *os.File) { os.Stdin = old }(os.Stdin)
 	os.Stdin = stdin
 
-	if signed, err := signIn("", nil); signed || err == nil || !strings.Contains(err.Error(), "sign in first") {
-		t.Fatalf("no site: signed=%v err=%v, want a refusal", signed, err)
+	if signed, err := signIn("", nil); signed || err == nil || !strings.Contains(err.Error(), defaultSite) {
+		t.Fatalf("no site: signed=%v err=%v, want a refusal naming %s", signed, err, defaultSite)
 	}
+	t.Setenv("HELIOS_KEY", "tdk_env")
+	if signed, err := signIn("", nil); signed || err == nil || !strings.Contains(err.Error(), "HELIOS_SERVER") {
+		t.Fatalf("no site, key in env: signed=%v err=%v, want a refusal asking for HELIOS_SERVER", signed, err)
+	}
+	if _, err := os.Stat(filepath.Join(dataDir(), "server")); err == nil {
+		t.Fatal("no site, key in env: remembered a site, so the key would go to it")
+	}
+	t.Setenv("HELIOS_KEY", "")
 
 	var logins atomic.Int32
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

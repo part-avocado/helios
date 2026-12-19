@@ -28,6 +28,9 @@ const (
 	syncLockStale = 10 * time.Minute
 )
 
+// defaultSite is the site login and setup sign in to when none is set.
+const defaultSite = "https://helios.partavocado.cc"
+
 // checkServer returns -server's URL without a trailing slash, or why it isn't one.
 func checkServer(set string) (string, error) {
 	u, err := url.Parse(set)

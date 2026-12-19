@@ -9,6 +9,8 @@
 #   HELIOS_NO_MODIFY_PATH=1     don't add the install dir to your shell profile
 #   HELIOS_NO_SETUP=1           don't run `helios setup` afterwards
 #   HELIOS_SERVER=<url>         the helios site `helios setup` signs in to
+#                                 (default https://helios.partavocado.cc, but required
+#                                 when HELIOS_KEY is set)
 #   HELIOS_CLOUD=1              for a cloud environment or Codespace: set up Claude Code
 #                                 and every other tool found, without asking. Also set
 #                                 HELIOS_SERVER and HELIOS_KEY as secrets there; hooks
@@ -126,7 +128,7 @@ main() {
 
 	if [ -z "${HELIOS_NO_SETUP:-}" ]; then
 		say ""
-		# When piped from curl, stdin is this script, so setup asks for the site on the terminal instead.
+		# When piped from curl, stdin is this script, so setup signs in on the terminal instead.
 		case "$(printf '%s' "${HELIOS_CLOUD:-}" | tr '[:upper:]' '[:lower:]')" in 1 | true) cloud=1 ;; *) cloud= ;; esac
 		if [ -n "$cloud" ]; then
 			if [ -z "${HELIOS_SERVER:-}" ] || [ -z "${HELIOS_KEY:-}" ]; then
@@ -141,7 +143,9 @@ main() {
 		elif (exec </dev/tty) 2>/dev/null; then
 			"$target" setup </dev/tty || true
 		else
-			# No terminal to ask on: without HELIOS_SERVER, setup says to sign in and changes nothing.
+			# No terminal to type the sign-in code on: unless this computer already has a site and
+			# a sync key (remembered, or from HELIOS_SERVER and HELIOS_KEY), setup says what is
+			# missing and changes nothing.
 			"$target" setup </dev/null || true
 		fi
 	fi
