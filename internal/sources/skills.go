@@ -361,16 +361,24 @@ func toolHomes() []string {
 // tool homes besides toolHomes.
 func skillOwner(owner string, homes ...string) string {
 	home, _ := os.UserHomeDir()
+	// The folder and the homes are each taken as written and with links
+	// resolved, as on macOS, whose temporary folders are links to /private.
+	owners := []string{owner}
+	if real, err := filepath.EvalSymlinks(owner); err == nil && real != owner {
+		owners = append(owners, real)
+	}
 	under := func(base string) []string {
-		rel, err := filepath.Rel(base, owner)
-		if base == "" || err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return nil
+		for _, o := range owners {
+			rel, err := filepath.Rel(base, o)
+			if base == "" || err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+				continue
+			}
+			return strings.Split(filepath.ToSlash(rel), "/")
 		}
-		return strings.Split(filepath.ToSlash(rel), "/")
+		return nil
 	}
 	var dirs []string
 	for _, d := range append(toolHomes(), homes...) {
-		// A tool writes a home's real path, as Codex does, past any link to it.
 		if real, err := filepath.EvalSymlinks(d); d != "" && err == nil && real != d {
 			dirs = append(dirs, real)
 		}

@@ -647,7 +647,13 @@ func TestPaseoRelayed(t *testing.T) {
 // runs, and one the skills.read tool reads, each once a turn, from the Codex
 // home its log was found in as well, even through a link to it.
 func TestCodexSkillLoads(t *testing.T) {
-	project, other := t.TempDir(), filepath.Join(t.TempDir(), "Work Codex")
+	// The other home is under a linked folder, as macOS's temporary folders
+	// are, so a path can be written with or without the link resolved.
+	project, parent := t.TempDir(), filepath.Join(t.TempDir(), "tmp")
+	if err := os.Symlink(t.TempDir(), parent); err != nil {
+		t.Skip("no symlinks here")
+	}
+	other := filepath.Join(parent, "Work Codex")
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("CODEX_HOME", "")
