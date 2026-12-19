@@ -42,7 +42,8 @@ module Avatar
     res = Http.get("#{lookup.sub(%r{/+\z}, "")}/users/#{slack_id}", timeout: 3)
     return found unless res.ok?
     body = res.json || {}
-    found[:picture] ||= picture_url(body["image"])
+    # cachet names the picture imageUrl; older versions of it, and lookups like it, name it image.
+    found[:picture] ||= picture_url(body["imageUrl"] || body["image"])
     # For a Slack ID it can't find, cachet answers 202 with the name "Unknown".
     found[:name] ||= slack_name(body["displayName"]) if res.status == 200
     found

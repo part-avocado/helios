@@ -38,8 +38,8 @@ const fake = createServer(async (req, res) => {
 	}
 	// A stand-in for the Slack lookup: everyone has a Slack name unlike the name Hack Club Auth gives, and
 	// Ada and Evil have Slack pictures, one of them on a host pictures may not come from.
-	if (req.url === '/users/UADA') return reply({ displayName: '<i>ada</i>', image: 'https://avatars.slack-edge.com/2026/ada_192.png' })
-	if (req.url === '/users/UEVIL') return reply({ displayName: '<i>evil</i>', image: 'https://evil.example/ada.png' })
+	if (req.url === '/users/UADA') return reply({ displayName: '<i>ada</i>', imageUrl: 'https://avatars.slack-edge.com/2026/ada_192.png' })
+	if (req.url === '/users/UEVIL') return reply({ displayName: '<i>evil</i>', imageUrl: 'https://evil.example/ada.png' })
 	if (req.url?.startsWith('/users/U')) return reply({ displayName: `<i>${req.url.slice('/users/U'.length).toLowerCase()}</i>` })
 	// A stand-in for GitHub's API: kid/site is public and has the commits in githubDates, kid/secret is private.
 	if (req.url === '/repos/kid/site') return reply({ private: false })
