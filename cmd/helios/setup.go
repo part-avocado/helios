@@ -69,6 +69,13 @@ func runSetup(args []string) {
 		fmt.Fprintln(os.Stderr, txtSetupErrPrefix, err)
 		os.Exit(2)
 	}
+	// `setup -auto-update off` only changes that setting: no sign-in, no tools.
+	autosOnly := len(only) == 0
+	fs.Visit(func(f *flag.Flag) { autosOnly = autosOnly && strings.HasPrefix(f.Name, "auto-") })
+	if autosOnly && (*autoUpdate != "" || *autoSync != "") {
+		fmt.Print(strings.TrimPrefix(autoStatus(), "\n"))
+		return
+	}
 	want := func(tool string) bool { return len(only) == 0 || only[tool] }
 	if *project {
 		for tool := range only {
@@ -282,6 +289,12 @@ func signIn(set string, open func(string)) (bool, error) {
 			return false, nil
 		}
 	}
+	// The code flow waits up to 10 minutes for a person to allow it, so it
+	// starts only where one is at the terminal: not on a cloud machine, or
+	// in an installer or app that runs setup without one.
+	if cloudFlag() != "" || !terminal() {
+		return false, fmt.Errorf(txtSetupNoKey, srv)
+	}
 	fmt.Printf(txtSetupSignIn, srv)
 	if _, err := connect(srv, open); err != nil {
 		return false, err
@@ -307,10 +320,16 @@ func askSite() (string, error) {
 	return checkServer(site)
 }
 
-// terminal reports whether standard input is a terminal to ask on.
-func terminal() bool {
+// terminal reports whether standard input is a terminal to ask on. The null
+// device is a character device too, so it is ruled out by name. It is a
+// variable so tests can stand in for a person at a terminal.
+var terminal = func() bool {
 	st, err := os.Stdin.Stat()
-	return err == nil && st.Mode()&os.ModeCharDevice != 0
+	if err != nil || st.Mode()&os.ModeCharDevice == 0 {
+		return false
+	}
+	null, err := os.Stat(os.DevNull)
+	return err != nil || !os.SameFile(st, null)
 }
 
 // hookTool is a tool setup finds by its folder and records through hooks,

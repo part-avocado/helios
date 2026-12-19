@@ -191,6 +191,7 @@ const (
 	txtSetupSignIn       = "Sign in to %s to continue. New here? Signing in makes your account.\n\n"
 	txtSetupAskSite      = "Sign in to continue.\nYour helios site, such as https://helios.example.org: "
 	txtSetupNoSite       = "sign in first: run `helios setup -server https://your-site` in a terminal"
+	txtSetupNoKey        = "sign in to %s first: run `helios setup` in a terminal, or set HELIOS_KEY to a sync key from Settings"
 	txtSetupUnreadable   = "\n  Could not read %s (`helios -verbose` lists them)\n"
 	txtSetupJournal      = "\n  Hook journal: %s from %s, in %s\n"
 	txtSetupNoGit        = "\n  No git; projects grouped by folder\n"

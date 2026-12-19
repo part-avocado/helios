@@ -90,12 +90,14 @@ func TestLogin(t *testing.T) {
 
 // Setup changes nothing until this computer is signed in: with no site to
 // ask, it stops; with a site and no key, it signs in there and remembers the
-// key; with a key, it goes on without asking the site.
+// key, unless no one is at a terminal to allow it, when it stops at once
+// rather than wait for the code to expire; with a key, it goes on without
+// asking the site.
 func TestSetupSignsIn(t *testing.T) {
 	t.Setenv("HELIOS_NO_LOGIN", "")
 	t.Setenv("HELIOS_DATA_DIR", t.TempDir())
 	stdin, _ := os.CreateTemp(t.TempDir(), "stdin") // not a terminal
-	defer stdin.Close() // Windows can't delete the temp folder while it is open
+	defer stdin.Close()                             // Windows can't delete the temp folder while it is open
 	defer func(old *os.File) { os.Stdin = old }(os.Stdin)
 	os.Stdin = stdin
 
@@ -116,6 +118,16 @@ func TestSetupSignsIn(t *testing.T) {
 		}
 	}))
 	defer ts.Close()
+	if _, err := signIn(ts.URL, nil); err == nil || logins.Load() != 0 {
+		t.Fatalf("no terminal: err=%v logins=%d, want a refusal before any login", err, logins.Load())
+	}
+	t.Setenv("HELIOS_CLOUD", "1")
+	defer func(old func() bool) { terminal = old }(terminal)
+	terminal = func() bool { return true }
+	if _, err := signIn(ts.URL, nil); err == nil || logins.Load() != 0 {
+		t.Fatalf("cloud machine: err=%v logins=%d, want a refusal before any login", err, logins.Load())
+	}
+	t.Setenv("HELIOS_CLOUD", "")
 	opened := ""
 	if signed, err := signIn(ts.URL+"/", func(u string) { opened = u }); !signed || err != nil || opened != ts.URL+"/connect" {
 		t.Fatalf("site without a key: signed=%v err=%v opened %q", signed, err, opened)
