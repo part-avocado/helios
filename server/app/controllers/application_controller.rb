@@ -310,6 +310,7 @@ class ApplicationController < ActionController::API
     end
 
     return json(name: actor.slack_name, slack_id: actor.slack_id, level: level, by_key: by_key) if call == "GET /me"
+    return reply(*Avatar.serve_staff(rest.("/avatar/"))) if method == "GET" && path.start_with?("/avatar/")
     return json(Review.stats(level, params)) if call == "GET /stats"
     return json(level == 2 ? Review.summary(params) : Review.person(actor, params)) if call == "GET /person"
     return json(Review.submissions(level, params)) if call == "GET /submissions"

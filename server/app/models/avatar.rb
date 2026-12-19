@@ -73,7 +73,24 @@ module Avatar
     raise none if owner.nil? || owner.avatar_url.to_s.empty?
     open = owner.profile_public && owner.avatar_public && !owner.ban
     raise none if !open && (Auth.session_user(request) rescue nil)&.id != owner.id
-    url = picture_url(owner.avatar_url) or raise none
+    # The address carries the picture's version. A public copy is kept an hour; a private one only by its owner's browser.
+    picture(owner.avatar_url, open ? "public, max-age=3600" : "private, max-age=86400", none)
+  end
+
+  # serve_staff answers GET /api/review/avatar/{slack_id} for anyone in the
+  # review app: the picture of the person with that Slack ID, shown next to
+  # their name whether or not their profile shows it. The address has no
+  # version, so a browser keeps it, or the lack of one, only an hour.
+  def serve_staff(slack_id)
+    none = Refusal.new(404, "No picture.", { "cache-control" => "private, max-age=3600" })
+    owner = slack_id.match?(/\A[UW][A-Z0-9]{2,30}\z/) ? Auth.load("u.slack_id = ?2", slack_id) : nil
+    raise none if owner.nil? || owner.avatar_url.to_s.empty?
+    picture(owner.avatar_url, "private, max-age=3600", none)
+  end
+
+  # picture fetches the picture at url and returns it as [status, headers, body], or raises none.
+  def picture(url, cache_control, none)
+    url = picture_url(url) or raise none
     # A copy is kept a day, so Slack is asked rarely.
     type, body = Rails.cache.fetch("avatar:#{url}", expires_in: 1.day, skip_nil: true) do
       res = Http.get(url, timeout: 5)
@@ -83,7 +100,6 @@ module Avatar
       nil
     end
     raise none unless body
-    # The address carries the picture's version. A public copy is kept an hour; a private one only by its owner's browser.
-    [200, { "content-type" => type, "cache-control" => open ? "public, max-age=3600" : "private, max-age=86400" }, body]
+    [200, { "content-type" => type, "cache-control" => cache_control }, body]
   end
 end

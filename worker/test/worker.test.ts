@@ -2285,6 +2285,11 @@ test('a Slack picture is found at sign-in and shown on the profile until its own
 	// A private profile hides it again.
 	await call('/api/profile', { method: 'POST', cookie: ada, origin: SITE, body: JSON.stringify({ public: false }) })
 	assert.equal((await call(`/api/avatar/${mine.handle}`)).status, 404)
+	// The review app shows it next to Ada's name all the same, to staff and no one else.
+	const forStaff = (init: Init = {}) => call('/api/review/avatar/UADA', init)
+	assert.equal((await forStaff()).status, 401)
+	assert.equal((await forStaff({ cookie: await signIn('stranger') })).status, 403)
+	assert.ok(![401, 403].includes((await forStaff({ cookie: await signIn('admin') })).status), 'staff may ask for it')
 	// A picture from any other host is never kept.
 	const evil = await signIn('evil')
 	assert.equal(((await (await call('/api/me', { cookie: evil })).json()) as { avatar: string | null }).avatar, null)

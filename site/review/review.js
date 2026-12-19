@@ -59,7 +59,19 @@ async function api(path, init) {
 const send = (method, path, body) => api(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
 const badge = (level) => `<span class="badge l${level}">${LEVELS[level]}</span>`
-const named = (name, slack) => `${name ? `<b>${esc(name)}</b> ` : ''}<code>${esc(slack)}</code>`
+// named draws a person: their Slack picture, then label (their Slack name
+// unless given), cut short when long, with the name and Slack ID on hover.
+// With no label, the Slack ID stands in. The first letter shows under the
+// picture, and alone when there is none.
+const named = (name, slack, label = name) => {
+	const shown = label || slack || '?'
+	const initial = [...shown].find((c) => /[\p{L}\p{N}]/u.test(c)) ?? '?'
+	const hover = [label, slack].filter(Boolean).join(' · ')
+	const pic = slack ? `<img src="/api/review/avatar/${encodeURIComponent(slack)}" alt="" loading="lazy" decoding="async">` : ''
+	return `<span class="who" title="${esc(hover)}"><span class="avatar" aria-hidden="true">${esc(initial)}${pic}</span>${label ? `<b>${esc(label)}</b>` : `<code>${esc(slack)}</code>`}</span>`
+}
+// A picture that fails to load (most often, the person has none) leaves the first letter under it.
+addEventListener('error', (e) => e.target instanceof HTMLImageElement && e.target.closest('.who') && e.target.remove(), true)
 const head = (title, extra = '') => `<div class="dash-head"><h1>${title}</h1>${extra}</div>`
 const notice = (title, text) => `<div class="empty"><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p></div>`
 // lookup is the search box at the top of a page. Whoever has the list of
@@ -90,6 +102,8 @@ const SLACK_ID = /^[UW][A-Z0-9]{4,}$/
 const wordsIn = (input) => (input?.value ?? '').toLowerCase().split(/\s+/).filter(Boolean)
 const holds = (p, words) => words.every((w) => `${p.name} ${p.slack_id}`.toLowerCase().includes(w))
 const personName = (p) => p.name || (p.deleted_at ? 'Deleted account' : 'No name')
+// listedName is what named shows for a person in a list: the Slack ID stands in for a missing name, except on a deleted account.
+const listedName = (p) => p.name || (p.deleted_at || !p.slack_id ? personName(p) : '')
 
 function greeting() {
 	const hour = new Date().getHours()
@@ -130,7 +144,7 @@ async function showFound(form) {
 	const table = view.querySelector('table.people')
 	const hits = table ? drawPeople() : !words.length ? [] : everyone.filter((p) => holds(p, words))
 	const rows = table ? [] : hits.slice(0, 8)
-		.map((p) => `<a role="option" href="#/person/id:${p.id}"><span class="grow"><b>${esc(personName(p))}</b>${p.slack_id ? ` <code>${esc(p.slack_id)}</code>` : ''}</span>${p.banned ? '<span class="badge banned">Banned</span>' : ''}${p.flagged ? `<span class="badge flagged">${num(p.flagged)} flagged</span>` : ''}<small>${dur(p.engaged_seconds)}</small></a>`)
+		.map((p) => `<a role="option" href="#/person/id:${p.id}"><span class="grow">${named(p.name, p.slack_id, listedName(p))}</span>${p.banned ? '<span class="badge banned">Banned</span>' : ''}${p.flagged ? `<span class="badge flagged">${num(p.flagged)} flagged</span>` : ''}<small>${dur(p.engaged_seconds)}</small></a>`)
 	const id = asSlackID(input.value)
 	if (!hits.length && SLACK_ID.test(id)) rows.push(`<a role="option" href="#/person/${encodeURIComponent(id)}"><span class="grow">Look up <code>${esc(id)}</code></span></a>`)
 	box.innerHTML = rows.join('') || '<p>No matches. Try a Slack ID.</p>'
@@ -162,7 +176,7 @@ function drawPeople() {
 	const list = everyone.filter((p) => holds(p, words) && (!listing.synced || p.synced_at))
 	if (ORDERS[listing.by][1]) list.sort(ORDERS[listing.by][1])
 	$('people-rows').innerHTML = list.map((p) => `<tr data-id="${p.id}"${p.banned ? ' class="is-banned"' : ''}>
-		<td><a href="#/person/id:${p.id}">${esc(personName(p))}</a>${p.banned ? ' <span class="badge banned">Banned</span>' : ''}</td>
+		<td><a href="#/person/id:${p.id}">${named(p.name, p.slack_id, listedName(p))}</a>${p.banned ? ' <span class="badge banned">Banned</span>' : ''}</td>
 		<td>${p.slack_id ? `<code>${esc(p.slack_id)}</code>` : '<span class="muted">none</span>'}</td>
 		<td>${dur(p.engaged_seconds)}</td><td>${p.computers}</td>
 		<td>${p.flagged ? `<a class="flag" href="#/person/id:${p.id}">${p.flagged}</a>` : '<span class="muted">0</span>'}</td>
@@ -825,7 +839,7 @@ function summaryView(b) {
 	const subs = b.submissions
 	return `<div class="review">
 		<a class="back" href="#/"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Find someone else</a>
-		${head(esc(name), `<span class="status"><button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button></span>${b.ban ? '<span class="badge banned">Banned</span>' : ''}`)}
+		${head(named(p.name, p.slack_id, name), `<span class="status"><button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button></span>${b.ban ? '<span class="badge banned">Banned</span>' : ''}`)}
 		${b.ban ? banBanner(b.ban) : ''}
 		<div class="stats">
 			<div class="stat"><div class="label">Witnessed, submitted</div><div class="value">${dur(subs.reduce((n, s) => n + s.witnessed_seconds, 0))}</div><div class="hint">reached the site as it happened</div></div>
@@ -851,7 +865,7 @@ async function submission(id) {
 	const back = p.id != null ? `#/person/id:${p.id}` : `#/person/${encodeURIComponent(p.slack_id)}`
 	const span = s.first_day === s.last_day ? dayName(s.first_day) : `${dayName(s.first_day)} – ${dayName(s.last_day)}`
 	const facts = [
-		['Person', `<a href="${back}">${esc(personName(p))}</a> <button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button>`],
+		['Person', `<a href="${back}">${named(p.name, p.slack_id, listedName(p))}</a> <button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button>`],
 		['Submitted', `<time title="${esc(new Date(s.submitted_at).toISOString())}">${esc(exact(s.submitted_at))}</time>`],
 		['Covers', s.from ? `From the submission of ${esc(exact(s.from))}` : 'Everything before it: the first submission of this project'],
 		...(s.project_key ? [['Project key', `<code>${esc(s.project_key)}</code>`]] : []),
@@ -1108,7 +1122,7 @@ function fullView(b) {
 	]
 	return `<div class="review">
 		<a class="back" href="#/people"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>All people</a>
-		${head(esc(name), `<span class="status">${p.slack_id ? `<button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button>` : 'No Slack ID'}</span>${banned ? '<span class="badge banned">Banned</span>' : ''}${lookup()}`)}
+		${head(named(p.name, p.slack_id, name), `<span class="status">${p.slack_id ? `<button type="button" class="copyable" data-copy="${esc(p.slack_id)}" title="Copy Slack ID"><code>${esc(p.slack_id)}</code></button>` : 'No Slack ID'}</span>${banned ? '<span class="badge banned">Banned</span>' : ''}${lookup()}`)}
 		${ban ? banBanner(ban) : ''}
 		${k.bar}
 		<div class="stats">
@@ -1192,7 +1206,7 @@ function drawCrew() {
 	$('crew-rows').innerHTML = list.map((r) => `<tr>
 		<td><div class="crew-name">${removable(r) ? `<input type="checkbox" data-pick="${esc(r.slack_id)}" aria-label="Select ${esc(r.name ?? r.slack_id)}">` : '<i></i>'}<span><a href="#/person/${encodeURIComponent(r.slack_id)}">${named(r.name, r.slack_id)}</a>${r.banned ? ' <span class="badge banned">Banned</span>' : ''}${r.name == null ? '<div class="sub">Never signed in</div>' : ''}</span></div></td>
 		<td>${badge(r.level)}</td>
-		<td>${r.level === 0 ? '<span class="muted">Set in <code>ADMINS</code></span>' : `<span title="${esc(exact(r.added_at))}">${esc(ago(r.added_at))}</span><div class="sub">by ${esc(r.added_by_name || r.added_by)}</div>`}</td>
+		<td>${r.level === 0 ? '<span class="muted">Set in <code>ADMINS</code></span>' : `<span title="${esc(exact(r.added_at))}">${esc(ago(r.added_at))}</span><div class="sub">by ${named(r.added_by_name, r.added_by)}</div>`}</td>
 		<td>${r.note ? esc(r.note) : ''}</td>
 		<td>${removable(r) ? `<button class="btn small danger" type="button" data-remove="${esc(r.slack_id)}" data-name="${esc(r.name ?? r.slack_id)}">Remove</button>` : ''}</td>
 	</tr>`).join('') || `<tr><td colspan="5" class="muted">No matches</td></tr>`
@@ -1666,7 +1680,7 @@ async function start() {
 		view.innerHTML = notice('Couldn’t open Review', e.message)
 		return
 	}
-	$('me').innerHTML = `<span>${esc(me.name || me.slack_id)}</span>${badge(me.level)}`
+	$('me').innerHTML = `${named(me.name, me.slack_id)}${badge(me.level)}`
 	for (const el of document.querySelectorAll('.rv-nav [data-min]')) el.hidden = me.level > Number(el.dataset.min)
 	for (const el of document.querySelectorAll('[data-keys]')) el.textContent = KEYS
 	// A new address is a new page, so it opens at its top.

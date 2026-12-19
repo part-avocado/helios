@@ -571,3 +571,13 @@ dialog.palette::backdrop { background: rgb(10 9 18 / 0.5); backdrop-filter: blur
 .pcut-out .pcut-edge::before { box-shadow: 0 0 0 1px var(--line-2), var(--card-shadow); }
 .pcut-band.moving { outline: 1px dashed var(--bad); }
 .pcut-tip { position: absolute; top: 30px; z-index: 2; padding: 2px 7px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font: 600 11.5px var(--sans); white-space: nowrap; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+
+/* A person, as named() draws them: their Slack picture, then their name or
+   Slack ID, cut short with an ellipsis when long. The full name and the
+   Slack ID show on hover. */
+.who { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; vertical-align: middle; }
+.who > .avatar { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--field); color: var(--field-text); font: 400 11px/1 var(--display); text-transform: uppercase; }
+.who > :is(b, code) { min-width: 0; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-head h1 .who { gap: 14px; }
+.dash-head h1 .who > .avatar { width: 40px; height: 40px; font-size: 18px; }
+.dash-head h1 .who > b { font-weight: inherit; max-width: 18ch; }
