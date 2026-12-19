@@ -44,10 +44,10 @@ Your submissions and their links are listed under **Submitted hours** on the Pro
 | Setup | Add a source, set up [Amp cloud threads](amp.md#amp-cloud), and manage sync keys. |
 | Profile | Your [public profile](#profile): handle, visibility, and a README badge. |
 | Sources | Each synced source and its last sync. Removing one drops its hours. |
-| Data | Download your name, Slack ID, handle, and each source's latest stats as one file. |
+| Data | Download your name, Slack name, Slack ID, handle, and each source's latest stats as one file. |
 | API | Read keys, for a script or another site to read your stats. See [Public API](run-server.md#public-api). |
 | Theme | The site's look: Koichi Sato (the default), b2b saas, or Product-style. |
-| Account | Name, Slack ID, join date, and role. Sign out. Delete your account; reviewers keep its data. |
+| Account | Slack name, Slack ID, join date, and role. Sign out. Delete your account; reviewers keep its data. |
 
 A sync key lets one source send your hours. It can also read your hours, but can't sign in or change your account. Each source has its own, listed by source ID; Amp cloud threads use one named "Cloud sessions". Revoking one stops only that source.
 
@@ -65,7 +65,7 @@ Every account has a profile at `/@handle` that anyone can see.
 
 - **Shown:** handle, join month, hours in the past year, a year of days, and projects.
 - **Shown unless you turn it off:** your Slack picture.
-- **Never shown:** your name, Slack ID, or any folder on your computer.
+- **Never shown:** your name, Slack name, Slack ID, or any folder on your computer.
 
 ### Picture
 

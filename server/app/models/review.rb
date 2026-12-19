@@ -22,7 +22,7 @@ module Review
   def people
     # One trip to the database: on Cloudflare each is a call through the bridge.
     results, rolled, twice, clouds = DB.batch([[<<~SQL], [<<~SQL2], [<<~SQL3], [<<~SQL4]]).map { |r| r[:rows] }
-      SELECT u.id, u.name, #{SLACK} AS slack_id, u.created_at, u.deleted_at, COUNT(c.id) AS computers,
+      SELECT u.id, u.slack_name AS name, #{SLACK} AS slack_id, u.created_at, u.deleted_at, COUNT(c.id) AS computers,
       	COALESCE(SUM(CASE WHEN c.since != 'records' THEN c.engaged_seconds ELSE 0 END), 0) AS engaged_seconds, MAX(c.synced_at) AS synced_at,
       	(SELECT COUNT(*) FROM account_log l WHERE l.user_id = u.id AND l.flagged = 1) + (SELECT COALESCE(SUM(a.flagged), 0) FROM log_archives a WHERE a.user_id = u.id) AS flagged,
       	EXISTS (SELECT 1 FROM bans b WHERE b.slack_id = #{SLACK} AND #{SLACK} != '' AND b.lifted_at IS NULL) AS banned
@@ -57,7 +57,7 @@ module Review
   def lookup(params, by_number = true)
     id = by_number ? params["id"].to_s : ""
     slack = params["slack"].to_s.strip
-    columns = "SELECT u.id, u.name, #{SLACK} AS slack_id, u.created_at, u.deleted_at FROM users u"
+    columns = "SELECT u.id, u.slack_name AS name, #{SLACK} AS slack_id, u.created_at, u.deleted_at FROM users u"
     who = if id.match?(/\A\d{1,15}\z/) then DB.first("#{columns} WHERE u.id = ?", id.to_i)
     elsif !slack.empty? then DB.first("#{columns} WHERE #{SAME_SLACK} ORDER BY u.deleted_at IS NOT NULL, u.id DESC LIMIT 1", slack)
     end
@@ -231,7 +231,7 @@ module Review
   # person handed in, with the person, any ban, and the project's earlier submissions.
   def submission(level, id)
     r = Submissions.find(id) or raise Refusal.new(404, "No such submission.")
-    who = DB.first("SELECT u.id, u.name, #{SLACK} AS slack_id, u.created_at, u.deleted_at FROM users u WHERE u.id = ?", r[:user_id])
+    who = DB.first("SELECT u.id, u.slack_name AS name, #{SLACK} AS slack_id, u.created_at, u.deleted_at FROM users u WHERE u.id = ?", r[:user_id])
     ban = who[:slack_id] != "" ? Staff.bans(who[:slack_id]).find { |b| b[:active] } : nil
     earlier = DB.all("SELECT * FROM submitted_hours WHERE user_id = ? AND project_key = ? AND submitted_at < ? ORDER BY submitted_at DESC", r[:user_id], r[:project_key], r[:submitted_at])
     {

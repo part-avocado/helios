@@ -180,7 +180,8 @@ module Profile
     end
     if body["refresh_avatar"] == true || (body["avatar_public"] == true && user.avatar_url.to_s.empty?)
       found = Avatar.find(user.slack_id)
-      if found then changes << ["UPDATE users SET avatar_url = ? WHERE id = ?", found, user.id]
+      changes << ["UPDATE users SET slack_name = ? WHERE id = ?", found[:name], user.id] if found[:name]
+      if found[:picture] then changes << ["UPDATE users SET avatar_url = ? WHERE id = ?", found[:picture], user.id]
       elsif body["refresh_avatar"] == true then raise Refusal.new(404, "No Slack profile picture found. Set one on Slack first.")
       end
     end

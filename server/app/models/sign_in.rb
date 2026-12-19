@@ -89,7 +89,7 @@ module SignIn
 
       \t\t<p class="muted"><b class="site">#{esc(origin(ask.redirect))}</b> wants to read your helios stats.</p>
       \t\t<ul class="grants">
-      \t\t\t<li>Name and Slack ID</li>
+      \t\t\t<li>Slack name and Slack ID</li>
       \t\t\t<li>Projects, repositories, and hours</li>
       \t\t\t<li>Daily hours</li>
       \t\t</ul>
@@ -98,7 +98,7 @@ module SignIn
       \t\t\t<button class="btn primary" name="decision" value="allow">Allow</button>
       \t\t\t<button class="btn" name="decision" value="deny">Cancel</button>
       \t\t</form>
-      \t\t<p class="fine muted">Signed in as <b>#{esc(user.name.to_s.empty? ? user.slack_id : user.name)}</b>.</p>
+      \t\t<p class="fine muted">Signed in as <b>#{esc(user.shown_name)}</b>.</p>
     HTML
   end
 
@@ -166,6 +166,6 @@ module SignIn
     raise Refusal.new(403, "This account is banned.") if user.ban
     made = PublicApi.create_key(user, { "name" => row[:name] }, row[:site])
     DB.run("UPDATE sign_in_codes SET key_id = ? WHERE hash = ?", made[:id], hash)
-    { key: made[:key], token_type: "Bearer", name: user.name, slack_id: user.slack_id }
+    { key: made[:key], token_type: "Bearer", name: user.slack_name, slack_id: user.slack_id }
   end
 end

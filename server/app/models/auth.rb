@@ -13,13 +13,17 @@ module Auth
   # A person with an account. level is their place in the review app: 0 for
   # a superadmin, 1 for a neoadmin, 2 for a reviewer, nil for none; a banned
   # person has none. ban is the ban in force on them, as {reason:}, or nil.
-  User = Struct.new(:id, :slack_id, :name, :handle, :profile_public, :avatar_url, :avatar_public, :api_key, :created_at, :admin, :level, :ban, :look, keyword_init: true)
+  # slack_name is their Slack display name, or nil before it is found;
+  # shown_name is what the site calls them: that name, or their Slack ID.
+  User = Struct.new(:id, :slack_id, :name, :slack_name, :handle, :profile_public, :avatar_url, :avatar_public, :api_key, :created_at, :admin, :level, :ban, :look, keyword_init: true) do
+    def shown_name = slack_name.to_s.empty? ? slack_id : slack_name
+  end
 
   # Selects a User's columns, with the level the reviewers table gives them and
   # the ban on them that is in force. A condition on users u follows it, with
   # ?2 standing for its value.
   USER_QUERY = <<~SQL
-    SELECT u.id, u.slack_id, u.name, u.handle, u.profile_public, u.avatar_url, u.avatar_public, u.api_key, u.created_at, u.look,
+    SELECT u.id, u.slack_id, u.name, u.slack_name, u.handle, u.profile_public, u.avatar_url, u.avatar_public, u.api_key, u.created_at, u.look,
     	(SELECT r.level FROM reviewers r WHERE r.slack_id = u.slack_id) AS reviewer_level,
     	(SELECT json_object('reason', b.reason) FROM bans b
     	 WHERE b.slack_id = u.slack_id AND b.lifted_at IS NULL ORDER BY b.id DESC LIMIT 1) AS ban
@@ -74,7 +78,7 @@ module Auth
     # A superadmin can't be banned, so a ban from before they were one doesn't hold.
     ban = admin || row[:ban].nil? ? nil : JSON.parse(row[:ban]).transform_keys(&:to_sym)
     level = admin ? 0 : ban ? nil : [1, 2].include?(row[:reviewer_level]) ? row[:reviewer_level] : nil
-    User.new(id: row[:id], slack_id: row[:slack_id], name: row[:name], handle: row[:handle] || "", profile_public: row[:profile_public] == 1,
+    User.new(id: row[:id], slack_id: row[:slack_id], name: row[:name], slack_name: row[:slack_name], handle: row[:handle] || "", profile_public: row[:profile_public] == 1,
       avatar_url: row[:avatar_url], avatar_public: row[:avatar_public] == 1, api_key: row[:api_key], created_at: row[:created_at], admin: admin, level: level, ban: ban, look: row[:look].to_s)
   end
 
@@ -104,11 +108,13 @@ module Auth
 
   # save_user creates the person's account on their first sign-in and updates it after.
   # A deleted account let go of its hca_id (Reports.delete_user), so signing in again makes a new one.
-  def save_user(hca_id, slack_id, name, avatar = nil)
-    row = DB.first(<<~SQL, hca_id, slack_id, name, no_key, Helios.now_ms, avatar)
-      INSERT INTO users (hca_id, slack_id, name, api_key, created_at, handle, avatar_url) VALUES (?, ?, ?, ?, ?, 'u-' || lower(hex(randomblob(6))), ?)
+  # A picture or Slack name not found this time leaves the one found before.
+  def save_user(hca_id, slack_id, name, avatar = nil, slack_name = nil)
+    row = DB.first(<<~SQL, hca_id, slack_id, name, no_key, Helios.now_ms, avatar, slack_name)
+      INSERT INTO users (hca_id, slack_id, name, api_key, created_at, handle, avatar_url, slack_name) VALUES (?, ?, ?, ?, ?, 'u-' || lower(hex(randomblob(6))), ?, ?)
       ON CONFLICT (hca_id) DO UPDATE SET slack_id = excluded.slack_id, name = excluded.name,
-      	handle = coalesce(users.handle, excluded.handle), avatar_url = coalesce(excluded.avatar_url, users.avatar_url)
+      	handle = coalesce(users.handle, excluded.handle), avatar_url = coalesce(excluded.avatar_url, users.avatar_url),
+      	slack_name = coalesce(excluded.slack_name, users.slack_name)
       RETURNING id
     SQL
     load("u.id = ?2", row[:id])
@@ -119,7 +125,7 @@ module Auth
   # session_user returns who is signed in on request, or nil.
   def session_user(request)
     dev = dev_login(request)
-    return save_user("dev:#{dev}", dev, "Local tester") if dev != ""
+    return save_user("dev:#{dev}", dev, "Local tester", nil, "Local tester") if dev != ""
     id, expires = unsign(cookie(request, SESSION_COOKIE)).to_s.split(".").map { |x| Integer(x, exception: false) }
     return nil if !id || !expires || id == 0 || expires == 0 || Time.now.to_i > expires
     seen("session:#{id}") { load("u.id = ?2", id) }
@@ -259,7 +265,8 @@ module Auth
     end
     slack_id = who["slack_id"].to_s
     name = (who["name"] || who["nickname"] || "").to_s.strip
-    user = save_user(who["sub"], slack_id, name, Avatar.picture_url(who["picture"]) || Avatar.find(slack_id))
+    slack = Avatar.find(slack_id)
+    user = save_user(who["sub"], slack_id, name, Avatar.picture_url(who["picture"]) || slack[:picture], slack[:name])
     expires = Time.now.to_i + SESSION_SECONDS
     session = sign("#{user.id}.#{expires}")
     [local_path(nxt), [clear_state, set_cookie(request, SESSION_COOKIE, session, SESSION_SECONDS)]]

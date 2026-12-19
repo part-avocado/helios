@@ -74,9 +74,9 @@
 		// Where the commit check asks GitHub; tests point it elsewhere. The
 		// check needs a GITHUB_TOKEN secret, and is off without one.
 		"GITHUB_API": "https://api.github.com",
-		// Where profile pictures are looked up by Slack ID (server/app/models/avatar.rb),
-		// as Hack Club Auth's docs suggest; tests point it elsewhere. Empty
-		// turns pictures off. A SLACK_TOKEN secret, a bot token with
+		// Where profile pictures and Slack names are looked up by Slack ID
+		// (server/app/models/avatar.rb), as Hack Club Auth's docs suggest; tests
+		// point it elsewhere. Empty turns both off. A SLACK_TOKEN secret, a bot token with
 		// users:read, is asked first when it is set.
 		"AVATAR_LOOKUP": "https://cachet.dunkirk.sh",
 		// The oldest helios, such as "v0.6.0", the CLI API answers. Older

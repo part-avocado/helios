@@ -55,7 +55,7 @@ module Connect
     raise Refusal.new(403, "This account is banned.") if user.ban
     begin
       made = Auth.create_sync_key(user, row[:computer_id], true)
-      { status: "done", key: made[:key], name: user.name, handle: user.handle }
+      { status: "done", key: made[:key], name: user.shown_name, handle: user.handle }
     rescue
       DB.run("UPDATE cli_logins SET collected_at = NULL WHERE hash = ?", hash)
       raise
@@ -85,7 +85,7 @@ module Connect
       return [:page, code_page(400, "Code already used. Run `helios login` again.")] if allowed == 0
       [:page, [200, "Computer connected!", "<p class=\"muted\"><b class=\"site\">#{SignIn.esc(row[:computer_id])}</b> is connected. You can return to your terminal.</p>\n\t\t<a class=\"btn primary\" href=\"/dashboard.html\">Open dashboard</a>"]]
     else
-      [:page, allow_page(short, row[:computer_id], row[:created_at], row[:place], user.name.to_s.empty? ? user.slack_id : user.name)]
+      [:page, allow_page(short, row[:computer_id], row[:created_at], row[:place], user.shown_name)]
     end
   end
 

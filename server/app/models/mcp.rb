@@ -249,7 +249,7 @@ module Mcp
       \t\t\t<button class="btn primary" name="decision" value="allow">Allow</button>
       \t\t\t<button class="btn" name="decision" value="deny">Cancel</button>
       \t\t</form>
-      \t\t<p class="fine muted">Signed in as <b>#{e.call(user.name.to_s.empty? ? user.slack_id : user.name)}</b>.</p>
+      \t\t<p class="fine muted">Signed in as <b>#{e.call(user.shown_name)}</b>.</p>
     HTML
   end
 

@@ -16,8 +16,9 @@ module Staff
 
   module_function
 
-  # name_of is SQL for the name of whoever has the Slack ID in column, if they have signed in.
-  def name_of(column) = "(SELECT name FROM users u WHERE u.slack_id = #{column} AND u.deleted_at IS NULL ORDER BY u.id LIMIT 1)"
+  # name_of is SQL for the Slack name of whoever has the Slack ID in column:
+  # NULL if they never signed in, and "" if their Slack name isn't known.
+  def name_of(column) = "(SELECT COALESCE(slack_name, '') FROM users u WHERE u.slack_id = #{column} AND u.deleted_at IS NULL ORDER BY u.id LIMIT 1)"
 
   # slack_id reads a Slack ID as a person would paste it, such as u012abcdef or <@U012ABCDEF>.
   def slack_id(text)
@@ -55,7 +56,7 @@ module Staff
       	EXISTS (SELECT 1 FROM bans b WHERE b.slack_id = r.slack_id AND b.lifted_at IS NULL) AS banned
       FROM reviewers r ORDER BY r.level, r.added_at
     SQL
-    names = DB.all("SELECT slack_id, name FROM users WHERE deleted_at IS NULL AND slack_id IN (SELECT value FROM json_each(?)) ORDER BY id", JSON.generate(admins))
+    names = DB.all("SELECT slack_id, COALESCE(slack_name, '') AS name FROM users WHERE deleted_at IS NULL AND slack_id IN (SELECT value FROM json_each(?)) ORDER BY id", JSON.generate(admins))
     changes = DB.all("SELECT l.id, l.at, l.by_slack_id, l.action, l.slack_id, l.detail, #{name_of("l.by_slack_id")} AS by_name, #{name_of("l.slack_id")} AS name FROM staff_log l ORDER BY l.id DESC LIMIT #{LISTED}")
     {
       superadmins: admins.map { |s| { slack_id: s, name: names.find { |u| u[:slack_id] == s }&.dig(:name) } },

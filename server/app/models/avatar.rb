@@ -1,5 +1,6 @@
-# Profile pictures. Hack Club Auth gives no picture, so a person's Slack one
-# is looked up by their Slack ID when they sign in: from Slack itself when a
+# Profile pictures and Slack names. Hack Club Auth gives neither, so a
+# person's Slack picture and display name are looked up by their Slack ID
+# when they sign in: from Slack itself when a
 # SLACK_TOKEN is set, and otherwise from AVATAR_LOOKUP, which Hack Club
 # Auth's docs point to. Only its address is kept. The picture is served from
 # this site, at /api/avatar/{handle}, so pages load nothing from another
@@ -21,23 +22,39 @@ module Avatar
     nil
   end
 
-  # find returns the address of the Slack picture of slack_id, or nil. It never raises.
+  # find looks slack_id up on Slack and returns {picture:, name:}: the address
+  # of their picture and their display name, each nil when not found. It never raises.
   def find(slack_id)
-    return nil unless slack_id.to_s.match?(/\A[UW][A-Z0-9]{2,30}\z/)
+    found = { picture: nil, name: nil }
+    return found unless slack_id.to_s.match?(/\A[UW][A-Z0-9]{2,30}\z/)
     token = Helios.env("SLACK_TOKEN")
     unless token.empty?
       body = Http.get("https://slack.com/api/users.info?user=#{slack_id}", headers: { "Authorization" => "Bearer #{token}" }, timeout: 3).json || {}
-      p = body["ok"] ? body.dig("user", "profile") : nil
-      found = picture_url(p && (p["image_192"] || p["image_512"] || p["image_72"]))
-      return found if found
+      u = body["ok"] ? body["user"] || {} : {}
+      p = u["profile"] || {}
+      found[:picture] = picture_url(p["image_192"] || p["image_512"] || p["image_72"])
+      # Someone who never set a display name goes by their username.
+      found[:name] = slack_name(p["display_name"]) || slack_name(u["name"])
+      return found if found[:picture] && found[:name]
     end
     lookup = Helios.env("AVATAR_LOOKUP")
-    return nil if lookup.empty?
+    return found if lookup.empty?
     res = Http.get("#{lookup.sub(%r{/+\z}, "")}/users/#{slack_id}", timeout: 3)
-    res.ok? ? picture_url((res.json || {})["image"]) : nil
+    return found unless res.ok?
+    body = res.json || {}
+    found[:picture] ||= picture_url(body["image"])
+    # For a Slack ID it can't find, cachet answers 202 with the name "Unknown".
+    found[:name] ||= slack_name(body["displayName"]) if res.status == 200
+    found
   rescue => e
-    Rails.logger.error(JSON.generate(message: "profile picture lookup failed", error: e.message))
-    nil
+    Rails.logger.error(JSON.generate(message: "Slack profile lookup failed", error: e.message))
+    found
+  end
+
+  # slack_name returns text as a name to show, on one line and at most 80 characters, or nil when it holds none.
+  def slack_name(text)
+    name = text.is_a?(String) ? text.gsub(/\s+/, " ").strip[0, 80] : ""
+    name.empty? ? nil : name
   end
 
   # path is where a person's picture is served, or nil. The version changes with the picture.

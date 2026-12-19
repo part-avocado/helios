@@ -123,11 +123,11 @@ class ApplicationController < ActionController::API
     return json(Connect.poll(path.delete_prefix("/api/v1/login/"))) if method == "GET" && path.start_with?("/api/v1/login/")
     if call == "GET /api/v1/whoami"
       user = need_key
-      return json(name: user.name, handle: user.handle, time: Helios.iso(Helios.now_ms))
+      return json(name: user.shown_name, handle: user.handle, time: Helios.iso(Helios.now_ms))
     end
     if call == "POST /api/v1/ping"
       user = need_key
-      return json(name: user.name, handle: user.handle, time: Helios.iso(Helios.now_ms), key: Auth.touch_key(request))
+      return json(name: user.shown_name, handle: user.handle, time: Helios.iso(Helios.now_ms), key: Auth.touch_key(request))
     end
     raise Refusal.new(404, "Removed. Cloud threads are counted on the server.") if call == "GET /api/v1/cloud" || call == "GET /api/v1/events"
     raise Refusal.new(410, "This version can’t submit. Submit hours on the site’s Projects page.") if path == "/api/v1/submissions"
@@ -202,7 +202,7 @@ class ApplicationController < ActionController::API
     when "GET /api/me"
       cloud = Events.cloud_computer(user.id)[:id]
       all = Reports.computers(user.id).map { |c| c.merge(cloud: c[:id] == cloud || c[:id] == "cloud") }
-      return json(name: user.name, slack_id: user.slack_id, handle: user.handle, avatar: Avatar.path(user), profile_public: user.profile_public, admin: user.admin, look: user.look,
+      return json(name: user.slack_name, slack_id: user.slack_id, handle: user.handle, avatar: Avatar.path(user), profile_public: user.profile_public, admin: user.admin, look: user.look,
         level: user.level, ban: own_ban(user), created_at: user.created_at, computers: all)
     when "GET /api/live", "GET /api/live/ws"
       Auth.same_origin(request) if call == "GET /api/live/ws"
@@ -211,7 +211,7 @@ class ApplicationController < ActionController::API
       other = request.query_parameters["user"]
       return json_text("{\"ban\":#{Helios.json(own_ban(user))},#{Reports.dashboard_json(user.id)}}") if other.nil? || other.empty?
       Staff.need(user, 1)
-      person = other.match?(/\A\d+\z/) ? DB.first("SELECT id, name, slack_id FROM users WHERE id = ?", other.to_i) : nil
+      person = other.match?(/\A\d+\z/) ? DB.first("SELECT id, slack_name AS name, slack_id FROM users WHERE id = ?", other.to_i) : nil
       raise Refusal.new(404, "No such person.") unless person
       return json_text("{\"person\":#{Helios.json(person)},#{Reports.dashboard_json(person[:id])}}")
     when "GET /api/dashboard"
@@ -224,7 +224,7 @@ class ApplicationController < ActionController::API
       about = if other.empty? then { "ban" => own_ban(user) }
       else
         Staff.need(user, 1)
-        person = other.match?(/\A\d+\z/) ? DB.first("SELECT id, name, slack_id FROM users WHERE id = ?", other.to_i) : nil
+        person = other.match?(/\A\d+\z/) ? DB.first("SELECT id, slack_name AS name, slack_id FROM users WHERE id = ?", other.to_i) : nil
         raise Refusal.new(404, "No such person.") unless person
         { "person" => person }
       end
@@ -241,7 +241,7 @@ class ApplicationController < ActionController::API
       return reply(200, { "content-type" => "application/json", "cache-control" => "no-store", "server-timing" => timing }, body)
     when "POST /api/problems" then return json(Problems.report(user, read_text(Problems::MAX_SITE_BODY), via: "website", base_url: request.base_url))
     when "GET /api/export"
-      profile = Helios.json(name: user.name, slack_id: user.slack_id, handle: user.handle, created_at: user.created_at)
+      profile = Helios.json(name: user.name, slack_name: user.slack_name, slack_id: user.slack_id, handle: user.handle, created_at: user.created_at)
       body = "{\"exported_at\":#{Helios.now_ms},\"profile\":#{profile},\"computers\":#{Reports.reports_json(user.id)}}"
       return reply(200, { "content-type" => "application/json", "content-disposition" => 'attachment; filename="helios-data.json"', "cache-control" => "no-store" }, body)
     when "DELETE /api/account"
@@ -309,7 +309,7 @@ class ApplicationController < ActionController::API
       raise Refusal.new(400, "Invalid address.")
     end
 
-    return json(name: actor.name, slack_id: actor.slack_id, level: level, by_key: by_key) if call == "GET /me"
+    return json(name: actor.slack_name, slack_id: actor.slack_id, level: level, by_key: by_key) if call == "GET /me"
     return json(Review.stats(level, params)) if call == "GET /stats"
     return json(level == 2 ? Review.summary(params) : Review.person(actor, params)) if call == "GET /person"
     return json(Review.submissions(level, params)) if call == "GET /submissions"

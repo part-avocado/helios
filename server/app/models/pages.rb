@@ -25,8 +25,8 @@ module Pages
     attrs << "data-problems" if Problems.enabled?
     html = mark(html, attrs)
     html = html.sub(/<html\b([^>]*)>/) { "<html#{set_attr($1, "data-look", user.look)}>" } if Profile::LOOKS.include?(user.look) && !user.look.empty?
-    name = user.handle.to_s.empty? ? (user.name.to_s.empty? ? "Account" : user.name) : "@#{user.handle}"
-    initial = (user.handle.to_s.empty? ? user.name.to_s : user.handle).each_char.find { |c| c.match?(/[\p{L}\p{N}]/) } || "?"
+    name = user.handle.to_s.empty? ? user.shown_name.to_s.presence || "Account" : "@#{user.handle}"
+    initial = (user.handle.to_s.empty? ? user.shown_name.to_s : user.handle).each_char.find { |c| c.match?(/[\p{L}\p{N}]/) } || "?"
     picture = Avatar.path(user)
     %w[account-name account-name-full side-name].each { |id| html = fill(html, id, SignIn.esc(name)) }
     %w[account-initial side-initial].each { |id| html = fill(html, id, SignIn.esc(initial) + (picture ? %(<img src="#{picture}" alt="" decoding="async">) : "")) }

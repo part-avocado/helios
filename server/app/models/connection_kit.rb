@@ -70,7 +70,7 @@ module ConnectionKit
     p.merge(status: status(p))
   end
 
-  PLATFORM_COLUMNS = "p.*, o.name AS owner_name, CASE WHEN o.deleted_at IS NULL THEN o.slack_id ELSE '' END AS owner_slack, #{Staff.name_of("p.granted_by")} AS granted_by_name"
+  PLATFORM_COLUMNS = "p.*, o.slack_name AS owner_name, CASE WHEN o.deleted_at IS NULL THEN o.slack_id ELSE '' END AS owner_slack, #{Staff.name_of("p.granted_by")} AS granted_by_name"
   KEY_COLUMNS = "k.id, k.platform_id, k.name, k.scopes, k.hint, k.created_by, k.created_at, k.expires_at, k.last_used_at, #{Staff.name_of("k.created_by")} AS created_by_name"
   COLLABORATOR_COLUMNS = "c.platform_id, c.slack_id, c.added_at, #{Staff.name_of("c.slack_id")} AS name"
 

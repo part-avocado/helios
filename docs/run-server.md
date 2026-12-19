@@ -96,8 +96,8 @@ These apply to both ways of running it: on Cloudflare, the Worker's variables an
 | `SESSION_SECRET` | Signs sign-in cookies. Changing it signs everyone out. |
 | `HCA_CLIENT_ID`, `HCA_CLIENT_SECRET` | Your Hack Club Auth app. |
 | `ADMINS` | Slack user IDs of the superadmins, comma-separated. They add every other reviewer in [the review app](#review-app). |
-| `AVATAR_LOOKUP` | Where profile pictures are looked up by Slack ID. Defaults to `https://cachet.dunkirk.sh`. Empty turns pictures off. |
-| `SLACK_TOKEN` | Optional secret. A Slack bot token with `users:read`. With it, pictures come from Slack first, then from `AVATAR_LOOKUP`. |
+| `AVATAR_LOOKUP` | Where profile pictures and Slack names are looked up by Slack ID. Defaults to `https://cachet.dunkirk.sh`. Empty turns both off, so the site shows Slack IDs where it names people. |
+| `SLACK_TOKEN` | Optional secret. A Slack bot token with `users:read`. With it, pictures and Slack names come from Slack first, then from `AVATAR_LOOKUP`. |
 | `GITHUB_TOKEN` | Optional secret. Lets the hourly check ask GitHub which claimed commits exist. Without it, commits are linked but not checked, and the review app says so. |
 | `LINEAR_API_KEY` | Optional secret. Files each problem report (**Report a problem** on the site, `helios report`) as a Linear issue. Without it or `LINEAR_TEAM`, the site's **Report a problem** links to GitHub issues. |
 | `LINEAR_TEAM` | Optional variable. The key of the Linear team that gets reports, such as `HEL`. |

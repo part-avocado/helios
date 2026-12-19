@@ -48,7 +48,7 @@ module PublicApi
     raise Refusal.new(403, Staff.ban_message) if user.ban
     case call
     when "GET /me"
-      { name: user.name, slack_id: user.slack_id, created_at: user.created_at, engaged_seconds: Reports.person_engaged(user.id), synced_at: Reports.computers(user.id).first&.dig(:synced_at) }
+      { name: user.slack_name, slack_id: user.slack_id, created_at: user.created_at, engaged_seconds: Reports.person_engaged(user.id), synced_at: Reports.computers(user.id).first&.dig(:synced_at) }
     when "GET /projects"
       seen = Reports.project_blocks(user.id).to_h { |p| [p[:key], p] }
       { projects: Reports.person_projects(user.id).map { |p| { name: p[:name], repo: repo(p[:key]), engaged_seconds: p[:engaged_seconds], first_active: seen[p[:key]]&.dig(:first_active), last_active: seen[p[:key]]&.dig(:last_active) } } }

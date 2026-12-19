@@ -30,7 +30,7 @@ Each upload names its helios version. `helios sync` also sends the computer's op
 
 - **Records** are kept in R2 for good.
 - **Reports** your computers send, with those counts and times, are kept for reviewers.
-- **A deleted account's data** stays for reviewers to audit: its name, Slack ID, computers and their details, records, reports, project names, and log. Deleting your account stops your sync keys and takes down your public profile, and signing in again starts a new, empty account.
+- **A deleted account's data** stays for reviewers to audit: its name, Slack name, Slack ID, computers and their details, records, reports, project names, and log. Deleting your account stops your sync keys and takes down your public profile, and signing in again starts a new, empty account.
 - **Where you signed in from**: each `helios login` keeps the city and country it was asked from.
 - **Your public profile** shows your hours, days, and named projects to anyone, unless you make it private.
 

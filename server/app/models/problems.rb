@@ -50,7 +50,7 @@ module Problems
     images = images(body["images"])
     now = Helios.now_ms
     limit!(user.id, now)
-    who = [user.name.presence, user.handle.presence && "@#{user.handle}"].compact.join(" ").presence || "account #{user.id}"
+    who = [user.slack_name.presence, user.handle.presence && "@#{user.handle}"].compact.join(" ").presence || "account #{user.id}"
     markdown = <<~MD
       #{via == "cli" ? "CLI" : "Website"} report by [#{who.gsub(/[\[\]]/, "")}](#{base_url}/review/#/person/id:#{user.id}), account #{user.id}.
 

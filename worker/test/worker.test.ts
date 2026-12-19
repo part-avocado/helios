@@ -36,9 +36,11 @@ const fake = createServer(async (req, res) => {
 		const sub = req.headers.authorization!.replace('Bearer token-', '')
 		return reply({ sub, slack_id: 'U' + sub.toUpperCase(), name: `<b>${sub}</b>` })
 	}
-	// A stand-in for the picture lookup: Ada and Pic have Slack pictures, one of them on a host pictures may not come from.
-	if (req.url === '/users/UADA') return reply({ image: 'https://avatars.slack-edge.com/2026/ada_192.png' })
-	if (req.url === '/users/UEVIL') return reply({ image: 'https://evil.example/ada.png' })
+	// A stand-in for the Slack lookup: everyone has a Slack name unlike the name Hack Club Auth gives, and
+	// Ada and Evil have Slack pictures, one of them on a host pictures may not come from.
+	if (req.url === '/users/UADA') return reply({ displayName: '<i>ada</i>', image: 'https://avatars.slack-edge.com/2026/ada_192.png' })
+	if (req.url === '/users/UEVIL') return reply({ displayName: '<i>evil</i>', image: 'https://evil.example/ada.png' })
+	if (req.url?.startsWith('/users/U')) return reply({ displayName: `<i>${req.url.slice('/users/U'.length).toLowerCase()}</i>` })
 	// A stand-in for GitHub's API: kid/site is public and has the commits in githubDates, kid/secret is private.
 	if (req.url === '/repos/kid/site') return reply({ private: false })
 	const sha = req.url?.split('/repos/kid/site/commits/')[1] ?? ''
@@ -503,7 +505,7 @@ test('only reviewers see other people, in the review app', async () => {
 
 type LogRow = { event: string; computer_id: string; refusal: string; flagged: number; engaged_seconds: number; past_added_seconds: number | null; findings: string[]; remarks: string[] }
 type Review = {
-	person: { id: number; slack_id: string; deleted_at: number | null }
+	person: { id: number; name: string | null; slack_id: string; deleted_at: number | null }
 	computers: { id: string }[]
 	accounts: { id: number; deleted_at: number | null }[]
 	counts: { entries: number; flagged: number; refused: number }
@@ -532,6 +534,7 @@ test('reviewers look a person up by Slack ID and read their log', async () => {
 		assert.equal(res.status, 200, await res.clone().text())
 		return (await review()).log[0]!
 	}
+	assert.equal((await review()).person.name, '<i>logged</i>', 'reviewers see the Slack name, not the Hack Club Auth one')
 
 	// Only admins, and only for people who exist. A Slack ID no one has signed in with has only its access and bans.
 	assert.equal((await call('/api/review/person?slack=ULOGGED', { cookie })).status, 403)
@@ -923,7 +926,7 @@ test('reviewers have levels, which decide what they read, whom they add and ban,
 	assert.match(made.key, /^tdr_[A-Za-z0-9_-]{32}$/)
 	const listed = (await (await review('/keys', rev)).json()) as { keys: { name: string; hint: string; key?: string; hash?: string }[] }
 	assert.deepEqual(listed.keys.map((k) => [k.name, k.hint, k.key, k.hash]), [['bot', made.key.slice(0, 9), undefined, undefined]])
-	assert.deepEqual(await (await withKey('/me', made.key)).json(), { name: '<b>rev</b>', slack_id: 'UREV', level: 2, by_key: true })
+	assert.deepEqual(await (await withKey('/me', made.key)).json(), { name: '<i>rev</i>', slack_id: 'UREV', level: 2, by_key: true })
 	assert.equal(((await (await withKey('/person?slack=UPLAIN', made.key)).json()) as { limited: boolean }).limited, true)
 	assert.equal((await withKey('/people', made.key)).status, 403, 'a reviewer\'s key reads no more than they do')
 	assert.equal((await withKey('/keys', made.key, 'POST', { name: 'more' })).status, 403, 'a key makes no keys')
@@ -1393,7 +1396,7 @@ test('the site keeps every prompt record in R2 and credits only time it saw arri
 	assert.equal((await call('/api/v1/events', { method: 'POST', body: live[0] })).status, 401)
 	// whoami names the key's owner and gives the site's clock.
 	const who = (await (await call('/api/v1/whoami', { key })).json()) as { name: string; handle: string; time: string }
-	assert.equal(who.name, '<b>recorder</b>')
+	assert.equal(who.name, '<i>recorder</i>')
 	assert.ok(Math.abs(Date.parse(who.time) - Date.now()) < 60_000, `whoami time ${who.time}`)
 	assert.equal((await call('/api/v1/whoami')).status, 401)
 
@@ -1847,7 +1850,7 @@ test('helios login connects a computer once, only by a typed code, and never for
 	assert.equal((await form({ user_code: login.user_code, decision: 'allow' })).status, 200)
 	// The computer gets a sync key of its own, not the account's.
 	const got = await pollKey(login.code)
-	assert.deepEqual({ ...got, key: undefined }, { status: 'done', key: undefined, name: '<b>connector</b>', handle: (await me(cookie)).handle })
+	assert.deepEqual({ ...got, key: undefined }, { status: 'done', key: undefined, name: '<i>connector</i>', handle: (await me(cookie)).handle })
 	assert.ok(got.key?.startsWith('tdk_'), 'a key of its own')
 	assert.equal((await call('/api/v1/whoami', { key: got.key })).status, 200)
 	assert.equal((await call(`/api/v1/login/${login.code}`)).status, 410, 'the key is given once')
