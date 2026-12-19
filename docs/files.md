@@ -38,6 +38,7 @@ helios keeps its files in one data folder:
 | Qoder hooks | The `hooks` setting in `~/.qoder/settings.json`. |
 | Crush hooks | The `hooks` setting in `~/.config/crush/crush.json`, or `%LOCALAPPDATA%\crush\crush.json` on Windows. |
 | T3 Code's ACP agents | `~/.t3/userdata/settings.json`, or `$T3CODE_HOME/userdata/settings.json`. |
+| Paseo's ACP agents | `~/.paseo/config.json`, or `$PASEO_HOME/config.json`. |
 | Worktrees seen | `worktrees`: each worktree's folder and project, so a deleted one still counts toward its repository. |
 | Folder projects | `hook-projects.json`: the project of each folder hooks ran in, so they don't ask git each time. Looked up again when the repository's git config changes. |
 | Amp plugin | `~/.config/amp/plugins/helios.ts` |

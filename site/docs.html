@@ -100,6 +100,7 @@
 	<a href="#fx">fx</a>
 	<a href="#pi-durable">Pi Durable</a>
 	<a href="#t3-code">T3 Code and ACP agents</a>
+	<a href="#paseo">Paseo</a>
 	<a href="#cloud">Remote sessions</a>
 	<a href="#connectors">Connectors</a>
 	<a href="#own-harness">Add your own harness</a>
@@ -224,7 +225,7 @@
 	<p><code>helios setup</code> signs this computer in to your helios site, then shows where it found each tool's logs and makes these changes without asking:</p>
 	<ul>
 		<li><strong>Keep Claude Code history.</strong> Claude Code deletes transcripts after 30 days. Setup raises <code>cleanupPeriodDays</code> to 3650.</li>
-		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, <a href="#vibe">Mistral Vibe</a>, <a href="#gemini-qwen">Gemini CLI and Qwen Code</a>, <a href="#windsurf">Windsurf</a>, <a href="#cline">Cline</a>, <a href="#zed">Zed</a>, <a href="#trae">Trae</a>, <a href="#kiro">Kiro</a>, <a href="#junie">Junie</a>, <a href="#kilo-code">Kilo Code</a>, <a href="#augment">Augment</a>, <a href="#droid">Factory Droid</a>, <a href="#qoder">Qoder</a>, <a href="#crush">Crush</a>, <a href="#fx">fx</a>, and <a href="#t3-code">T3 Code</a>, to record your work as it happens.</li>
+		<li><strong>Hooks or plugins</strong> for <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a>, <a href="#amp">Amp</a>, <a href="#opencode">OpenCode</a>, <a href="#copilot-cursor">Copilot and Cursor</a>, <a href="#antigravity">Antigravity</a>, <a href="#vibe">Mistral Vibe</a>, <a href="#gemini-qwen">Gemini CLI and Qwen Code</a>, <a href="#windsurf">Windsurf</a>, <a href="#cline">Cline</a>, <a href="#zed">Zed</a>, <a href="#trae">Trae</a>, <a href="#kiro">Kiro</a>, <a href="#junie">Junie</a>, <a href="#kilo-code">Kilo Code</a>, <a href="#augment">Augment</a>, <a href="#droid">Factory Droid</a>, <a href="#qoder">Qoder</a>, <a href="#crush">Crush</a>, <a href="#fx">fx</a>, <a href="#t3-code">T3 Code</a>, and <a href="#paseo">Paseo</a>, to record your work as it happens.</li>
 	</ul>
 	<div class="callout note"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>Note</p><p>Setup keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. <code>-yes=false</code> asks before each change instead.</p></div>
 	<h3>Signing in</h3>
@@ -235,7 +236,7 @@
 helios setup -auto-sync off</code></pre>
 	<p><code>on</code> turns them back on. <code>helios doctor</code> shows both.</p>
 	<h3>One tool</h3>
-	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>zed</code>, <code>trae</code>, <code>kiro</code>, <code>junie</code>, <code>kilo</code>, <code>augment</code>, <code>droid</code>, <code>qoder</code>, <code>crush</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>. You can name several.</p>
+	<p>Name it: <code>helios setup claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>zed</code>, <code>trae</code>, <code>kiro</code>, <code>junie</code>, <code>kilo</code>, <code>augment</code>, <code>droid</code>, <code>qoder</code>, <code>crush</code>, <code>fx</code>, <code>vibe</code>, <code>t3</code>, or <code>paseo</code>. You can name several.</p>
 	<p>The Amp plugin is offered even before Amp is installed.</p>
 	<h3>Cloud sessions</h3>
 	<p>Cloud sessions, such as Claude Code on the web or Codex cloud, need hooks committed to the repository: run <code>helios setup -project</code> there. See <a href="#cloud">Remote sessions</a>.</p>
@@ -505,7 +506,7 @@ helios setup -auto-sync off</code></pre>
 	<table>
 		<tr><th>Tool</th><th>Read from</th></tr>
 		<tr><td>Claude Code</td><td>Its logs, at each sync. Each load counts.</td></tr>
-		<tr><td>Codex</td><td>Its logs, at each sync: a command that reads a <code>SKILL.md</code>. Once per turn.</td></tr>
+		<tr><td>Codex</td><td>Its logs, at each sync: a skill you pick, a command that reads its <code>SKILL.md</code> or runs a script in its <code>scripts</code> folder, and the <code>skills.read</code> tool. Once per turn. Logs in another Codex home, such as one a T3 Code or Paseo provider sets, count that home's skills as personal.</td></tr>
 		<tr><td>GitHub Copilot, Cursor</td><td>The transcript its turn-end hook names. Once per turn. Cursor names one only while its transcripts are on.</td></tr>
 		<tr><td>Windsurf</td><td>The transcript Cascade writes for helios's <code>post_cascade_response_with_transcript</code> hook. Once per turn.</td></tr>
 		<tr><td>Amp, OpenCode 1, Kilo Code</td><td>helios's plugin, which names each skill the agent called for. Once per turn.</td></tr>
@@ -1090,6 +1091,23 @@ registry.install(Helios)</code></pre>
 		<li>Recording errors don't interrupt the agent.</li>
 	</ul>
 
+	<h2 id="paseo">Paseo</h2>
+	<p><a href="https://paseo.sh">Paseo</a> agents count under the agent they run, in that agent's project.</p>
+	<table>
+		<tr><th>Agent</th><th>How it counts</th></tr>
+		<tr><td>Claude Code</td><td>Claude Code hooks and transcripts, including a provider's own <code>CLAUDE_CONFIG_DIR</code>.</td></tr>
+		<tr><td>Codex</td><td>Codex session logs in <code>CODEX_HOME</code> or a provider's own <code>CODEX_HOME</code>.</td></tr>
+		<tr><td>OpenCode, fx, Antigravity, Gemini CLI, Qwen Code</td><td>Their own logs, hooks, or plugin via <code>helios setup</code>.</td></tr>
+		<tr><td>Any other ACP agent</td><td><code>helios acp</code>, added by <code>helios setup paseo</code>.</td></tr>
+	</table>
+	<p><strong>Pi and Oh My Pi agents don't count.</strong> helios doesn't read their logs.</p>
+	<p>Messages one agent sends another, a child agent's notices, and scheduled prompts aren't your prompts and don't count. Neither do Paseo's own tasks, such as branch names and commit messages.</p>
+	<h3>Worktrees</h3>
+	<p>Worktrees under <code>~/.paseo/worktrees</code>, or the folder <code>worktrees.root</code> sets in <code>~/.paseo/config.json</code>, count toward their repository, like <a href="#t3-code">T3 Code's</a>. helios remembers seen worktrees, so deleted ones still count.</p>
+	<h3>Set up</h3>
+	<p>Run <code>helios setup</code> (or <code>helios setup paseo</code>). It checks <code>~/.paseo</code> (or <code>$PASEO_HOME</code>) and asks before editing.</p>
+	<p>Setup wraps the command of each ACP agent added in <strong>Settings, Host, Providers</strong> in <code>~/.paseo/config.json</code> to run through <code>helios acp -- &lt;command&gt; &lt;args&gt;</code>. Then run <code>paseo reload</code>, or restart Paseo. Run setup again after adding an agent. <code>helios setup -remove-hooks paseo</code> restores them.</p>
+
 	<h2 id="cloud">Remote sessions</h2>
 	<p>Setup depends on where the agent runs:</p>
 	<table>
@@ -1280,7 +1298,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<table>
 		<tr><th>Command</th><th>Action</th></tr>
 		<tr><td><code>helios setup</code></td><td>Find your tools, keep Claude Code history, and install hooks and plugins.</td></tr>
-		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>zed</code>, <code>trae</code>, <code>kiro</code>, <code>junie</code>, <code>kilo</code>, <code>augment</code>, <code>droid</code>, <code>qoder</code>, <code>crush</code>, <code>fx</code>, <code>vibe</code>, or <code>t3</code>.</td></tr>
+		<tr><td><code>helios setup amp</code></td><td>The same, for only the tools you name: <code>claude</code>, <code>codex</code>, <code>amp</code>, <code>opencode</code>, <code>antigravity</code>, <code>copilot</code>, <code>cursor</code>, <code>gemini</code>, <code>qwen</code>, <code>windsurf</code>, <code>cline</code>, <code>zed</code>, <code>trae</code>, <code>kiro</code>, <code>junie</code>, <code>kilo</code>, <code>augment</code>, <code>droid</code>, <code>qoder</code>, <code>crush</code>, <code>fx</code>, <code>vibe</code>, <code>t3</code>, or <code>paseo</code>.</td></tr>
 		<tr><td><code>helios setup -project</code></td><td>Write hooks into this repository for <a href="#cloud">cloud sessions</a>: <code>.claude/settings.json</code>, <code>.codex/hooks.json</code>, <code>.agents/hooks.json</code>, and an OpenCode plugin. Name tools, as in <code>helios setup claude -project</code>, to write only theirs.</td></tr>
 		<tr><td><code>helios acp -- &lt;command&gt;</code></td><td>Run an <a href="#acp-agents">ACP agent</a> and count it. <code>-tool name</code> sets the tool it counts as.</td></tr>
 		<tr><td><code>helios status</code></td><td>Show the synced account, each tool's hooks, records waiting to send, and the last sync.</td></tr>
@@ -1343,6 +1361,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<tr><td>Qoder hooks</td><td>The <code>hooks</code> setting in <code>~/.qoder/settings.json</code>.</td></tr>
 		<tr><td>Crush hooks</td><td>The <code>hooks</code> setting in <code>~/.config/crush/crush.json</code>, or <code>%LOCALAPPDATA%\crush\crush.json</code> on Windows.</td></tr>
 		<tr><td>T3 Code's ACP agents</td><td><code>~/.t3/userdata/settings.json</code>, or <code>$T3CODE_HOME/userdata/settings.json</code>.</td></tr>
+		<tr><td>Paseo's ACP agents</td><td><code>~/.paseo/config.json</code>, or <code>$PASEO_HOME/config.json</code>.</td></tr>
 		<tr><td>Worktrees seen</td><td><code>worktrees</code>: each worktree's folder and project, so a deleted one still counts toward its repository.</td></tr>
 		<tr><td>Folder projects</td><td><code>hook-projects.json</code>: the project of each folder hooks ran in, so they don't ask git each time. Looked up again when the repository's git config changes.</td></tr>
 		<tr><td>Amp plugin</td><td><code>~/.config/amp/plugins/helios.ts</code></td></tr>
@@ -1417,7 +1436,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<pre><code>helios uninstall</code></pre>
 	<p>After one confirmation, it:</p>
 	<ol>
-		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI, Qwen Code, Windsurf, Cline, Trae, Kiro, Junie, Augment, Factory Droid, Qoder, Crush, fx, and Mistral Vibe, and its Amp, OpenCode, and Kilo Code plugins. Takes its two entries out of Zed's settings. Puts T3 Code's ACP agents back to their own commands.</li>
+		<li>Removes helios's hooks from Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI, Qwen Code, Windsurf, Cline, Trae, Kiro, Junie, Augment, Factory Droid, Qoder, Crush, fx, and Mistral Vibe, and its Amp, OpenCode, and Kilo Code plugins. Takes its two entries out of Zed's settings. Puts T3 Code's and Paseo's ACP agents back to their own commands.</li>
 		<li>Removes the installer's line from your shell profile, or its folder from your Path on Windows.</li>
 		<li>Asks whether to keep the data folder, which holds this computer's account key and unsent records.</li>
 		<li>Deletes the binary. On Windows, it tells you to delete <code>helios.exe</code> after the window closes.</li>

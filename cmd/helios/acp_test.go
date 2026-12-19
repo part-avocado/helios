@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -112,5 +114,67 @@ func TestSetT3Acp(t *testing.T) {
 	out, _ := json.Marshal(settings)
 	if !sameJSON([]byte(orig), out) {
 		t.Errorf("remove left %s", out)
+	}
+}
+
+// Setup wraps an ACP agent added in Paseo's settings, leaves agents counted
+// elsewhere and Paseo's own providers, and undoes its change exactly. A
+// provider's own Claude Code home is read too.
+func TestSetPaseoAcp(t *testing.T) {
+	orig := `{"version":1,"agents":{"providers":{
+		"devin":{"extends":"acp","label":"Devin","command":["dsh","--profile","acp"]},
+		"gemini":{"extends":"acp","label":"Google Gemini","command":["npx","-y","@google/gemini-cli@0.65.0","--acp"],"env":{}},
+		"claude-work":{"extends":"claude","label":"Claude (Work)","env":{"CLAUDE_CONFIG_DIR":"~/.claude-work"}},
+		"copilot":{"enabled":false},"bad":false}},"daemon":{"listen":"127.0.0.1:6767"}}`
+	var config map[string]json.RawMessage
+	json.Unmarshal([]byte(orig), &config)
+	if changed, err := setPaseoAcp(config, "/opt/helios", true); err != nil || changed != 1 {
+		t.Fatalf("install: changed %d, %v", changed, err)
+	}
+	providers, _ := paseoProviders(config)
+	cmd := func(id string) string {
+		var p map[string]json.RawMessage
+		json.Unmarshal(providers[id], &p)
+		return string(p["command"])
+	}
+	if got := cmd("devin"); got != `["/opt/helios","acp","--","dsh","--profile","acp"]` {
+		t.Errorf("devin: %s", got)
+	}
+	if got := cmd("gemini"); !strings.HasPrefix(got, `["npx"`) {
+		t.Errorf("gemini, which its own hooks count, was wrapped: %s", got)
+	}
+	if changed, _ := setPaseoAcp(config, "/opt/helios", true); changed != 0 {
+		t.Errorf("a second install changed %d", changed)
+	}
+	if changed, _ := setPaseoAcp(config, "/usr/bin/helios", true); changed != 1 {
+		t.Errorf("after helios moved, install changed %d", changed)
+	}
+	if changed, _ := setPaseoAcp(config, "", false); changed != 1 {
+		t.Errorf("remove changed %d", changed)
+	}
+	out, _ := json.Marshal(config)
+	if !sameJSON([]byte(orig), out) {
+		t.Errorf("remove left %s", out)
+	}
+
+	// Paseo drops extends from some agents it saves, such as goose: one
+	// helios wrapped is still put back.
+	var goose map[string]json.RawMessage
+	json.Unmarshal([]byte(`{"agents":{"providers":{"goose":{"command":["/opt/helios","acp","--","goose","acp"]}}}}`), &goose)
+	if changed, _ := setPaseoAcp(goose, "", false); changed != 1 {
+		t.Errorf("remove changed %d of a wrapped agent without extends", changed)
+	}
+	if out, _ := json.Marshal(goose); !sameJSON([]byte(`{"agents":{"providers":{"goose":{"command":["goose","acp"]}}}}`), out) {
+		t.Errorf("remove left %s", out)
+	}
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("PASEO_HOME", filepath.Join(home, ".paseo"))
+	os.MkdirAll(paseoHome(), 0o700)
+	os.WriteFile(paseoConfigPath(), []byte(orig), 0o600)
+	if claude, codex := paseoHomes(); len(claude) != 1 || claude[0] != filepath.Join(home, ".claude-work") || len(codex) != 0 {
+		t.Errorf("homes: claude %v, codex %v", claude, codex)
 	}
 }

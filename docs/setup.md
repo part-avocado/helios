@@ -3,7 +3,7 @@
 `helios setup` signs this computer in to your helios site, then shows where it found each tool's logs and makes these changes without asking:
 
 - **Keep Claude Code history.** Claude Code deletes transcripts after 30 days. Setup raises `cleanupPeriodDays` to 3650.
-- **Hooks or plugins** for [Claude Code](claude-code.md), [Codex](codex.md), [Amp](amp.md), [OpenCode](opencode.md), [Copilot and Cursor](copilot-cursor.md), [Antigravity](antigravity.md), [Mistral Vibe](vibe.md), [Gemini CLI and Qwen Code](gemini-qwen.md), [Windsurf](windsurf.md), [Cline](cline.md), [Zed](zed.md), [Trae](trae.md), [Kiro](kiro.md), [Junie](junie.md), [Kilo Code](kilo-code.md), [Augment](augment.md), [Factory Droid](droid.md), [Qoder](qoder.md), [Crush](crush.md), [fx](fx.md), and [T3 Code](t3-code.md), to record your work as it happens.
+- **Hooks or plugins** for [Claude Code](claude-code.md), [Codex](codex.md), [Amp](amp.md), [OpenCode](opencode.md), [Copilot and Cursor](copilot-cursor.md), [Antigravity](antigravity.md), [Mistral Vibe](vibe.md), [Gemini CLI and Qwen Code](gemini-qwen.md), [Windsurf](windsurf.md), [Cline](cline.md), [Zed](zed.md), [Trae](trae.md), [Kiro](kiro.md), [Junie](junie.md), [Kilo Code](kilo-code.md), [Augment](augment.md), [Factory Droid](droid.md), [Qoder](qoder.md), [Crush](crush.md), [fx](fx.md), [T3 Code](t3-code.md), and [Paseo](paseo.md), to record your work as it happens.
 
 > [!NOTE]
 > Setup keeps your own hooks and settings, backs up each file before its first edit, and is safe to rerun. `-yes=false` asks before each change instead.
@@ -25,7 +25,7 @@ helios setup -auto-sync off
 
 ## One tool
 
-Name it: `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `gemini`, `qwen`, `windsurf`, `cline`, `zed`, `trae`, `kiro`, `junie`, `kilo`, `augment`, `droid`, `qoder`, `crush`, `fx`, `vibe`, or `t3`. You can name several.
+Name it: `helios setup claude`, `codex`, `amp`, `opencode`, `antigravity`, `copilot`, `cursor`, `gemini`, `qwen`, `windsurf`, `cline`, `zed`, `trae`, `kiro`, `junie`, `kilo`, `augment`, `droid`, `qoder`, `crush`, `fx`, `vibe`, `t3`, or `paseo`. You can name several.
 
 The Amp plugin is offered even before Amp is installed.
 

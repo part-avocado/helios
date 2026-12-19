@@ -17,7 +17,7 @@ Skills built into a tool and skills not on this computer count nothing, nor do s
 | Tool | Read from |
 | --- | --- |
 | Claude Code | Its logs, at each sync. Each load counts. |
-| Codex | Its logs, at each sync: a command that reads a `SKILL.md`. Once per turn. |
+| Codex | Its logs, at each sync: a skill you pick, a command that reads its `SKILL.md` or runs a script in its `scripts` folder, and the `skills.read` tool. Once per turn. Logs in another Codex home, such as one a T3 Code or Paseo provider sets, count that home's skills as personal. |
 | GitHub Copilot, Cursor | The transcript its turn-end hook names. Once per turn. Cursor names one only while its transcripts are on. |
 | Windsurf | The transcript Cascade writes for helios's `post_cascade_response_with_transcript` hook. Once per turn. |
 | Amp, OpenCode 1, Kilo Code | helios's plugin, which names each skill the agent called for. Once per turn. |

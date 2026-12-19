@@ -302,7 +302,7 @@ func (rec claudeRecord) prompt(content json.RawMessage) (string, bool) {
 	}
 	hasOrigin := len(rec.Origin) > 0 && string(rec.Origin) != "null" && json.Unmarshal(rec.Origin, &origin) == nil
 	text, typed := typedText(content)
-	human := !rec.IsMeta && !rec.IsSidechain && !rec.IsCompactSummary &&
+	human := !rec.IsMeta && !rec.IsSidechain && !rec.IsCompactSummary && !PaseoRelayed(allText(content)) &&
 		((hasOrigin && origin.Kind == "human") || (!hasOrigin && typed))
 	return text, human
 }
@@ -338,6 +338,23 @@ func typedText(content json.RawMessage) (string, bool) {
 	return strings.Join(parts, "\n"), typed
 }
 
+// allText is all of a message's text, even what typedText leaves out.
+func allText(content json.RawMessage) string {
+	var s string
+	if json.Unmarshal(content, &s) == nil {
+		return s
+	}
+	var blocks []struct{ Type, Text string }
+	json.Unmarshal(content, &blocks)
+	var parts []string
+	for _, b := range blocks {
+		if b.Type == "text" {
+			parts = append(parts, b.Text)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
 func isInjected(s string) bool {
 	return strings.TrimSpace(s) == "" || Injected(s)
 }
@@ -349,5 +366,5 @@ func Injected(s string) bool {
 			return true
 		}
 	}
-	return false
+	return PaseoRelayed(s)
 }

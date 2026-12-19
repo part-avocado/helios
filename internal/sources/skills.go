@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -284,8 +285,9 @@ func skillToolArg(call map[string]any) string {
 }
 
 // skillFiles returns the SKILL.md paths s may name, with forward slashes:
-// each word of it, as in a shell command, and s whole, for a path with a
-// space in it. Only those that are files name a skill (skillAt).
+// each word of it, as in a shell command, each quoted part of it, and s
+// whole, for a path with a space in it. Only those that are files name a
+// skill (skillAt).
 func skillFiles(s string) []string {
 	if !strings.Contains(s, "SKILL.md") {
 		return nil
@@ -294,6 +296,9 @@ func skillFiles(s string) []string {
 	words := strings.FieldsFunc(s, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune("\"'`=(),;<>|&", r) })
 	if whole := strings.TrimSpace(s); strings.Contains(whole, " ") && !strings.ContainsAny(whole, "\n\"'`") {
 		words = append(words, whole)
+	}
+	for _, m := range quotedSkillFile.FindAllStringSubmatch(s, -1) {
+		words = append(words, m[1])
 	}
 	var out []string
 	for _, w := range words {
@@ -314,9 +319,14 @@ func skillFiles(s string) []string {
 	return out
 }
 
+// quotedSkillFile is a quoted SKILL.md path, as in cat 'My Skills/x/SKILL.md'.
+// In a JSON string its quote may be escaped, which reads as /" here.
+var quotedSkillFile = regexp.MustCompile(`["']([^"'\n]+/SKILL\.md)/?["']`)
+
 // skillAt is the skill whose SKILL.md is file, if it is installed here in a
-// skills folder. A relative file is in cwd.
-func skillAt(file, cwd string) (timeline.Skill, bool) {
+// skills folder. A relative file is in cwd. homes are tool homes besides
+// toolHomes, such as the Codex home a log was found in.
+func skillAt(file, cwd string, homes ...string) (timeline.Skill, bool) {
 	file = filepath.FromSlash(file)
 	if !filepath.IsAbs(file) {
 		if cwd == "" {
@@ -333,7 +343,7 @@ func skillAt(file, cwd string) (timeline.Skill, bool) {
 	if st, err := os.Stat(file); err != nil || st.IsDir() {
 		return timeline.Skill{}, false
 	}
-	source := skillOwner(filepath.Dir(folder))
+	source := skillOwner(filepath.Dir(folder), homes...)
 	if source == "" {
 		return timeline.Skill{}, false
 	}
@@ -347,8 +357,9 @@ func toolHomes() []string {
 }
 
 // skillOwner says where the folder that holds a skills folder puts its
-// skills: personal, project, or plugin, or "" for anywhere else.
-func skillOwner(owner string) string {
+// skills: personal, project, or plugin, or "" for anywhere else. homes are
+// tool homes besides toolHomes.
+func skillOwner(owner string, homes ...string) string {
 	home, _ := os.UserHomeDir()
 	under := func(base string) []string {
 		rel, err := filepath.Rel(base, owner)
@@ -357,7 +368,15 @@ func skillOwner(owner string) string {
 		}
 		return strings.Split(filepath.ToSlash(rel), "/")
 	}
-	for _, d := range toolHomes() {
+	var dirs []string
+	for _, d := range append(toolHomes(), homes...) {
+		// A tool writes a home's real path, as Codex does, past any link to it.
+		if real, err := filepath.EvalSymlinks(d); d != "" && err == nil && real != d {
+			dirs = append(dirs, real)
+		}
+		dirs = append(dirs, d)
+	}
+	for _, d := range dirs {
 		if parts := under(d); parts != nil {
 			if parts[0] == "." {
 				return "personal"

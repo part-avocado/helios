@@ -213,13 +213,16 @@ func runSetup(args []string) {
 	if want("T3 Code") {
 		found["T3 Code"] = checkT3(*yes, *removeHooks)
 	}
+	if want("Paseo") {
+		found["Paseo"] = checkPaseo(*yes, *removeHooks)
+	}
 	if _, err := exec.LookPath("git"); err != nil {
 		fmt.Print(txtSetupNoGit)
 	}
 
 	fmt.Println()
 	anyFound := false
-	tools := []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx", "Mistral Vibe", "T3 Code"}
+	tools := []string{"Claude Code", "Codex", "Amp", "OpenCode", "Antigravity", "fx", "Mistral Vibe", "T3 Code", "Paseo"}
 	for _, t := range hookTools {
 		tools = append(tools, t.name)
 	}
@@ -237,6 +240,8 @@ func runSetup(args []string) {
 			fmt.Print(txtSetupNoVibe)
 		case tool == "T3 Code":
 			fmt.Print(txtSetupNoT3)
+		case tool == "Paseo":
+			fmt.Print(txtSetupNoPaseo)
 		case tool != "Claude Code" && tool != "Codex":
 			fmt.Printf(txtSetupNoTool, tool)
 		default:

@@ -49,6 +49,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 - [fx](fx.md)
 - [Pi Durable](pi-durable.md)
 - [T3 Code and ACP agents](t3-code.md)
+- [Paseo](paseo.md)
 - [Remote sessions](cloud.md)
 - [Connectors](connectors.md)
 - [Add your own harness](own-harness.md)

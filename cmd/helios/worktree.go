@@ -115,8 +115,9 @@ func noteWorktree(top, key, main string) {
 
 // notedWorktree returns what helios remembers of the worktree that held dir,
 // a folder that may be gone. Lacking that, for a folder under T3 Code's
-// worktrees, <worktrees>/<repo>/<branch>, it returns another worktree of the
-// same repository, since T3 Code keeps all of a repository's together.
+// worktrees, <worktrees>/<repo>/<branch>, or Paseo's, <worktrees>/<hash of
+// repo>/<name>, it returns another worktree of the same repository, since
+// each keeps all of a repository's together.
 func notedWorktree(dir string) (worktreeNote, bool) {
 	dir = filepath.Clean(dir)
 	best := worktreeNote{}
@@ -128,7 +129,7 @@ func notedWorktree(dir string) (worktreeNote, bool) {
 	if best.Top != "" {
 		return best, true
 	}
-	repo := t3WorktreeRepo(dir)
+	repo := worktreeRepo(append(t3Worktrees(), paseoWorktrees()...), dir)
 	if repo == "" {
 		return best, false
 	}
@@ -173,10 +174,33 @@ func t3Worktrees() []string {
 	return dirs
 }
 
-// t3WorktreeRepo returns <worktrees>/<repo> when dir is in one of T3 Code's
-// worktrees, <worktrees>/<repo>/<branch>, or "".
-func t3WorktreeRepo(dir string) string {
-	for _, base := range t3Worktrees() {
+// paseoWorktrees are the folders Paseo makes worktrees in: its data
+// folder's, or the one its settings name.
+func paseoWorktrees() []string {
+	dirs := []string{filepath.Join(paseoHome(), "worktrees")}
+	config, err := readSettings(paseoConfigPath())
+	if err != nil {
+		return dirs
+	}
+	var worktrees struct{ Root string }
+	json.Unmarshal(config["worktrees"], &worktrees)
+	d := strings.TrimSpace(worktrees.Root)
+	home, _ := os.UserHomeDir()
+	if rest, ok := strings.CutPrefix(d, "~"); ok && home != "" {
+		d = filepath.Join(home, rest)
+	} else if d != "" && !filepath.IsAbs(d) {
+		d = filepath.Join(paseoHome(), d)
+	}
+	if d != "" {
+		dirs = append(dirs, filepath.Clean(d))
+	}
+	return dirs
+}
+
+// worktreeRepo returns <worktrees>/<repo> when dir is in a worktree in one
+// of the folders bases, <worktrees>/<repo>/<branch>, or "".
+func worktreeRepo(bases []string, dir string) string {
+	for _, base := range bases {
 		rel, err := filepath.Rel(base, dir)
 		if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
 			continue

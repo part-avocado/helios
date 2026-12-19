@@ -201,6 +201,7 @@ const (
 	txtSetupNoVibe       = "Mistral Vibe not found (set VIBE_HOME)\n"
 	txtSetupNoTool       = "%s not found\n"
 	txtSetupNoT3         = "T3 Code not found (set T3CODE_HOME)\n"
+	txtSetupNoPaseo      = "Paseo not found (set PASEO_HOME)\n"
 	txtSetupToolNotFound = "%s not found (pass -%s-dir)\n"
 	txtSetupNoTools      = "No supported tools found (pass -claude-dir or -codex-dir)\n"
 	txtSetupDoneRemoved  = "Done. helios is still installed.\n"
@@ -279,6 +280,12 @@ const (
 	txtT3Confirm     = "\n  Count T3 Code's %s? This edits %s [Y/n] "
 	txtT3Added       = "  Done. Running agents count from their next start.\n"
 	txtT3Registry    = "  %s from the ACP Registry can't be counted. Add as a Local ACP command in T3 Code, then rerun `helios setup t3`.\n"
+
+	txtPaseoSetupFailed = "\n  Could not set up Paseo in %s: %v\n"
+	txtPaseoSkipped     = "\n  Skipped Paseo: %v.\n"
+	txtPaseoCounted     = "\n  Paseo: its agents count under the tool they use (%s)\n"
+	txtPaseoConfirm     = "\n  Count Paseo's %s? This edits %s [Y/n] "
+	txtPaseoAdded       = "  Done. Run `paseo reload`; running agents count from their next start.\n"
 
 	// Antigravity hooks.
 	txtAntigravSkipped     = "\n  Skipped Antigravity hooks: %v.\n"

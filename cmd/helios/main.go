@@ -465,7 +465,7 @@ func resolveProject(cwd, gitURL string) (timeline.Project, string) {
 			return nameProject(n.Main, n.Key), n.Main
 		}
 		// A T3 Code worktree helios never saw: at least its repository's name, not its branch's.
-		if repo := t3WorktreeRepo(cwd); repo != "" {
+		if repo := worktreeRepo(t3Worktrees(), cwd); repo != "" {
 			return nameProject(repo, ""), ""
 		}
 	}

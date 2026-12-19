@@ -57,6 +57,7 @@ func runUninstall(args []string) {
 	checkCline(true, true)
 	checkZed(true, true)
 	checkT3(true, true)
+	checkPaseo(true, true)
 
 	if exeErr == nil {
 		dir := filepath.Dir(exe)

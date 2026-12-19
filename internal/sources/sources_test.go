@@ -2,6 +2,7 @@ package sources
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -577,5 +578,141 @@ func TestTranscriptRewritten(t *testing.T) {
 	write(input("done") + step("review") + input("done") + step("deploy"))
 	if got, _ = TranscriptSkills(file, project, mark); names(got) != "deploy" {
 		t.Errorf("the turn after the undo: %v, want deploy", got)
+	}
+}
+
+// A prompt Paseo relays from another agent, a child's notice, or a schedule
+// is not the person's; one the person typed, alone or with those, is.
+func TestPaseoRelayed(t *testing.T) {
+	marker := func(kind string, n int) string {
+		return fmt.Sprintf("\n\n<paseo-message kind=%q message-id=\"m%d\" source-agent-id=\"a\" length=\"%d\"/>", kind, n, n)
+	}
+	for _, c := range []struct {
+		text string
+		want bool
+	}{
+		{"fix the tests" + marker("agent-message", 13), true},
+		{"Child finished." + marker("agent-notification", 15), true},
+		{"run the nightly check" + marker("schedule", 21), true},
+		{"look at this" + marker("user-message", 12), false},
+		{"look" + marker("user-message", 4) + "\n\nand this" + marker("agent-message", 8), false},
+		{"why does" + marker("agent-message", 8) + " show up in my log?", false},
+		{"<paseo-system version=\"1\" kind=\"agent-message\" message-id=\"m\">\nfix it\n</paseo-system>", true},
+		{"<paseo-system>\nnightly check\n</paseo-system>", true},
+		{"<paseo-system version=\"1\" kind=\"user-message\" message-id=\"m\">\nmine\n</paseo-system>", false},
+		{"plain prompt", false},
+		// Codex joins a batch's parts with nothing between them.
+		{"fix it" + marker("agent-message", 6) + "and this" + marker("schedule", 8), true},
+		{"fix it" + marker("agent-message", 6) + "mine" + marker("user-message", 4), false},
+		// Older batches wrap each message, the person's possibly last.
+		{"<paseo-system version=\"1\" kind=\"agent-message\" message-id=\"a\">\nhi\n</paseo-system>\n<paseo-system version=\"1\" kind=\"user-message\" message-id=\"b\">\nmine\n</paseo-system>", false},
+		// Text before a message that the marker's length doesn't cover is the person's.
+		{"my own words\n\nfix it" + marker("agent-message", 6), false},
+		{"wrong length" + marker("agent-message", 99), false},
+		{"héllo 👋" + marker("agent-message", 8) + "\n", true},
+	} {
+		if got := Injected(c.text); got != c.want {
+			t.Errorf("Injected(%q) = %v, want %v", c.text, got, c.want)
+		}
+	}
+	relayed, _ := json.Marshal("fix the tests" + marker("agent-message", 13))
+	codex := `{"timestamp":"2026-11-20T15:00:00.000Z","type":"session_meta","payload":{"id":"c","cwd":"/src","source":"cli"}}
+{"timestamp":"2026-11-20T15:00:01.000Z","type":"event_msg","payload":{"type":"user_message","message":` + string(relayed) + `}}
+`
+	// Many relayed messages in one prompt take as long as their text.
+	var many strings.Builder
+	for i := range 20000 {
+		if i > 0 {
+			many.WriteString("\n")
+		}
+		many.WriteString("ping" + marker("agent-message", 4))
+	}
+	start := time.Now()
+	if !PaseoRelayed(many.String()) || time.Since(start) > 2*time.Second {
+		t.Errorf("20000 relayed messages: took %v", time.Since(start))
+	}
+	if r, _ := ParseCodex(strings.NewReader(codex), "c"); len(r.Scores) != 0 {
+		t.Errorf("Codex counted a relayed message as a prompt")
+	}
+	// Claude Code marks a prompt sent through its SDK as a person's.
+	for _, content := range []string{string(relayed), `[{"type":"text","text":` + string(relayed) + `}]`} {
+		log := `{"type":"user","timestamp":"2026-11-20T15:00:00.000Z","origin":{"kind":"human"},"message":{"content":` + content + `}}` + "\n"
+		if r, _ := ClaudeParser()(strings.NewReader(log), "f"); len(r.Scores) != 0 {
+			t.Errorf("Claude Code counted a relayed message as a prompt: %s", content)
+		}
+	}
+}
+
+// Codex also loads a skill the person picks, one whose script a command
+// runs, and one the skills.read tool reads, each once a turn, from the Codex
+// home its log was found in as well, even through a link to it.
+func TestCodexSkillLoads(t *testing.T) {
+	project, other := t.TempDir(), filepath.Join(t.TempDir(), "Work Codex")
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", os.Getenv("HOME"))
+	t.Setenv("CODEX_HOME", "")
+	link := filepath.Join(t.TempDir(), "codex-link")
+	skill := func(dir string) string {
+		os.MkdirAll(dir, 0o700)
+		os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("x"), 0o600)
+		return filepath.Join(dir, "SKILL.md")
+	}
+	fmtDir := filepath.Dir(skill(filepath.Join(project, ".agents", "skills", "fmt")))
+	work := skill(filepath.Join(other, "skills", "w"))
+	lint := skill(filepath.Join(other, "plugins", "cache", "mkt", "tools", "1.0.0", "skills", "lint"))
+	if err := os.Symlink(other, link); err != nil {
+		t.Skip("no symlinks here")
+	}
+	q := func(v any) string { b, _ := json.Marshal(v); return string(b) }
+	sec := 0
+	line := func(typ string, payload map[string]any) string {
+		sec++
+		return q(map[string]any{"timestamp": fmt.Sprintf("2026-11-20T15:00:%02d.000Z", sec), "type": typ, "payload": payload}) + "\n"
+	}
+	prompt := func() string { return line("event_msg", map[string]any{"type": "user_message", "message": "go on"}) }
+	call := func(name string, args map[string]any) string {
+		return line("response_item", map[string]any{"type": "function_call", "name": name, "call_id": fmt.Sprint("c", sec), "arguments": q(args)})
+	}
+	script := filepath.Join(fmtDir, "scripts", "fmt.py")
+	log := line("session_meta", map[string]any{"id": "x", "cwd": project, "source": "cli"}) +
+		prompt() +
+		line("response_item", map[string]any{"type": "message", "role": "user", "content": []any{map[string]any{"type": "input_text", "text": "<skill>\n<name>Formatter</name>\n<path>" + filepath.Join(fmtDir, "SKILL.md") + "</path>\nFormat.\n</skill>"}}}) +
+		call("exec_command", map[string]any{"cmd": "python3 scripts/fmt.py --check", "workdir": filepath.Join(".agents", "skills", "fmt")}) +
+		prompt() +
+		call("exec_command", map[string]any{"cmd": "python3 scripts/fmt.py --check", "workdir": filepath.Join(".agents", "skills", "fmt")}) +
+		prompt() +
+		call("shell", map[string]any{"command": []string{"bash", "-lc", `python3 "` + script + `" -v`}}) +
+		call("exec_command", map[string]any{"cmd": "cat '" + work + "'"}) +
+		prompt() +
+		line("response_item", map[string]any{"type": "function_call", "namespace": "skills", "name": "read", "call_id": "r1", "arguments": `{"package":"lint"}`}) +
+		line("response_item", map[string]any{"type": "function_call_output", "call_id": "r1", "output": q(map[string]any{"resource": "SKILL.md", "contents": "x", "skill_root": filepath.Dir(lint)})}) +
+		prompt() +
+		call("exec_command", map[string]any{"cmd": "python3 -c 'print(1)' " + script}) +
+		call("exec_command", map[string]any{"cmd": "cat " + script}) +
+		call("exec_command", map[string]any{"cmd": "python3 " + filepath.Join(project, "tools", "run.py")})
+	r, err := CodexParser(link)(strings.NewReader(log), "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []timeline.Skill
+	for _, e := range r.Events {
+		got = append(got, e.Skills...)
+	}
+	// The pick counts in its turn, named after its folder, so the script run
+	// after it counts nothing more. Inline code, reading a script, and a
+	// script in no skill load none.
+	fmtSkill := timeline.Skill{Name: "fmt", Source: "project"}
+	want := []timeline.Skill{fmtSkill, fmtSkill, fmtSkill, {Name: "w", Source: "personal"}, {Name: "lint", Source: "plugin"}}
+	if !slices.Equal(got, want) {
+		t.Errorf("skills = %v, want %v", got, want)
+	}
+
+	// A subagent's session loads none.
+	sub := strings.Replace(log, `"source":"cli"`, `"source":{"subagent":"review"}`, 1)
+	r, _ = CodexParser(link)(strings.NewReader(sub), "y")
+	for _, e := range r.Events {
+		if len(e.Skills) > 0 {
+			t.Errorf("a subagent's session loaded %v", e.Skills)
+		}
 	}
 }

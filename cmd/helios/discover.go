@@ -33,10 +33,11 @@ func locations(claudeFlag, codexFlag string) []location {
 	if xdg == "" {
 		xdg = filepath.Join(home, ".config")
 	}
-	// T3 Code can give an agent a home of its own (t3.go).
+	// T3 Code and Paseo can give an agent a home of its own (t3.go, paseo.go).
 	t3Claude, t3Codex := t3Homes()
-	claude := pick(claudeFlag, os.Getenv("CLAUDE_CONFIG_DIR"), append([]string{filepath.Join(home, ".claude"), filepath.Join(xdg, "claude")}, t3Claude...)...)
-	codex := pick(codexFlag, os.Getenv("CODEX_HOME"), append([]string{filepath.Join(home, ".codex")}, t3Codex...)...)
+	paseoClaude, paseoCodex := paseoHomes()
+	claude := pick(claudeFlag, os.Getenv("CLAUDE_CONFIG_DIR"), append(append([]string{filepath.Join(home, ".claude"), filepath.Join(xdg, "claude")}, t3Claude...), paseoClaude...)...)
+	codex := pick(codexFlag, os.Getenv("CODEX_HOME"), append(append([]string{filepath.Join(home, ".codex")}, t3Codex...), paseoCodex...)...)
 
 	parseClaude := sources.ClaudeParser() // load's Dedupe counts copied usage once across dirs
 	var out []location
@@ -44,7 +45,7 @@ func locations(claudeFlag, codexFlag string) []location {
 		out = append(out, location{"Claude Code", d, []string{filepath.Join(d, "projects")}, parseClaude})
 	}
 	for _, d := range codex {
-		out = append(out, location{"Codex", d, []string{filepath.Join(d, "sessions"), filepath.Join(d, "archived_sessions")}, sources.ParseCodex})
+		out = append(out, location{"Codex", d, []string{filepath.Join(d, "sessions"), filepath.Join(d, "archived_sessions")}, sources.CodexParser(d)})
 	}
 	out = append(out, location{"fx", fxHome(), []string{filepath.Join(fxHome(), "sessions", "v2")}, sources.ParseFx})
 	return out

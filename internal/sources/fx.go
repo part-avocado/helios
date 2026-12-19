@@ -115,7 +115,7 @@ func ParseFx(r io.Reader, id string) (Raw, error) {
 				Text string `json:"text"`
 			}
 			json.Unmarshal(rec.Data, &d)
-			if !child && !FxFramed(d.Text) {
+			if !child && !FxFramed(d.Text) && !PaseoRelayed(d.Text) {
 				ev.Kind = timeline.Human
 				prompt = len(out.Events)
 				out.addPrompt(ev, d.Text)
