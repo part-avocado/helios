@@ -1519,8 +1519,8 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 		<tr><td><code>SESSION_SECRET</code></td><td>Signs sign-in cookies. Changing it signs everyone out.</td></tr>
 		<tr><td><code>HCA_CLIENT_ID</code>, <code>HCA_CLIENT_SECRET</code></td><td>Your Hack Club Auth app.</td></tr>
 		<tr><td><code>ADMINS</code></td><td>Slack user IDs of the superadmins, comma-separated. They add every other reviewer in <a href="#review-app">the review app</a>.</td></tr>
-		<tr><td><code>AVATAR_LOOKUP</code></td><td>Where profile pictures and Slack names are looked up by Slack ID. Defaults to <code>https://cachet.dunkirk.sh</code>. Empty turns both off, so the site shows Slack IDs where it names people.</td></tr>
-		<tr><td><code>SLACK_TOKEN</code></td><td>Optional secret. A Slack bot token with <code>users:read</code>. With it, pictures and Slack names come from Slack first, then from <code>AVATAR_LOOKUP</code>.</td></tr>
+		<tr><td><code>AVATAR_LOOKUP</code></td><td>Where profile pictures are looked up by Slack ID. Defaults to <code>https://cachet.dunkirk.sh</code>. Empty turns it off.</td></tr>
+		<tr><td><code>SLACK_TOKEN</code></td><td>Optional secret. A Slack bot token with <code>users:read</code>. The site names people by their Slack username, which only Slack gives, so without it the site shows Slack IDs where it names people. With it, pictures come from Slack first, then from <code>AVATAR_LOOKUP</code>, and a username not found at sign-in is looked up again each hour.</td></tr>
 		<tr><td><code>GITHUB_TOKEN</code></td><td>Optional secret. Lets the hourly check ask GitHub which claimed commits exist. Without it, commits are linked but not checked, and the review app says so.</td></tr>
 		<tr><td><code>LINEAR_API_KEY</code></td><td>Optional secret. Files each problem report (<strong>Report a problem</strong> on the site, <code>helios report</code>) as a Linear issue. Without it or <code>LINEAR_TEAM</code>, the site's <strong>Report a problem</strong> links to GitHub issues.</td></tr>
 		<tr><td><code>LINEAR_TEAM</code></td><td>Optional variable. The key of the Linear team that gets reports, such as <code>HEL</code>.</td></tr>

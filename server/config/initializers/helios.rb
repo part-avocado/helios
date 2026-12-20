@@ -17,6 +17,7 @@ Rails.application.config.after_initialize do
           if Helios.now_ms - last_git >= 3_600_000
             last_git = Helios.now_ms
             Git.check
+            Avatar.fill_names(Avatar::FILL_PER_HOUR)
           end
         end
       rescue => e

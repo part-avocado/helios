@@ -36,11 +36,17 @@ const fake = createServer(async (req, res) => {
 		const sub = req.headers.authorization!.replace('Bearer token-', '')
 		return reply({ sub, slack_id: 'U' + sub.toUpperCase(), name: `<b>${sub}</b>` })
 	}
-	// A stand-in for the Slack lookup: everyone has a Slack name unlike the name Hack Club Auth gives, and
-	// Ada and Evil have Slack pictures, one of them on a host pictures may not come from.
-	if (req.url === '/users/UADA') return reply({ displayName: '<i>ada</i>', imageUrl: 'https://avatars.slack-edge.com/2026/ada_192.png' })
-	if (req.url === '/users/UEVIL') return reply({ displayName: '<i>evil</i>', imageUrl: 'https://evil.example/ada.png' })
-	if (req.url?.startsWith('/users/U')) return reply({ displayName: `<i>${req.url.slice('/users/U'.length).toLowerCase()}</i>` })
+	// A stand-in for Slack: everyone has a Slack username unlike the name Hack Club Auth gives, and
+	// a display name that is never shown.
+	if (req.url?.startsWith('/users.info?user=U') && req.headers.authorization === 'Bearer xoxb-test') {
+		const id = req.url.slice('/users.info?user=U'.length).toLowerCase()
+		return reply({ ok: true, user: { name: `<i>${id}</i>`, profile: { display_name: `Display ${id}` } } })
+	}
+	// A stand-in for the picture lookup: Ada and Evil have Slack pictures, one of them on a host pictures
+	// may not come from. Its names are display names, which are never shown.
+	if (req.url === '/users/UADA') return reply({ displayName: 'Display ada', imageUrl: 'https://avatars.slack-edge.com/2026/ada_192.png' })
+	if (req.url === '/users/UEVIL') return reply({ displayName: 'Display evil', imageUrl: 'https://evil.example/ada.png' })
+	if (req.url?.startsWith('/users/U')) return reply({ displayName: 'Display' })
 	// A stand-in for GitHub's API: kid/site is public and has the commits in githubDates, kid/secret is private.
 	if (req.url === '/repos/kid/site') return reply({ private: false })
 	const sha = req.url?.split('/repos/kid/site/commits/')[1] ?? ''
@@ -81,8 +87,8 @@ before(async () => {
 		workers: [
 			{
 				configPath: new URL('../wrangler.jsonc', import.meta.url),
-				vars: { HCA_URL: fakeURL, AVATAR_LOOKUP: fakeURL, DEV_LOGIN: 'UDEV', LINEAR_API: `${fakeURL}/graphql`, LINEAR_TEAM: 'hel', LINEAR_LABELS: 'Bug, Site, Missing' },
-				secrets: { SESSION_SECRET: 'test-session-secret', HCA_CLIENT_ID: 'hca-id', HCA_CLIENT_SECRET: 'hca-secret', ADMINS: 'UADMIN, UOTHER', LINEAR_API_KEY: 'lin_api_test' },
+				vars: { HCA_URL: fakeURL, AVATAR_LOOKUP: fakeURL, SLACK_API: fakeURL, DEV_LOGIN: 'UDEV', LINEAR_API: `${fakeURL}/graphql`, LINEAR_TEAM: 'hel', LINEAR_LABELS: 'Bug, Site, Missing' },
+				secrets: { SESSION_SECRET: 'test-session-secret', HCA_CLIENT_ID: 'hca-id', HCA_CLIENT_SECRET: 'hca-secret', ADMINS: 'UADMIN, UOTHER', LINEAR_API_KEY: 'lin_api_test', SLACK_TOKEN: 'xoxb-test' },
 			},
 		],
 	})

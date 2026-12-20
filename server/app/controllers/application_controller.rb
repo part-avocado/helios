@@ -482,12 +482,14 @@ class ApplicationController < ActionController::API
 
   private
 
-  # tick runs what the Worker's cron and alarms ran: flushing hubs whose records are due, and, hourly, the commit check.
+  # tick runs what the Worker's cron and alarms ran: flushing hubs whose records are due, and, hourly, the commit check and the missing Slack usernames.
   def tick
     raise Refusal.new(404, "Not found") unless Bridge.from_worker?(request) || Auth.dev_login(request) != ""
     Hub.flush_due
-    checked = request.query_parameters["git"] == "1" ? Git.check : 0
-    json(flushed: true, checked: checked)
+    hourly = request.query_parameters["git"] == "1"
+    checked = hourly ? Git.check : 0
+    named = hourly ? Avatar.fill_names(Avatar::FILL_PER_HOUR).first : 0
+    json(flushed: true, checked: checked, named: named)
   end
 
   # up says whether the site is up: it answers, and so does its database. For uptime monitors.

@@ -1,15 +1,20 @@
-# Profile pictures and Slack names. Hack Club Auth gives neither, so a
-# person's Slack picture and display name are looked up by their Slack ID
-# when they sign in: from Slack itself when a
-# SLACK_TOKEN is set, and otherwise from AVATAR_LOOKUP, which Hack Club
-# Auth's docs point to. Only its address is kept. The picture is served from
-# this site, at /api/avatar/{handle}, so pages load nothing from another
-# site, and no visitor's browser asks Slack for anything.
+# Profile pictures and Slack usernames. Hack Club Auth gives neither, so
+# they are looked up by the person's Slack ID when they sign in. The
+# username comes from Slack itself, and only when a SLACK_TOKEN is set:
+# AVATAR_LOOKUP, which Hack Club Auth's docs point to, gives a display name
+# or the real name instead, so it is asked only for the picture. Only the
+# picture's address is kept. The picture is served from this site, at
+# /api/avatar/{handle}, so pages load nothing from another site, and no
+# visitor's browser asks Slack for anything.
 module Avatar
   # Where a picture may be fetched from: Slack's picture hosts, and Gravatar, which Slack falls back to.
   PICTURE_HOSTS = /\A(?:[a-z0-9-]+\.)*(?:slack-edge\.com|slack\.com|gravatar\.com)\z/
   # The largest picture passed on. Slack's are far smaller.
   MAX_BYTES = 1 << 20
+  # The most missing Slack usernames the hourly work looks up, so it stays short.
+  FILL_PER_HOUR = 200
+  # Where Slack's Web API is; tests set SLACK_API to point it elsewhere.
+  SLACK_API = "https://slack.com/api"
 
   module_function
 
@@ -23,19 +28,19 @@ module Avatar
   end
 
   # find looks slack_id up on Slack and returns {picture:, name:}: the address
-  # of their picture and their display name, each nil when not found. It never raises.
+  # of their picture and their Slack username, each nil when not found. It never raises.
   def find(slack_id)
     found = { picture: nil, name: nil }
     return found unless slack_id.to_s.match?(/\A[UW][A-Z0-9]{2,30}\z/)
     token = Helios.env("SLACK_TOKEN")
     unless token.empty?
-      body = Http.get("https://slack.com/api/users.info?user=#{slack_id}", headers: { "Authorization" => "Bearer #{token}" }, timeout: 3).json || {}
+      api = Helios.env("SLACK_API").presence || SLACK_API
+      body = Http.get("#{api}/users.info?user=#{slack_id}", headers: { "Authorization" => "Bearer #{token}" }, timeout: 3).json || {}
       u = body["ok"] ? body["user"] || {} : {}
       p = u["profile"] || {}
       found[:picture] = picture_url(p["image_192"] || p["image_512"] || p["image_72"])
-      # Someone who never set a display name goes by their username.
-      found[:name] = slack_name(p["display_name"]) || slack_name(u["name"])
-      return found if found[:picture] && found[:name]
+      found[:name] = slack_name(u["name"])
+      return found if found[:picture]
     end
     lookup = Helios.env("AVATAR_LOOKUP")
     return found if lookup.empty?
@@ -43,13 +48,25 @@ module Avatar
     return found unless res.ok?
     body = res.json || {}
     # cachet names the picture imageUrl; older versions of it, and lookups like it, name it image.
-    found[:picture] ||= picture_url(body["imageUrl"] || body["image"])
-    # For a Slack ID it can't find, cachet answers 202 with the name "Unknown".
-    found[:name] ||= slack_name(body["displayName"]) if res.status == 200
+    found[:picture] = picture_url(body["imageUrl"] || body["image"])
     found
   rescue => e
     Rails.logger.error(JSON.generate(message: "Slack profile lookup failed", error: e.message))
     found
+  end
+
+  # fill_names looks up the Slack username of each live account that has
+  # none yet, at most limit of them, newest first, and returns [found, tried]:
+  # for accounts made before SLACK_TOKEN was set, or whose lookup failed.
+  def fill_names(limit = nil)
+    return [0, 0] if Helios.env("SLACK_TOKEN").empty?
+    rows = DB.all("SELECT id, slack_id FROM users WHERE slack_name IS NULL AND deleted_at IS NULL AND slack_id != '' ORDER BY id DESC#{" LIMIT #{limit.to_i}" if limit}")
+    found = rows.count do |r|
+      name = find(r[:slack_id])[:name]
+      DB.run("UPDATE users SET slack_name = ? WHERE id = ? AND slack_name IS NULL", name, r[:id]) if name
+      name
+    end
+    [found, rows.length]
   end
 
   # slack_name returns text as a name to show, on one line and at most 80 characters, or nil when it holds none.

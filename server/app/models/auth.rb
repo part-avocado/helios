@@ -13,7 +13,7 @@ module Auth
   # A person with an account. level is their place in the review app: 0 for
   # a superadmin, 1 for a neoadmin, 2 for a reviewer, nil for none; a banned
   # person has none. ban is the ban in force on them, as {reason:}, or nil.
-  # slack_name is their Slack display name, or nil before it is found;
+  # slack_name is their Slack username, or nil before it is found;
   # shown_name is what the site calls them: that name, or their Slack ID.
   User = Struct.new(:id, :slack_id, :name, :slack_name, :handle, :profile_public, :avatar_url, :avatar_public, :api_key, :created_at, :admin, :level, :ban, :look, keyword_init: true) do
     def shown_name = slack_name.to_s.empty? ? slack_id : slack_name
@@ -108,7 +108,7 @@ module Auth
 
   # save_user creates the person's account on their first sign-in and updates it after.
   # A deleted account let go of its hca_id (Reports.delete_user), so signing in again makes a new one.
-  # A picture or Slack name not found this time leaves the one found before.
+  # A picture or Slack username not found this time leaves the one found before.
   def save_user(hca_id, slack_id, name, avatar = nil, slack_name = nil)
     row = DB.first(<<~SQL, hca_id, slack_id, name, no_key, Helios.now_ms, avatar, slack_name)
       INSERT INTO users (hca_id, slack_id, name, api_key, created_at, handle, avatar_url, slack_name) VALUES (?, ?, ?, ?, ?, 'u-' || lower(hex(randomblob(6))), ?, ?)

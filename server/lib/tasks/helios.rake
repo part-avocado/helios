@@ -13,13 +13,8 @@ namespace :helios do
   desc "Look up the Slack name of each account that has none yet, as signing in does. Deleted accounts are left as they are"
   task slack_names: :environment do
     Schema.migrate!
-    rows = DB.all("SELECT id, slack_id FROM users WHERE slack_name IS NULL AND deleted_at IS NULL AND slack_id != ''")
-    found = rows.count do |r|
-      name = Avatar.find(r[:slack_id])[:name]
-      DB.run("UPDATE users SET slack_name = ? WHERE id = ? AND slack_name IS NULL", name, r[:id]) if name
-      name
-    end
-    puts "Found #{found} of #{rows.length} Slack names."
+    found, tried = Avatar.fill_names
+    puts "Found #{found} of #{tried} Slack names."
   end
 
   desc "Move old Amp turns' input to cached tokens (AmpCachedBackfill). USER_ID=id BEFORE=iso-time moves that person's turns that counted cache writes as in. DRY_RUN=1 only counts them"
