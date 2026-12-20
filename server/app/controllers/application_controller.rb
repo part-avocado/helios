@@ -6,6 +6,9 @@
 class ApplicationController < ActionController::API
   include ActionController::Cookies
 
+  # Whether tick has looked up missing Slack usernames since the app started.
+  @@named_since_start = false
+
   # Every reply says in Server-Timing how long the app took and how much of
   # it went to D1 and R2 through the bridge; the Worker logs it.
   around_action do |_, action|
@@ -483,12 +486,15 @@ class ApplicationController < ActionController::API
   private
 
   # tick runs what the Worker's cron and alarms ran: flushing hubs whose records are due, and, hourly, the commit check and the missing Slack usernames.
+  # The usernames are also looked up on the first tick after the app starts, so a deploy, or a new SLACK_TOKEN, names people within a minute.
   def tick
     raise Refusal.new(404, "Not found") unless Bridge.from_worker?(request) || Auth.dev_login(request) != ""
     Hub.flush_due
     hourly = request.query_parameters["git"] == "1"
     checked = hourly ? Git.check : 0
-    named = hourly ? Avatar.fill_names(Avatar::FILL_PER_HOUR).first : 0
+    started = !@@named_since_start
+    @@named_since_start = true
+    named = hourly || started ? Avatar.fill_names(Avatar::FILL_PER_HOUR).first : 0
     json(flushed: true, checked: checked, named: named)
   end
 
