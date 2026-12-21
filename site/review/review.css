@@ -299,6 +299,7 @@ svg.chart :is(rect, circle):hover { opacity: 1; stroke: var(--text); stroke-widt
 
 .table-scroll.tall { max-height: 440px; overflow-y: auto; }
 .table-scroll.tall th { position: sticky; top: 0; z-index: 1; background: var(--panel); box-shadow: 0 1px 0 var(--line); }
+.session-skills > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; margin-right: 16px; }
 
 /* A person's projects: a card each, opening that project alone. */
 .rv-view h2.section { margin: 30px 0 12px; font: 500 12.5px/1 var(--mono); color: var(--faint); }

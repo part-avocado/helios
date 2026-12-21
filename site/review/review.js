@@ -852,6 +852,18 @@ function summaryView(b) {
 	</div>`
 }
 
+function sessionSkills(sessions) {
+	if (!sessions?.length) return `<p class="muted">${sessions ? 'No sessions in these records.' : 'Session records unavailable.'}</p>`
+	return `<div class="table-scroll tall"><table class="data left stack">
+		<tr><th>Session</th><th>First record (your time)</th><th>Skills</th><th>Loads</th></tr>
+		${sessions.map(({ tool, first_at, skills }, i) => `<tr>
+			<td>#${num(sessions.length - i)} · ${esc(tool)}</td><td>${esc(exact(first_at))}</td>
+			<td class="session-skills">${skills.map((s) => `<span><code>${esc(s.name)}</code><span class="tag">${esc(s.source)}</span> × ${num(s.uses)}</span>`).join('') || '<span class="muted">None recorded</span>'}</td>
+			<td>${num(skills.reduce((n, s) => n + s.uses, 0))}</td>
+		</tr>`).join('')}
+	</table></div>`
+}
+
 // submission draws #/submission/<id>: one project's hours as the person
 // submitted them, frozen, with witnessed and imported time apart.
 async function submission(id) {
@@ -894,6 +906,7 @@ async function submission(id) {
 				<h2>Submission</h2>
 				<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
 			</div>
+			<div class="panel wide"><h2>Skills by session</h2>${sessionSkills(s.sessions)}</div>
 			${b.earlier.length ? `<div class="panel wide"><h2>Earlier submissions of this project <small>${b.earlier.length}</small></h2>${submittedTable(b.earlier)}</div>` : ''}
 		</div>
 		<p class="muted fine">Frozen when submitted: later syncs don't change these hours. Days are on the person's clock.</p>

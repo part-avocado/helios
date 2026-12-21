@@ -97,6 +97,32 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     assert_equal %w[i i w w], response.body.split("\n").map { |l| JSON.parse(l)["session"] }.sort
   end
 
+  test "reviewers see skill loads by submitted session without private identifiers" do
+    skill = { name: "lint", source: "project" }
+    sealed([
+      rec("private-id", 0, "prompt", ORBIT),
+      rec("private-id", 1, "usage", ORBIT).merge(skills: [skill, skill.merge(source: "plugin")]),
+      rec("private-id", 2, "turn_end", ORBIT).merge(skills: [skill]),
+      rec("second", 3, "prompt", ORBIT), rec("second", 4, "turn_end", ORBIT),
+      rec("other", 5, "prompt", "kite").merge(skills: [skill]), rec("other", 6, "turn_end", "kite")
+    ])
+    sub = Submissions.create(@user, ORBIT)
+    reviewer = "U#{SecureRandom.hex(5).upcase}"
+    DB.run("INSERT INTO reviewers (slack_id, level, note, added_by, added_at) VALUES (?, 2, '', 'U0ADMIN', ?)", reviewer, Helios.now_ms)
+    as(reviewer)
+    get "/api/review/submissions/#{sub[:id]}"
+    assert_response 200
+    assert_equal [
+      { "tool" => "codex", "first_at" => @t + 180_000, "skills" => [] },
+      { "tool" => "codex", "first_at" => @t, "skills" => [
+        { "name" => "lint", "source" => "project", "uses" => 2 },
+        { "name" => "lint", "source" => "plugin", "uses" => 1 }
+      ] }
+    ], json["submission"]["sessions"]
+    refute_includes response.body, "private-id"
+    refute_includes response.body, @computer
+  end
+
   test "a project's next submission covers only the time after the last one" do
     now = Helios.now_ms
     real = Helios.method(:now_ms)

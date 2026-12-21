@@ -237,9 +237,25 @@ module Review
     {
       person: level < 2 ? who : who.except(:id),
       ban: ban && { reason: ban[:reason], at: ban[:at] },
-      submission: Submissions.shown(r, level < 2),
+      submission: Submissions.shown(r, level < 2).merge(sessions: submission_sessions(r)),
       earlier: earlier.map { |e| Submissions.shown(e, level < 2).except(:days) }
     }
+  end
+
+  # Group only the frozen records, without exposing session IDs or computer details.
+  def submission_sessions(r)
+    text = Store.get_text(r[:records_key]) or return nil
+    records = text.each_line.filter_map do |line|
+      next if line.strip.empty?
+      rec = JSON.parse(line)
+      rec unless rec["sha"]
+    end
+    Timeline.sessions_of(records).values.map do |list|
+      uses = Hash.new(0)
+      list.each { |rec| Hub.skills(rec["skills"]).each { |skill| uses[skill] += 1 } }
+      skills = uses.sort_by { |s, n| [-n, s["name"], s["source"]] }.map { |s, n| s.merge("uses" => n) }
+      { tool: list.first["tool"], first_at: list.map { |rec| rec["t"] }.min, skills: skills }
+    end.sort_by { |s| -s[:first_at] }
   end
 
   # submission_records is the copy of the records a submission counted, for neoadmins.
