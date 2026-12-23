@@ -40,6 +40,8 @@ func TestBaseline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A Windows checkout may turn the file's line ends into CRLF.
+	want = bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n"))
 	var base []Report
 	if err := json.Unmarshal(want, &base); err != nil {
 		t.Fatal(err)
@@ -55,7 +57,7 @@ func TestRulesVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`(?m)^\s*RULES = (\d+)$`).FindSubmatch(b)
+	m := regexp.MustCompile(`(?m)^\s*RULES = (\d+)\r?$`).FindSubmatch(b)
 	if m == nil {
 		t.Fatal("no RULES in timeline.rb")
 	}

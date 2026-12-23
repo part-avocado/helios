@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -553,6 +554,33 @@ func TestClaudeHooksOfOtherTools(t *testing.T) {
 		case c.tool == "":
 		case len(evs) != 1 || evs[0].Tool != c.tool || evs[0].Cwd != c.cwd || evs[0].Session != "s1" || !evs[0].Human:
 			t.Errorf("%s: recorded %+v, want one prompt of %s in %s", c.name, evs, c.tool, c.cwd)
+		}
+	}
+}
+
+// A hook whose event the journal can't keep, because the data folder can't be
+// written, starts no sync: the sync would have nothing to send, and starting
+// it slows the tool, most of all on Windows. A writable folder's does.
+func TestHookStartsNothingWhenItCannotRecord(t *testing.T) {
+	for _, broken := range []bool{false, true} {
+		data := cleanAutoEnv(t)
+		if broken {
+			data = filepath.Join(data, "not-a-folder")
+			os.WriteFile(data, []byte("x"), 0o600)
+			t.Setenv("HELIOS_DATA_DIR", data)
+		}
+		t.Setenv("HELIOS_SERVER", "http://127.0.0.1:1")
+		t.Setenv("HELIOS_KEY", "tdk_test")
+		got := spawned(t)
+		stderr := os.Stderr
+		os.Stderr, _ = os.Open(os.DevNull)
+		quiet(t, func() {
+			runHookFrom([]string{"claude-code"}, strings.NewReader(`{"hook_event_name":"Stop","session_id":"s1","cwd":"/w"}`))
+		})
+		os.Stderr.Close()
+		os.Stderr = stderr
+		if started := slices.Contains(*got, "sync -quiet -background"); started == broken {
+			t.Errorf("data folder broken %v: the turn's end started %q", broken, *got)
 		}
 	}
 }

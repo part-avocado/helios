@@ -579,8 +579,13 @@ func journalHook(tool string, ev sources.JournalEvent, kind string) (recorded, q
 		}
 	}
 	urgent = turnEnds[tool][ev.Event] || ended || interrupted
+	// An event the journal can't keep, as when the data folder can't be
+	// written, is not recorded: there is nothing for the site or a sync to
+	// send, and naming its project and starting a sync would only slow the
+	// tool down.
 	if err := sources.AppendJournal(dataDir(), ev); err != nil {
 		fmt.Fprintln(os.Stderr, txtHookPrefix, err)
+		return false, false, false
 	}
 	// The site gets the record as it happens, so it can witness it: with the
 	// project's key in place of the folder.
