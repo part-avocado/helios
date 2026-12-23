@@ -568,6 +568,11 @@ func TestHookStartsNothingWhenItCannotRecord(t *testing.T) {
 			data = filepath.Join(data, "not-a-folder")
 			os.WriteFile(data, []byte("x"), 0o600)
 			t.Setenv("HELIOS_DATA_DIR", data)
+		} else {
+			// A relay holds the lock, so the queued event starts none: relaySoon
+			// starts this test binary, which would run every test again, and
+			// again, outliving the test and keeping the binary in use.
+			os.WriteFile(filepath.Join(data, relayLock), nil, 0o600)
 		}
 		t.Setenv("HELIOS_SERVER", "http://127.0.0.1:1")
 		t.Setenv("HELIOS_KEY", "tdk_test")
