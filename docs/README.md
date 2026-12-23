@@ -60,6 +60,7 @@ Install helios, read your stats, and sync them to your site. New here? Start wit
 - [Commands and flags](commands.md)
 - [Files and folders](files.md)
 - [Privacy](privacy.md)
+- [Bounty evidence](bounty.md)
 - [Troubleshooting](troubleshooting.md)
 - [Uninstall](uninstall.md)
 

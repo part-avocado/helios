@@ -1,0 +1,44 @@
+[
+	{
+		"name": "an hour of debugging, nothing committed: 30 minutes in full, the rest at a quarter",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 240, "reply": 120, "count": 15}],
+		"commits": [],
+		"engaged": 2220
+	},
+	{
+		"name": "the same hour ending in a one-line fix counts in full",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 240, "reply": 120, "count": 15}],
+		"commits": [["a", 3500, 1, 0]],
+		"engaged": 3480
+	},
+	{
+		"name": "the same hour with a commit that changes no lines, as if nothing was committed",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 240, "reply": 120, "count": 15}],
+		"commits": [["a", 3500, 0, 0]],
+		"engaged": 2220
+	},
+	{
+		"name": "the same hour with a one-line commit in another project, as if nothing was committed",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 240, "reply": 120, "count": 15}],
+		"commits": [["b", 3500, 1, 1]],
+		"engaged": 2220
+	},
+	{
+		"name": "a one-line commit before the work proves no more than the first 30 minutes",
+		"runs": [{"project": "a", "session": "s", "from": 600, "every": 240, "reply": 120, "count": 15}],
+		"commits": [["a", 0, 1, 1]],
+		"engaged": 2220
+	},
+	{
+		"name": "three hours ending in a one-line commit: the 2 hours before it count in full, whatever the commit's size",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 240, "reply": 120, "count": 45}],
+		"commits": [["a", 10700, 1, 1]],
+		"engaged": 9420
+	},
+	{
+		"name": "three hours with a one-line commit each hour count in full",
+		"runs": [{"project": "a", "session": "s", "from": 0, "every": 240, "reply": 120, "count": 45}],
+		"commits": [["a", 3500, 1, 0], ["a", 7100, 0, 1], ["a", 10700, 1, 1]],
+		"engaged": 10680
+	}
+]

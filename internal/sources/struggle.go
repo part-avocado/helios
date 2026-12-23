@@ -1,9 +1,12 @@
-package main
+package sources
 
 import (
 	"github.com/part-avocado/helios/internal/textscore"
 	"github.com/part-avocado/helios/internal/timeline"
 )
+
+// NoiseThreshold is the share of unrecognized words above which a prompt is noise.
+const NoiseThreshold = 0.5
 
 const (
 	// freePasses is how many repeats of a request, or low-effort prompts in
@@ -14,11 +17,11 @@ const (
 	repeatWindow = 5
 )
 
-// discount marks the prompts in one session's events that should earn no
+// Discount marks the prompts in one session's events that should earn no
 // time: gibberish (by noisy), the third or later near-repeat of a request, and
 // the third or later low-effort steering prompt in a row. A substantive prompt
 // ends a low-effort run.
-func discount(events []timeline.Event, scores map[int]textscore.Score, noisy func(timeline.Event, textscore.Score) bool) {
+func Discount(events []timeline.Event, scores map[int]textscore.Score, noisy func(timeline.Event, textscore.Score) bool) {
 	var recent []textscore.Fingerprint
 	lowRun := 0
 	for i := range events {

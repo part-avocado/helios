@@ -109,6 +109,7 @@
 	<a href="#commands">Commands and flags</a>
 	<a href="#files">Files and folders</a>
 	<a href="#privacy">Privacy</a>
+	<a href="#bounty">Bounty evidence</a>
 	<a href="#troubleshooting">Troubleshooting</a>
 	<a href="#uninstall">Uninstall</a>
 	<div class="group">Running a server</div>
@@ -269,7 +270,7 @@ helios setup -auto-sync off</code></pre>
 	<p>Older versions named projects by full folder path, so some projects show twice on your site: the old name before the change, the new name after. Nothing is counted twice.</p>
 
 	<h2 id="time">How time is counted</h2>
-	<p>Helios counts time you spend working on a project with an AI tool, and gives full credit to time that leads to progress. Going in circles and leaving an agent running earn little. Your computer and the site use the same rules, and both run the cases on this page as tests.</p>
+	<p>Helios estimates time spent working with an AI tool from the timing of prompts, replies and commits. It can't tell whether you watched an agent work or walked away, or whether a commit solved the problem.</p>
 	<h3>Time around each prompt</h3>
 	<p>Helios reads when each prompt was sent and when the agent replied, never what they said. Between them it counts:</p>
 	<ul>
@@ -277,7 +278,7 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>Reading the reply and writing the next prompt:</strong> up to 5 minutes before each prompt.</li>
 		<li><strong>A prompt sent before the agent replied:</strong> up to 3 minutes.</li>
 	</ul>
-	<p>A session's first prompt gets no writing time, and gaps longer than these limits count only up to them. A day counts at most 16 hours.</p>
+	<p>A session's first prompt gets no writing time, and gaps longer than these limits count only up to them. The site counts at most 16 hours a day.</p>
 	<h3>Prompts that earn nothing</h3>
 	<ul>
 		<li>A prompt that is mostly words that aren't in a dictionary or in your project's files.</li>
@@ -292,11 +293,11 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>The first 30 minutes count anyway.</strong> That is the first 30 counted minutes after a commit, after an hour away from the project, or when you start on it. Short bursts, new problems, and trying something out always count.</li>
 		<li><strong>Everything else counts at a quarter</strong>, until a commit proves it. Your time goes up when you commit.</li>
 	</ul>
-	<p>A commit that changes no lines proves nothing. Commits are counted by the time git gives them. Reviewers see each commit and whether GitHub has it.</p>
+	<p>A commit that changes no lines proves nothing. Even one changed line can count. Helios uses the time git gives the commit. The site doesn't require GitHub to confirm it before counting time. Neoadmins and superadmins can <a href="#audit">check the evidence</a>.</p>
 	<h3>Examples</h3>
 	<table>
 		<tr><th>What you did</th><th>Clock time</th><th>Counted</th></tr>
-		<tr><td>Re-asked the same bug every 2 minutes for 4 hours; committed nothing</td><td>4h</td><td>1h22m</td></tr>
+		<tr><td>Sent a distinct prompt every 2 minutes for 4 hours; committed nothing</td><td>4h</td><td>1h22m</td></tr>
 		<tr><td>Sent 30 unrelated prompts 8 minutes apart; committed nothing</td><td>3h55m</td><td>1h21m</td></tr>
 		<tr><td>The same 30 prompts, with a commit after each</td><td>3h55m</td><td>3h55m</td></tr>
 		<tr><td>The same 30 prompts, with one commit at the end</td><td>3h55m</td><td>2h51m</td></tr>
@@ -308,12 +309,28 @@ helios setup -auto-sync off</code></pre>
 		<tr><td>The same switching, never committing</td><td>2h</td><td>1h13m</td></tr>
 	</table>
 	<p>The cases are in <a href="https://github.com/part-avocado/helios/blob/main/internal/timeline/testdata/progress.json"><code>internal/timeline/testdata/progress.json</code></a>, with the exact seconds.</p>
+	<h4>A commit after midnight</h4>
+	<p>Start at 22:00. Send 30 prompts 8 minutes apart, each answered in 3 minutes. The last reply arrives at 01:55. With no commit, the first 30 minutes count in full and the remaining 205 at a quarter: <strong>1h 21m 15s</strong>. Midnight doesn't restart the first 30 minutes.</p>
+	<p>Now add one commit to that project at 00:04. It reaches back to 22:04, and the first 4 minutes were already covered. Another 30 minutes count in full after the commit. The remaining 81 minutes count at a quarter. Both the local counter and site rules v5 and later give <strong>2h 54m 15s</strong>: the site credits 2h to the first day and 54m 15s to the second.</p>
+	<h3 id="rules">Which rules counted a day?</h3>
+	<p>The <a href="#submissions-api">Submissions API</a> gives each day a <code>rules</code> number. These changes build on one another:</p>
+	<table>
+		<tr><th>Site rules</th><th>What changed</th></tr>
+		<tr><td>v3</td><td>Split simultaneous time between projects and cap a day at 16 hours, cutting imported time first.</td></tr>
+		<tr><td>v4</td><td>Count time outside the first 30 minutes and commit coverage at a quarter.</td></tr>
+		<tr><td>v5</td><td>Use neighboring days to finish turns and apply commit credit before splitting time at midnight. Earlier versions could miss credit across that boundary.</td></tr>
+		<tr><td>v6</td><td>Decide whether time was witnessed separately for each project. Round the shares so they add up to the day's totals.</td></tr>
+	</table>
+	<p>A sealed day keeps the version that last counted it. When you submit, the site reuses stored totals for interior days and recounts days near the submission boundaries under the current rules. One submission can therefore include several versions. Once submitted, those totals stay frozen, even after a rules change.</p>
+	<h3 id="witnessed">Witnessed and imported time</h3>
+	<p>For each stretch, the site compares the arrival of <strong>both</strong> records with their timestamps, allowing up to 5 minutes of clock correction. If neither arrived more than 5 minutes late, the stretch is <strong>witnessed</strong>. Otherwise it's <strong>imported</strong> (<code>unwitnessed_seconds</code>), as with a first sync or a delayed upload after working offline.</p>
+	<p>These labels describe delivery. A live agent can run unattended, and an offline session can be productive. If two projects overlap for two minutes and only one was live, each gets one minute. The live project's minute is witnessed and the other is imported. Before v6, both minutes could appear witnessed. Frozen totals won't change.</p>
 	<h3>What stays on your computer</h3>
 	<p>Progress needs nothing new to leave your computer. Helios matches an agent's edits to your commits on your computer and sends only the commit's ID, time, and line counts, as it already did. Prompts never leave it.</p>
 	<h3>Where your computer and the site differ</h3>
 	<ul>
 		<li>The site counts commits only in projects with a remote on GitHub or another host, since those are the commits it is sent. Your computer counts commits in any git folder.</li>
-		<li>The site works out each day on its own, so a commit made after midnight doesn't prove the evening before on the site. Your computer looks across days.</li>
+		<li>Your computer works across its whole reporting window without a rules number. The site stores daily totals under the <a href="#rules">rules above</a>.</li>
 		<li>Only your computer can tell which agent edits were committed. The site goes by commits alone.</li>
 	</ul>
 
@@ -324,8 +341,11 @@ helios setup -auto-sync off</code></pre>
 		<li><strong>Click a day</strong> or bar to list its work blocks. On the yearly chart, a bar is a week.</li>
 		<li><strong>Click a project</strong> to show only that project.</li>
 	</ul>
+	<h3>This week</h3>
+	<p>Compare Monday through today with the same weekdays last week. On Wednesday, for example, both columns cover Monday through Wednesday. Your first week has just one column. Pick a project to narrow the recap. Changing the chart range doesn't change the comparison.</p>
+	<p>Click a time total to open the full week, or an active day or the longest work block to open that day. The longest block is the one with the most credited time. On the site, each project's goal shows how many days you worked toward it.</p>
 	<h3 id="account">Website</h3>
-	<p>The <a href="dashboard.html">dashboard on the site</a> adds up all your sources. Only you and your server's reviewers can see it. Your <a href="#profile">public profile</a> shows a summary to anyone.</p>
+	<p>The <a href="dashboard.html">dashboard on the site</a> adds up all your sources. Only you and your server's <a href="#review-app">neoadmins and superadmins</a> can see it. Your <a href="#profile">public profile</a> shows a summary to anyone.</p>
 	<ol>
 		<li>Open the <a href="dashboard.html">dashboard</a> and choose <strong>Sign in with Hack Club</strong>.</li>
 		<li>Choose <strong>Start setup</strong>, <strong>On my computer</strong>, and run the command shown. Type the code your terminal prints, then choose <strong>Continue</strong> and <strong>Connect</strong>.</li>
@@ -1383,11 +1403,24 @@ helios setup codex -project      # or only the tools you name</code></pre>
 	<p><code>helios sync</code> sends each of your commits' ID, time, and lines added and removed. Never its message or code. For a GitHub repository, the site asks GitHub whether those commits exist, even if the repository is private.</p>
 	<p>Each upload names its helios version. <code>helios sync</code> also sends the computer's operating system and version, processor architecture, model, core count, and memory rounded to gigabytes, so reviewers can tell your computers apart. Never the computer's name, your username, serial numbers, or network addresses.</p>
 	<p><strong>Problem reports</strong> go out only when you send one: <strong>Report a problem</strong> on the site, or <code>helios report</code>. The site's sends what you wrote, the page's address without its query, its look, your browser, its recent requests with how long each took, and its recent script errors. The CLI's sends what you wrote, helios's version, the OS, what <code>helios doctor</code> finds, recent sync errors, and the end of <code>sync.log</code>. Neither sends prompt text, stats, or file contents, and anything that looks like a key is removed. Each becomes an issue in the helios team's Linear, linked to your account; the site keeps only a count, so one account can send 5 a day.</p>
+	<h3>Skip projects or omit hardware details</h3>
+	<p>Set these variables <strong>before starting your coding tool</strong>. Set them wherever helios runs, including GUI apps and remote sessions. A tool that doesn't inherit the settings can still send activity.</p>
+	<p>On macOS or Linux:</p>
+	<pre><code>export HELIOS_EXCLUDE_PROJECTS="$HOME/code/private
+$HOME/code/client"
+export HELIOS_DEVICE_DETAILS=0
+helios sync -dry-run</code></pre>
+	<p>In PowerShell:</p>
+	<pre><code>$env:HELIOS_EXCLUDE_PROJECTS = "$HOME\code\private`n$HOME\code\client"
+$env:HELIOS_DEVICE_DETAILS = '0'
+helios sync -dry-run</code></pre>
+	<p>Use one absolute folder path per line. Relative paths are ignored. The exclusion covers subfolders and linked worktrees of an excluded main checkout. Hooks skip matching activity. Helios may still read historical logs to identify the folder, but it leaves matching sessions out of reports and sync. It can't match an event with no identifiable folder. Excluding a folder doesn't erase old logs or uploads.</p>
+	<p>With <code>HELIOS_DEVICE_DETAILS=0</code>, sync still sends the operating system and version but omits processor architecture, model, core count and memory. Check the preview before syncing.</p>
 	<h3>Kept</h3>
 	<ul>
 		<li><strong>Records</strong> are kept in R2 for good.</li>
 		<li><strong>Reports</strong> your computers send, with those counts and times, are kept for reviewers.</li>
-		<li><strong>A deleted account's data</strong> stays for reviewers to audit: its name, Slack name, Slack ID, computers and their details, records, reports, project names, and log. Deleting your account stops your sync keys and takes down your public profile, and signing in again starts a new, empty account.</li>
+		<li><strong>After account deletion</strong>, the site keeps all logged activity indefinitely, including hours you never submitted, so admins can investigate and prevent fraud. It also keeps your name, Slack name and ID, computer details, reports, project names, account log and frozen submissions. <a href="#review-app">Neoadmins and superadmins</a> can inspect that history. Deleting your account revokes your sync keys and removes your public profile. Signing in again creates a new, empty account.</li>
 		<li><strong>Where you signed in from</strong>: each <code>helios login</code> keeps the city and country it was asked from.</li>
 		<li><strong>Your public profile</strong> shows your hours, days, and named projects to anyone, unless you make it private.</li>
 	</ul>
@@ -1397,6 +1430,33 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<li><code>helios hook -check &lt;tool&gt;</code> prints what a hook payload on stdin would record.</li>
 		<li><code>helios report -dry-run</code> prints the problem report it would send, without sending.</li>
 	</ul>
+
+	<h2 id="bounty">Bounty evidence</h2>
+	<p>These checks cover Hack Club's AI time tracking requirements. The examples show what Helios counts. They don't establish that an hour of credit equals an hour of productive effort.</p>
+	<table>
+		<tr><th>Requirement</th><th>What you can check</th><th>What remains open</th></tr>
+		<tr><td>1. Open source</td><td>The <a href="https://github.com/part-avocado/helios/blob/main/LICENSE">repository license</a> is GNU AGPLv3.</td><td></td></tr>
+		<tr><td>2. Accurate time</td><td>Run <code>go test ./internal/timeline -run TestSharedProgressCases</code> for the <a href="#time">scoring examples</a>, including midnight and long gaps.</td><td>Compare with independently timed human work.</td></tr>
+		<tr><td>3. Self-improvement</td><td>Set a weekly project goal and compare weeks on the <a href="#dashboard">dashboard</a>.</td><td>Do people return without rewards?</td></tr>
+		<tr><td>4. Passive tracking</td><td><a href="#setup">Set up hooks</a> and switch projects. The <a href="#time">progress examples</a> cover short sessions and switching between two projects.</td><td>Measure accuracy for people switching among five projects.</td></tr>
+		<tr><td>5. Central site</td><td><a href="#account">Sign in, connect a computer</a>, send a prompt and watch the dashboard. Check linked repositories and the <a href="#profile">public profile</a>, <a href="https://github.com/part-avocado/helios/blob/main/server/db/migrations/0011_profiles.sql">on by default</a>.</td><td>Live activity and synced totals can arrive separately. No latency guarantee.</td></tr>
+		<tr><td>6. Privacy</td><td><a href="#privacy">What leaves the computer</a> includes prompt fingerprints but not prompt text.</td><td>Closing an account leaves unsubmitted activity on the server.</td></tr>
+		<tr><td>7. Models and tools</td><td>Try <a href="#claude-code">Claude Code</a>, <a href="#codex">Codex</a> or the <a href="#own-harness">JSON hook example</a> for another harness.</td><td>Check whether people doing similar work get comparable credit across tools and languages.</td></tr>
+		<tr><td>8. Windows, macOS and Linux</td><td>The <a href="https://github.com/part-avocado/helios/blob/main/.github/workflows/ci.yml">CI matrix</a> runs on all three.</td><td>Measure overhead on a low-end Windows laptop.</td></tr>
+		<tr><td>9. Trustworthy hours</td><td>Compare the same 30 prompts <a href="#time">with and without commits</a>. The <a href="https://github.com/part-avocado/helios/blob/main/server/test/git_test.rb">GitHub check test</a> covers a late push and an amended commit.</td><td>Neither a commit nor timely delivery measures attention.</td></tr>
+		<tr><td>10. External audit</td><td><a href="#audit">Check a submission</a> against frozen records. The <a href="https://github.com/part-avocado/helios/blob/main/server/test/external_audit_test.rb">access test</a> grants access, recounts the hours and checks revocation.</td><td>Neoadmins can inspect every account. Removing access can't recall downloads.</td></tr>
+		<tr><td>11. Hosting</td><td>Compare the <a href="#hosting-cost">cost model</a> with $500 per month for 15,488 active users logging 109,759 hours.</td><td>Verify the Rails deployment at that load.</td></tr>
+	</table>
+	<h3>Compare scoring rules</h3>
+	<p>From the repository root, run <code>go run ./internal/benchmark/cmd/benchmark -baseline internal/benchmark/testdata/baseline.json</code>. This compares 22 synthetic cases with the saved results. The site approximation compares commit evidence, not the full Rails accounting pipeline.</p>
+	<p>The local rules and both experimental policies averaged 15m 44s of absolute error per case. Requiring a link between an edit and a commit cut some unattended credit, but also took another 1h 7m 30s from a three-hour debugging session with a handwritten fix. Neither alternative improved the average. These scenarios deliberately stress the rules. They don't estimate an average user's error.</p>
+	<p>For a human comparison, recruit 10 to 20 volunteers with consent and have someone else label each session before seeing the score. Count reading, thinking, testing and attentive watching as active. Mark time away as unattended and exclude ambiguous intervals from the comparison. Use pseudonyms and relative timestamps in the <a href="https://github.com/part-avocado/helios/blob/main/internal/benchmark/dataset.go">dataset format</a>. Keep the file outside the repository. Run <code>go run ./internal/benchmark/cmd/benchmark -data /path/to/cases.json</code> and share only aggregate errors and sample sizes.</p>
+	<h3>Compare coding tools</h3>
+	<p>Run <code>go test ./cmd/helios -run TestHarnessParity -v</code>. Claude Code, Codex, Amp and Crush each credit 1,995 seconds in the long-reading case. Codex turn setup and copies of the user's message no longer count as replies that interrupt writing time.</p>
+	<p>The English nudge case gets 960 seconds in the first three tools and 1,290 in Crush, which lacks the prompt text needed for that check. All four give the Japanese nudge case 1,290 seconds. The short-nudge check recognizes English phrases only.</p>
+	<h3>Measure overhead</h3>
+	<p>Run <code>go test -tags perf -run Perf -count=1 -timeout 30m -v ./cmd/helios</code>. Set <code>HELIOS_PERF_OUT</code> to a JSON file path to save results, and <code>HELIOS_PERF_PROFILE=full</code> for a larger repository and transcript set. The check uses a temporary folder and a local test site. It also tries an unreachable site and an unwritable folder.</p>
+	<p>In one Linux run with a year of synthetic logs, the routine hook took 6 ms at the median and 18 ms at the 95th percentile. The first sync took 271 ms at the median. These numbers don't predict performance on a 4 GB Windows laptop. Run the same check there and record the hardware and profile alongside the results.</p>
 
 	<h2 id="troubleshooting">Troubleshooting</h2>
 	<p>Start with <code>helios doctor</code>. It checks the common causes below and prints a fix for each.</p>
@@ -1463,7 +1523,7 @@ helios setup codex -project      # or only the tools you name</code></pre>
 		<li><a href="#docker">With Docker</a>, anywhere: one container, SQLite database and files on a volume.</li>
 		<li><a href="#cloudflare">On Cloudflare</a>: a Worker runs the same image as a container, with its data in D1 and R2.</li>
 	</ul>
-	<h3>Run locally</h3>
+	<h3 id="run-locally">Run locally</h3>
 	<p>You need Ruby 3.4 and Node.js 22.18 or later.</p>
 	<pre><code>cd server
 bundle install
@@ -1556,6 +1616,18 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 	<p>Look up their Slack ID, then use the Access panel to set a level or the Bans panel to ban. This works even if they've never signed in.</p>
 	<p>No one can add, remove, or ban someone at their own level or above.</p>
 	<p>The Reviewers and Bans pages list everyone with a level and every ban.</p>
+	<h4 id="audit">Check a submission with an external auditor</h4>
+	<p>Start with <strong>Reviewer</strong> for frozen totals and the daily breakdown. This lets the auditor read other people's submissions too. The link identifies a submission; it doesn't grant access.</p>
+	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Only a superadmin can grant <strong>Neoadmin</strong> for raw records, commit checks and account history. This gives access to <strong>every account</strong>, including unsubmitted activity and original reports. Neoadmins can also manage reviewers, grant platform access and ban people. If that's too much access, have an existing admin check the records.</p></div>
+	<ol>
+		<li>Rehearse on an isolated site with separate superadmin, submitter and auditor accounts. Don't use a shared <code>DEV_LOGIN</code>. Have the submitter sync a test project with a live session, an imported session and a known nonempty commit, then <a href="#submit">submit it</a> and copy the link. Keep another project unsubmitted.</li>
+		<li>In <code>/review/</code>, look up the auditor's Slack ID. Under <strong>Access</strong>, select <strong>Reviewer</strong> and choose <strong>Add</strong>. In the auditor's session, open the link. Check the person, project, dates and previous submission. Add up <strong>By day</strong> separately for <strong>Witnessed</strong> and <strong>Imported</strong>. Compare exact seconds and each day's <a href="#rules">rules</a> in the <a href="#submissions-api">Submissions API</a>. The auditor shouldn't see the other project's private history or be able to download records.</li>
+		<li>If approved, have the superadmin change the auditor's level to <strong>Neoadmin</strong>. Reopen the link and choose <strong>Download</strong> beside <strong>Records</strong>. Compare the unmodified file's SHA-256 with <strong>Records SHA-256</strong> and count its JSON lines. A match checks the saved copy, not whether the activity happened as reported.</li>
+		<li>Group records by tool and session, sort by <code>t</code>, and compare each prompt and reply with <code>arrived</code> using the <a href="#witnessed">delivery rules</a>. In the <a href="https://github.com/part-avocado/helios/blob/main/server/test/submissions_test.rb">submission test</a>, four records for <code>orbit</code> give 180 witnessed seconds (noon to 12:03) and 120 imported seconds (13:00 to 13:02, received three days later). The four minutes on <code>kite</code> are absent.</li>
+		<li>The four-record example has no commit. In your test submission, check the commit record (<code>sha</code>, <code>t</code>, <code>added</code>, <code>removed</code>) against the repository. Follow <strong>Person</strong>, open the project and compare <strong>Commits</strong> with the submission. That panel uses the latest reports, so note any missing or replaced commits and whether GitHub checked them.</li>
+		<li>When finished, have the superadmin choose <strong>Remove access</strong> and confirm. In the auditor's session, reload the link and retry the submission, records and stats API reads. Check that none returns protected data, including with any review key made during the test. Removal deletes those keys, but can't recall downloads.</li>
+	</ol>
+	<p>Record any difference you can't explain. A single project's download can omit other projects that shared time or affected the daily cap, and records outside the submission window can affect credit at its edges. A matching commit doesn't establish who did the work or how long it took.</p>
 	<h4>Project activity</h4>
 	<p>Each person's page has a Project activity panel. For one project at a time, it graphs, from each computer's latest report:</p>
 	<ul>
@@ -1616,7 +1688,7 @@ curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/submission
 	<p>Notes:</p>
 	<ul>
 		<li>A submission never changes, and is never counted again under newer rules. Records dated before a person's latest submission can't be changed by a forced sync, and each submission covers only the time after the project's previous one, so no time is submitted twice.</li>
-		<li>Unwitnessed time reached the site more than 5 minutes after it happened, such as a first sync's history. The program decides whether it counts.</li>
+		<li><a href="#witnessed">Imported time</a> is <code>unwitnessed_seconds</code>. The program decides whether it counts.</li>
 		<li>Times are Unix milliseconds. Days are on the person's own clock.</li>
 	</ul>
 	<h3 id="stats-api">Stats API</h3>
@@ -1698,19 +1770,14 @@ curl -H "Authorization: Bearer tdr_..." "https://your-site/api/review/submission
 		<li>Collect each superadmin's Slack user ID for <code>ADMINS</code>: in Slack, open their profile, choose ⋮, then Copy member ID.</li>
 	</ol>
 	<h3 id="hosting-cost">Hosting cost</h3>
-	<p><code>node worker/scripts/cost-model.ts [prompts per hour]</code> estimates the monthly bill at Cloudflare's prices of 2026-11-22, and the cost of an account that hits every limit.</p>
-	<p>For 15,488 people logging 109,759 engaged hours a month, against a $500 limit:</p>
+	<p>For 15,488 people logging 109,759 hours a month, the estimated Cloudflare bill stays below $500 at both rates. <strong>At 60 prompts an hour, peak demand exceeds one basic container's CPU capacity.</strong> The estimate doesn't include resizing it.</p>
 	<table>
-		<tr><th>Prompts an hour</th><th>After a year</th><th>After three years</th></tr>
-		<tr><td>20</td><td>about $10 a month</td><td>about $13 a month</td></tr>
-		<tr><td>60</td><td>about $27 a month</td><td>about $35 a month</td></tr>
+		<tr><th>Prompts an hour</th><th>Monthly bill, year 1</th><th>Monthly bill, year 3</th><th>D1 storage, year 3</th><th>Peak CPU demand</th></tr>
+		<tr><td>20</td><td>$61</td><td>$61</td><td>1.87 GB</td><td>29%</td></tr>
+		<tr><td>60</td><td>$258</td><td>$258</td><td>4.89 GB</td><td>156%</td></tr>
 	</table>
-	<p>Storage:</p>
-	<ul>
-		<li><strong>R2:</strong> every record, every report, and the account log's older rows, for good.</li>
-		<li><strong>D1:</strong> each person's newest few hundred log rows and the day totals. Day totals reach D1's 10 GB limit in about year 6, unless old days are merged into months.</li>
-	</ul>
-	<p>These are estimates, not yet measured on a real deploy, and they predate the container: add its running time at Cloudflare's container prices, about $7 a month for its basic size running all month. It sleeps after a day with no requests and no records to write.</p>
+	<p>The December 23, 2026 sample used the Rails app with local D1 and R2, 12 synthetic accounts per rate, an hour of warm-up and two measured hours per account. D1 writes cost the most. The model assumes steady monthly demand and estimates peak traffic, review visits, logging and Cloudflare CPU usage. Days with many projects may need more storage. Plan to archive old days before D1 reaches 8 GB of its 10 GB limit.</p>
+	<p>From <code>worker/</code>, run <code>node scripts/cost-model.ts</code> for the breakdown or add <code>--json</code> for the measurements, assumptions and dated price sources. To replace <code>scripts/usage.json</code> with a new local sample, install the <a href="#run-locally">local dependencies</a> and run <code>node scripts/usage.ts --accounts 12 --hours 2</code>. Compare with actual bills before sizing a deployment.</p>
 
 	<h2 id="connectionkit">ConnectionKit</h2>
 	<p>ConnectionKit lets outside review platforms read the hours people <a href="#submit">submit</a>, never their logged time.</p>

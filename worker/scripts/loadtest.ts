@@ -137,7 +137,7 @@ let bad = report('Live', liveRuns.flat(), liveSeconds)
 for (const [i, b] of backfillRuns.entries()) bad += report(`First sync ${i + 1}`, b.r, b.seconds)
 // What src/hub.ts allows, to read the numbers against.
 console.log(`\nDefault limits per account (wrangler.jsonc): 1,000 uploads at once, then one a second; 30,000 recent and 100,000 older records a day.`)
-console.log(`scripts/cost-model.ts assumes 2.15 records a turn and 3 ms of CPU an upload; a local run can't measure the Worker's CPU.`)
+console.log(`Run node scripts/cost-model.ts --json for the hosting estimates. A local run can't measure the Worker's CPU.`)
 if (bad) {
 	console.log(`\n${bad} upload${bad === 1 ? ' was' : 's were'} not taken. Honest use must never be refused.`)
 	process.exit(1)

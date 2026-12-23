@@ -1,0 +1,3538 @@
+[
+	{
+		"format": 1,
+		"provenance": "synthetic",
+		"rules": 6,
+		"policy": "live-computer",
+		"total": {
+			"group": "all",
+			"cases": 22,
+			"testers": 1,
+			"active": 72030,
+			"credited": 73267,
+			"over": 12609,
+			"unattended": 12609,
+			"under": 11378,
+			"abs_error": 20773,
+			"rejected": {
+				"noise": 0,
+				"repeat": 0,
+				"autopilot": 2
+			}
+		},
+		"scenarios": [
+			{
+				"group": "short burst",
+				"cases": 1,
+				"testers": 1,
+				"active": 330,
+				"credited": 280,
+				"over": 0,
+				"unattended": 0,
+				"under": 50,
+				"abs_error": 50,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "unattended agent",
+				"cases": 1,
+				"testers": 1,
+				"active": 420,
+				"credited": 540,
+				"over": 180,
+				"unattended": 180,
+				"under": 60,
+				"abs_error": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "research",
+				"cases": 1,
+				"testers": 1,
+				"active": 3420,
+				"credited": 960,
+				"over": 0,
+				"unattended": 0,
+				"under": 2460,
+				"abs_error": 2460,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "failed experiment",
+				"cases": 1,
+				"testers": 1,
+				"active": 2700,
+				"credited": 1898,
+				"over": 0,
+				"unattended": 0,
+				"under": 803,
+				"abs_error": 802,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "parallel agents",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2205,
+				"over": 0,
+				"unattended": 0,
+				"under": 1395,
+				"abs_error": 1395,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "five-project switching",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3300,
+				"over": 0,
+				"unattended": 0,
+				"under": 300,
+				"abs_error": 300,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "midnight",
+				"cases": 1,
+				"testers": 1,
+				"active": 4800,
+				"credited": 4650,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, english prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "same work, japanese prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, spanish prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, technical prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "same work, no prompt text",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, no commit",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, agent's one-line fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, hand-written one-line fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, hand-written one-line fix, no remote",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, no commit",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"abs_error": 923,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, unrelated one-line commit, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"abs_error": 2160,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, unrelated one-line commit, unpushed",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"abs_error": 2160,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours debugging, agent's fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours debugging, hand-written fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours split attention, unrelated commit, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3990,
+				"credited": 9413,
+				"over": 5895,
+				"unattended": 5895,
+				"under": 473,
+				"abs_error": 5423,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"harnesses": [
+			{
+				"group": "claude-code",
+				"cases": 12,
+				"testers": 1,
+				"active": 29820,
+				"credited": 32307,
+				"over": 6038,
+				"unattended": 6038,
+				"under": 3554,
+				"abs_error": 8165,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "amp",
+				"cases": 3,
+				"testers": 1,
+				"active": 5880,
+				"credited": 5730,
+				"over": 330,
+				"unattended": 330,
+				"under": 480,
+				"abs_error": 450,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "codex",
+				"cases": 6,
+				"testers": 1,
+				"active": 34470,
+				"credited": 33317,
+				"over": 6068,
+				"unattended": 6068,
+				"under": 7224,
+				"abs_error": 12105,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "crush",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"languages": [
+			{
+				"group": "english",
+				"cases": 18,
+				"testers": 1,
+				"active": 64590,
+				"credited": 65638,
+				"over": 11940,
+				"unattended": 11940,
+				"under": 10898,
+				"abs_error": 20584,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "non-english",
+				"cases": 2,
+				"testers": 1,
+				"active": 3720,
+				"credited": 3826,
+				"over": 346,
+				"unattended": 346,
+				"under": 240,
+				"abs_error": 106,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "technical",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "none",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"cases": [
+			{
+				"id": "short-burst",
+				"scenario": "short burst",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 330,
+				"credited": 280,
+				"over": 0,
+				"unattended": 0,
+				"under": 50,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "unattended-agent",
+				"scenario": "unattended agent",
+				"tester": "control",
+				"harness": "amp",
+				"language": "english",
+				"active": 420,
+				"credited": 540,
+				"over": 180,
+				"unattended": 180,
+				"under": 60,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "research",
+				"scenario": "research",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3420,
+				"credited": 960,
+				"over": 0,
+				"unattended": 0,
+				"under": 2460,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "failed-experiment",
+				"scenario": "failed experiment",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 2700,
+				"credited": 1898,
+				"over": 0,
+				"unattended": 0,
+				"under": 803,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "parallel-agents",
+				"scenario": "parallel agents",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3600,
+				"credited": 2205,
+				"over": 0,
+				"unattended": 0,
+				"under": 1395,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "five-projects",
+				"scenario": "five-project switching",
+				"tester": "control",
+				"harness": "amp",
+				"language": "english",
+				"active": 3600,
+				"credited": 3300,
+				"over": 0,
+				"unattended": 0,
+				"under": 300,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "midnight",
+				"scenario": "midnight",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 4800,
+				"credited": 4650,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-english",
+				"scenario": "same work, english prompts",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"id": "language-japanese",
+				"scenario": "same work, japanese prompts",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "non-english",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-spanish",
+				"scenario": "same work, spanish prompts",
+				"tester": "control",
+				"harness": "codex",
+				"language": "non-english",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-technical",
+				"scenario": "same work, technical prompts",
+				"tester": "control",
+				"harness": "amp",
+				"language": "technical",
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"id": "language-no-text",
+				"scenario": "same work, no prompt text",
+				"tester": "control",
+				"harness": "crush",
+				"language": "none",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-no-commit",
+				"scenario": "debugging, no commit",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-linked-fix",
+				"scenario": "debugging, agent's one-line fix, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-hand-fix",
+				"scenario": "debugging, hand-written one-line fix, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-local-fix",
+				"scenario": "debugging, hand-written one-line fix, no remote",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-no-commit",
+				"scenario": "split attention, no commit",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-trivial",
+				"scenario": "split attention, unrelated one-line commit, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-trivial-unpushed",
+				"scenario": "split attention, unrelated one-line commit, unpushed",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-debug-linked-fix",
+				"scenario": "three hours debugging, agent's fix, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-debug-hand-fix",
+				"scenario": "three hours debugging, hand-written fix, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-away-trivial",
+				"scenario": "three hours split attention, unrelated commit, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3990,
+				"credited": 9413,
+				"over": 5895,
+				"unattended": 5895,
+				"under": 473,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		]
+	},
+	{
+		"format": 1,
+		"provenance": "synthetic",
+		"rules": 6,
+		"policy": "live-site",
+		"total": {
+			"group": "all",
+			"cases": 22,
+			"testers": 1,
+			"active": 72030,
+			"credited": 72030,
+			"over": 12609,
+			"unattended": 12609,
+			"under": 12616,
+			"abs_error": 22010,
+			"rejected": {
+				"noise": 0,
+				"repeat": 0,
+				"autopilot": 2
+			}
+		},
+		"scenarios": [
+			{
+				"group": "short burst",
+				"cases": 1,
+				"testers": 1,
+				"active": 330,
+				"credited": 280,
+				"over": 0,
+				"unattended": 0,
+				"under": 50,
+				"abs_error": 50,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "unattended agent",
+				"cases": 1,
+				"testers": 1,
+				"active": 420,
+				"credited": 540,
+				"over": 180,
+				"unattended": 180,
+				"under": 60,
+				"abs_error": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "research",
+				"cases": 1,
+				"testers": 1,
+				"active": 3420,
+				"credited": 960,
+				"over": 0,
+				"unattended": 0,
+				"under": 2460,
+				"abs_error": 2460,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "failed experiment",
+				"cases": 1,
+				"testers": 1,
+				"active": 2700,
+				"credited": 1898,
+				"over": 0,
+				"unattended": 0,
+				"under": 803,
+				"abs_error": 802,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "parallel agents",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2205,
+				"over": 0,
+				"unattended": 0,
+				"under": 1395,
+				"abs_error": 1395,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "five-project switching",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3300,
+				"over": 0,
+				"unattended": 0,
+				"under": 300,
+				"abs_error": 300,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "midnight",
+				"cases": 1,
+				"testers": 1,
+				"active": 4800,
+				"credited": 4650,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, english prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "same work, japanese prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, spanish prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, technical prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "same work, no prompt text",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, no commit",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, agent's one-line fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, hand-written one-line fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, hand-written one-line fix, no remote",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, no commit",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"abs_error": 923,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, unrelated one-line commit, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"abs_error": 2160,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, unrelated one-line commit, unpushed",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"abs_error": 2160,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours debugging, agent's fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours debugging, hand-written fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours split attention, unrelated commit, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3990,
+				"credited": 9413,
+				"over": 5895,
+				"unattended": 5895,
+				"under": 473,
+				"abs_error": 5423,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"harnesses": [
+			{
+				"group": "claude-code",
+				"cases": 12,
+				"testers": 1,
+				"active": 29820,
+				"credited": 31070,
+				"over": 6038,
+				"unattended": 6038,
+				"under": 4792,
+				"abs_error": 9402,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "amp",
+				"cases": 3,
+				"testers": 1,
+				"active": 5880,
+				"credited": 5730,
+				"over": 330,
+				"unattended": 330,
+				"under": 480,
+				"abs_error": 450,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "codex",
+				"cases": 6,
+				"testers": 1,
+				"active": 34470,
+				"credited": 33317,
+				"over": 6068,
+				"unattended": 6068,
+				"under": 7224,
+				"abs_error": 12105,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "crush",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"languages": [
+			{
+				"group": "english",
+				"cases": 18,
+				"testers": 1,
+				"active": 64590,
+				"credited": 64401,
+				"over": 11940,
+				"unattended": 11940,
+				"under": 12136,
+				"abs_error": 21821,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "non-english",
+				"cases": 2,
+				"testers": 1,
+				"active": 3720,
+				"credited": 3826,
+				"over": 346,
+				"unattended": 346,
+				"under": 240,
+				"abs_error": 106,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "technical",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "none",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"cases": [
+			{
+				"id": "short-burst",
+				"scenario": "short burst",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 330,
+				"credited": 280,
+				"over": 0,
+				"unattended": 0,
+				"under": 50,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "unattended-agent",
+				"scenario": "unattended agent",
+				"tester": "control",
+				"harness": "amp",
+				"language": "english",
+				"active": 420,
+				"credited": 540,
+				"over": 180,
+				"unattended": 180,
+				"under": 60,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "research",
+				"scenario": "research",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3420,
+				"credited": 960,
+				"over": 0,
+				"unattended": 0,
+				"under": 2460,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "failed-experiment",
+				"scenario": "failed experiment",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 2700,
+				"credited": 1898,
+				"over": 0,
+				"unattended": 0,
+				"under": 803,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "parallel-agents",
+				"scenario": "parallel agents",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3600,
+				"credited": 2205,
+				"over": 0,
+				"unattended": 0,
+				"under": 1395,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "five-projects",
+				"scenario": "five-project switching",
+				"tester": "control",
+				"harness": "amp",
+				"language": "english",
+				"active": 3600,
+				"credited": 3300,
+				"over": 0,
+				"unattended": 0,
+				"under": 300,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "midnight",
+				"scenario": "midnight",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 4800,
+				"credited": 4650,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-english",
+				"scenario": "same work, english prompts",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"id": "language-japanese",
+				"scenario": "same work, japanese prompts",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "non-english",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-spanish",
+				"scenario": "same work, spanish prompts",
+				"tester": "control",
+				"harness": "codex",
+				"language": "non-english",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-technical",
+				"scenario": "same work, technical prompts",
+				"tester": "control",
+				"harness": "amp",
+				"language": "technical",
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"id": "language-no-text",
+				"scenario": "same work, no prompt text",
+				"tester": "control",
+				"harness": "crush",
+				"language": "none",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-no-commit",
+				"scenario": "debugging, no commit",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-linked-fix",
+				"scenario": "debugging, agent's one-line fix, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-hand-fix",
+				"scenario": "debugging, hand-written one-line fix, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-local-fix",
+				"scenario": "debugging, hand-written one-line fix, no remote",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-no-commit",
+				"scenario": "split attention, no commit",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-trivial",
+				"scenario": "split attention, unrelated one-line commit, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-trivial-unpushed",
+				"scenario": "split attention, unrelated one-line commit, unpushed",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-debug-linked-fix",
+				"scenario": "three hours debugging, agent's fix, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-debug-hand-fix",
+				"scenario": "three hours debugging, hand-written fix, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-away-trivial",
+				"scenario": "three hours split attention, unrelated commit, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3990,
+				"credited": 9413,
+				"over": 5895,
+				"unattended": 5895,
+				"under": 473,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		]
+	},
+	{
+		"format": 1,
+		"provenance": "synthetic",
+		"rules": 6,
+		"policy": "candidate-linked/1",
+		"total": {
+			"group": "all",
+			"cases": 22,
+			"testers": 1,
+			"active": 72030,
+			"credited": 65167,
+			"over": 10067,
+			"unattended": 10067,
+			"under": 16935,
+			"abs_error": 20773,
+			"rejected": {
+				"noise": 0,
+				"repeat": 0,
+				"autopilot": 2
+			}
+		},
+		"scenarios": [
+			{
+				"group": "short burst",
+				"cases": 1,
+				"testers": 1,
+				"active": 330,
+				"credited": 280,
+				"over": 0,
+				"unattended": 0,
+				"under": 50,
+				"abs_error": 50,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "unattended agent",
+				"cases": 1,
+				"testers": 1,
+				"active": 420,
+				"credited": 540,
+				"over": 180,
+				"unattended": 180,
+				"under": 60,
+				"abs_error": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "research",
+				"cases": 1,
+				"testers": 1,
+				"active": 3420,
+				"credited": 960,
+				"over": 0,
+				"unattended": 0,
+				"under": 2460,
+				"abs_error": 2460,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "failed experiment",
+				"cases": 1,
+				"testers": 1,
+				"active": 2700,
+				"credited": 1898,
+				"over": 0,
+				"unattended": 0,
+				"under": 803,
+				"abs_error": 802,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "parallel agents",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2205,
+				"over": 0,
+				"unattended": 0,
+				"under": 1395,
+				"abs_error": 1395,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "five-project switching",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3300,
+				"over": 0,
+				"unattended": 0,
+				"under": 300,
+				"abs_error": 300,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "midnight",
+				"cases": 1,
+				"testers": 1,
+				"active": 4800,
+				"credited": 4650,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, english prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "same work, japanese prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, spanish prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, technical prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "same work, no prompt text",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, no commit",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, agent's one-line fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, hand-written one-line fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, hand-written one-line fix, no remote",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, no commit",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"abs_error": 923,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, unrelated one-line commit, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"abs_error": 2160,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, unrelated one-line commit, unpushed",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"abs_error": 2160,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours debugging, agent's fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours debugging, hand-written fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 10800,
+				"credited": 5363,
+				"over": 0,
+				"unattended": 0,
+				"under": 5438,
+				"abs_error": 5437,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours split attention, unrelated commit, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3990,
+				"credited": 5363,
+				"over": 3353,
+				"unattended": 3353,
+				"under": 1980,
+				"abs_error": 1373,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"harnesses": [
+			{
+				"group": "claude-code",
+				"cases": 12,
+				"testers": 1,
+				"active": 29820,
+				"credited": 32307,
+				"over": 6038,
+				"unattended": 6038,
+				"under": 3554,
+				"abs_error": 8165,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "amp",
+				"cases": 3,
+				"testers": 1,
+				"active": 5880,
+				"credited": 5730,
+				"over": 330,
+				"unattended": 330,
+				"under": 480,
+				"abs_error": 450,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "codex",
+				"cases": 6,
+				"testers": 1,
+				"active": 34470,
+				"credited": 25217,
+				"over": 3526,
+				"unattended": 3526,
+				"under": 12781,
+				"abs_error": 12105,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "crush",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"languages": [
+			{
+				"group": "english",
+				"cases": 18,
+				"testers": 1,
+				"active": 64590,
+				"credited": 57538,
+				"over": 9398,
+				"unattended": 9398,
+				"under": 16455,
+				"abs_error": 20584,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "non-english",
+				"cases": 2,
+				"testers": 1,
+				"active": 3720,
+				"credited": 3826,
+				"over": 346,
+				"unattended": 346,
+				"under": 240,
+				"abs_error": 106,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "technical",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "none",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"cases": [
+			{
+				"id": "short-burst",
+				"scenario": "short burst",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 330,
+				"credited": 280,
+				"over": 0,
+				"unattended": 0,
+				"under": 50,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "unattended-agent",
+				"scenario": "unattended agent",
+				"tester": "control",
+				"harness": "amp",
+				"language": "english",
+				"active": 420,
+				"credited": 540,
+				"over": 180,
+				"unattended": 180,
+				"under": 60,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "research",
+				"scenario": "research",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3420,
+				"credited": 960,
+				"over": 0,
+				"unattended": 0,
+				"under": 2460,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "failed-experiment",
+				"scenario": "failed experiment",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 2700,
+				"credited": 1898,
+				"over": 0,
+				"unattended": 0,
+				"under": 803,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "parallel-agents",
+				"scenario": "parallel agents",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3600,
+				"credited": 2205,
+				"over": 0,
+				"unattended": 0,
+				"under": 1395,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "five-projects",
+				"scenario": "five-project switching",
+				"tester": "control",
+				"harness": "amp",
+				"language": "english",
+				"active": 3600,
+				"credited": 3300,
+				"over": 0,
+				"unattended": 0,
+				"under": 300,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "midnight",
+				"scenario": "midnight",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 4800,
+				"credited": 4650,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-english",
+				"scenario": "same work, english prompts",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"id": "language-japanese",
+				"scenario": "same work, japanese prompts",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "non-english",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-spanish",
+				"scenario": "same work, spanish prompts",
+				"tester": "control",
+				"harness": "codex",
+				"language": "non-english",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-technical",
+				"scenario": "same work, technical prompts",
+				"tester": "control",
+				"harness": "amp",
+				"language": "technical",
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"id": "language-no-text",
+				"scenario": "same work, no prompt text",
+				"tester": "control",
+				"harness": "crush",
+				"language": "none",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-no-commit",
+				"scenario": "debugging, no commit",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-linked-fix",
+				"scenario": "debugging, agent's one-line fix, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-hand-fix",
+				"scenario": "debugging, hand-written one-line fix, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-local-fix",
+				"scenario": "debugging, hand-written one-line fix, no remote",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-no-commit",
+				"scenario": "split attention, no commit",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-trivial",
+				"scenario": "split attention, unrelated one-line commit, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-trivial-unpushed",
+				"scenario": "split attention, unrelated one-line commit, unpushed",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-debug-linked-fix",
+				"scenario": "three hours debugging, agent's fix, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-debug-hand-fix",
+				"scenario": "three hours debugging, hand-written fix, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 10800,
+				"credited": 5363,
+				"over": 0,
+				"unattended": 0,
+				"under": 5438,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-away-trivial",
+				"scenario": "three hours split attention, unrelated commit, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3990,
+				"credited": 5363,
+				"over": 3353,
+				"unattended": 3353,
+				"under": 1980,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		]
+	},
+	{
+		"format": 1,
+		"provenance": "synthetic",
+		"rules": 6,
+		"policy": "candidate-verified/1",
+		"total": {
+			"group": "all",
+			"cases": 22,
+			"testers": 1,
+			"active": 72030,
+			"credited": 70793,
+			"over": 11844,
+			"unattended": 11844,
+			"under": 13089,
+			"abs_error": 20773,
+			"rejected": {
+				"noise": 0,
+				"repeat": 0,
+				"autopilot": 2
+			}
+		},
+		"scenarios": [
+			{
+				"group": "short burst",
+				"cases": 1,
+				"testers": 1,
+				"active": 330,
+				"credited": 280,
+				"over": 0,
+				"unattended": 0,
+				"under": 50,
+				"abs_error": 50,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "unattended agent",
+				"cases": 1,
+				"testers": 1,
+				"active": 420,
+				"credited": 540,
+				"over": 180,
+				"unattended": 180,
+				"under": 60,
+				"abs_error": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "research",
+				"cases": 1,
+				"testers": 1,
+				"active": 3420,
+				"credited": 960,
+				"over": 0,
+				"unattended": 0,
+				"under": 2460,
+				"abs_error": 2460,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "failed experiment",
+				"cases": 1,
+				"testers": 1,
+				"active": 2700,
+				"credited": 1898,
+				"over": 0,
+				"unattended": 0,
+				"under": 803,
+				"abs_error": 802,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "parallel agents",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2205,
+				"over": 0,
+				"unattended": 0,
+				"under": 1395,
+				"abs_error": 1395,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "five-project switching",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3300,
+				"over": 0,
+				"unattended": 0,
+				"under": 300,
+				"abs_error": 300,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "midnight",
+				"cases": 1,
+				"testers": 1,
+				"active": 4800,
+				"credited": 4650,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, english prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "same work, japanese prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, spanish prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "same work, technical prompts",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "same work, no prompt text",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, no commit",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, agent's one-line fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, hand-written one-line fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"abs_error": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "debugging, hand-written one-line fix, no remote",
+				"cases": 1,
+				"testers": 1,
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, no commit",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"abs_error": 923,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, unrelated one-line commit, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"abs_error": 2160,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "split attention, unrelated one-line commit, unpushed",
+				"cases": 1,
+				"testers": 1,
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"abs_error": 923,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours debugging, agent's fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours debugging, hand-written fix, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"abs_error": 1387,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "three hours split attention, unrelated commit, verified",
+				"cases": 1,
+				"testers": 1,
+				"active": 3990,
+				"credited": 9413,
+				"over": 5895,
+				"unattended": 5895,
+				"under": 473,
+				"abs_error": 5423,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"harnesses": [
+			{
+				"group": "claude-code",
+				"cases": 12,
+				"testers": 1,
+				"active": 29820,
+				"credited": 29833,
+				"over": 5273,
+				"unattended": 5273,
+				"under": 5265,
+				"abs_error": 8165,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "amp",
+				"cases": 3,
+				"testers": 1,
+				"active": 5880,
+				"credited": 5730,
+				"over": 330,
+				"unattended": 330,
+				"under": 480,
+				"abs_error": 450,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "codex",
+				"cases": 6,
+				"testers": 1,
+				"active": 34470,
+				"credited": 33317,
+				"over": 6068,
+				"unattended": 6068,
+				"under": 7224,
+				"abs_error": 12105,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "crush",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"languages": [
+			{
+				"group": "english",
+				"cases": 18,
+				"testers": 1,
+				"active": 64590,
+				"credited": 63164,
+				"over": 11175,
+				"unattended": 11175,
+				"under": 12609,
+				"abs_error": 20584,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "non-english",
+				"cases": 2,
+				"testers": 1,
+				"active": 3720,
+				"credited": 3826,
+				"over": 346,
+				"unattended": 346,
+				"under": 240,
+				"abs_error": 106,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"group": "technical",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"abs_error": 30,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"group": "none",
+				"cases": 1,
+				"testers": 1,
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"abs_error": 53,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		],
+		"cases": [
+			{
+				"id": "short-burst",
+				"scenario": "short burst",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 330,
+				"credited": 280,
+				"over": 0,
+				"unattended": 0,
+				"under": 50,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "unattended-agent",
+				"scenario": "unattended agent",
+				"tester": "control",
+				"harness": "amp",
+				"language": "english",
+				"active": 420,
+				"credited": 540,
+				"over": 180,
+				"unattended": 180,
+				"under": 60,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "research",
+				"scenario": "research",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3420,
+				"credited": 960,
+				"over": 0,
+				"unattended": 0,
+				"under": 2460,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "failed-experiment",
+				"scenario": "failed experiment",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 2700,
+				"credited": 1898,
+				"over": 0,
+				"unattended": 0,
+				"under": 803,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "parallel-agents",
+				"scenario": "parallel agents",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3600,
+				"credited": 2205,
+				"over": 0,
+				"unattended": 0,
+				"under": 1395,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "five-projects",
+				"scenario": "five-project switching",
+				"tester": "control",
+				"harness": "amp",
+				"language": "english",
+				"active": 3600,
+				"credited": 3300,
+				"over": 0,
+				"unattended": 0,
+				"under": 300,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "midnight",
+				"scenario": "midnight",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 4800,
+				"credited": 4650,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-english",
+				"scenario": "same work, english prompts",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"id": "language-japanese",
+				"scenario": "same work, japanese prompts",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "non-english",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-spanish",
+				"scenario": "same work, spanish prompts",
+				"tester": "control",
+				"harness": "codex",
+				"language": "non-english",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "language-technical",
+				"scenario": "same work, technical prompts",
+				"tester": "control",
+				"harness": "amp",
+				"language": "technical",
+				"active": 1860,
+				"credited": 1890,
+				"over": 150,
+				"unattended": 150,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 1
+				}
+			},
+			{
+				"id": "language-no-text",
+				"scenario": "same work, no prompt text",
+				"tester": "control",
+				"harness": "crush",
+				"language": "none",
+				"active": 1860,
+				"credited": 1913,
+				"over": 173,
+				"unattended": 173,
+				"under": 120,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-no-commit",
+				"scenario": "debugging, no commit",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-linked-fix",
+				"scenario": "debugging, agent's one-line fix, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-hand-fix",
+				"scenario": "debugging, hand-written one-line fix, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 3450,
+				"over": 0,
+				"unattended": 0,
+				"under": 150,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "debug-local-fix",
+				"scenario": "debugging, hand-written one-line fix, no remote",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 3600,
+				"credited": 2213,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-no-commit",
+				"scenario": "split attention, no commit",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-trivial",
+				"scenario": "split attention, unrelated one-line commit, verified",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 3450,
+				"over": 2160,
+				"unattended": 2160,
+				"under": 0,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "away-trivial-unpushed",
+				"scenario": "split attention, unrelated one-line commit, unpushed",
+				"tester": "control",
+				"harness": "claude-code",
+				"language": "english",
+				"active": 1290,
+				"credited": 2213,
+				"over": 1395,
+				"unattended": 1395,
+				"under": 473,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-debug-linked-fix",
+				"scenario": "three hours debugging, agent's fix, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-debug-hand-fix",
+				"scenario": "three hours debugging, hand-written fix, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 10800,
+				"credited": 9413,
+				"over": 0,
+				"unattended": 0,
+				"under": 1388,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			},
+			{
+				"id": "long-away-trivial",
+				"scenario": "three hours split attention, unrelated commit, verified",
+				"tester": "control",
+				"harness": "codex",
+				"language": "english",
+				"active": 3990,
+				"credited": 9413,
+				"over": 5895,
+				"unattended": 5895,
+				"under": 473,
+				"rejected": {
+					"noise": 0,
+					"repeat": 0,
+					"autopilot": 0
+				}
+			}
+		]
+	}
+]

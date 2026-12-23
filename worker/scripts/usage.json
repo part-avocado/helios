@@ -1,0 +1,275 @@
+{
+	"measuredAt": "2026-12-23",
+	"command": "node scripts/usage.ts --accounts 12 --hours 2",
+	"machine": {
+		"cpu": "AMD Ryzen 7 5700G with Radeon Graphics",
+		"cores": 16,
+		"node": "v26.15.1"
+	},
+	"workload": {
+		"paces": {
+			"typical": 20,
+			"heavy": 60
+		},
+		"uploadsPerTurn": 3,
+		"commitEvery": 10,
+		"flushEveryMinutes": 10,
+		"warmupHours": 1,
+		"accountsPerPace": 12,
+		"measuredHoursPerAccount": 2
+	},
+	"scenarios": {
+		"typical": {
+			"promptsPerHour": 20,
+			"perLoggedHour": {
+				"d1Batches": 237,
+				"d1Statements": 647,
+				"d1RowsRead": 5841,
+				"d1RowsWritten": 756,
+				"r2ClassA": 6,
+				"r2ClassB": 12,
+				"r2Deletes": 0,
+				"r2BytesPut": 8797,
+				"r2BytesGot": 0,
+				"requests": 60,
+				"cpuSeconds": 0.4088
+			},
+			"perDashboardVisit": {
+				"d1Batches": 7,
+				"d1Statements": 14,
+				"d1RowsRead": 22.42,
+				"d1RowsWritten": 0,
+				"r2ClassA": 0,
+				"r2ClassB": 0,
+				"r2Deletes": 0,
+				"r2BytesPut": 0,
+				"r2BytesGot": 0,
+				"requests": 3,
+				"cpuSeconds": 0.015
+			},
+			"perSubmission": {
+				"d1Batches": 7,
+				"d1Statements": 7,
+				"d1RowsRead": 193.8,
+				"d1RowsWritten": 3,
+				"r2ClassA": 1,
+				"r2ClassB": 3,
+				"r2Deletes": 0,
+				"r2BytesPut": 2013,
+				"r2BytesGot": 2013,
+				"requests": 1,
+				"cpuSeconds": 0.01333
+			},
+			"perReviewedSubmission": {
+				"d1Batches": 8.667,
+				"d1Statements": 24.67,
+				"d1RowsRead": 65.08,
+				"d1RowsWritten": 0,
+				"r2ClassA": 0,
+				"r2ClassB": 2,
+				"r2Deletes": 0,
+				"r2BytesPut": 0,
+				"r2BytesGot": 4027,
+				"requests": 3,
+				"cpuSeconds": 0.01583
+			},
+			"r2DayFileBytesPerLoggedHour": 671,
+			"workingCopyBytesPerLoggedHour": 24269
+		},
+		"heavy": {
+			"promptsPerHour": 60,
+			"perLoggedHour": {
+				"d1Batches": 519.5,
+				"d1Statements": 1739,
+				"d1RowsRead": 17120,
+				"d1RowsWritten": 2137,
+				"r2ClassA": 6,
+				"r2ClassB": 12,
+				"r2Deletes": 0,
+				"r2BytesPut": 23770,
+				"r2BytesGot": 0,
+				"requests": 180,
+				"cpuSeconds": 0.98
+			},
+			"perDashboardVisit": {
+				"d1Batches": 7,
+				"d1Statements": 14,
+				"d1RowsRead": 22.58,
+				"d1RowsWritten": 0,
+				"r2ClassA": 0,
+				"r2ClassB": 0,
+				"r2Deletes": 0,
+				"r2BytesPut": 0,
+				"r2BytesGot": 0,
+				"requests": 3,
+				"cpuSeconds": 0.0125
+			},
+			"perSubmission": {
+				"d1Batches": 7,
+				"d1Statements": 7,
+				"d1RowsRead": 565.8,
+				"d1RowsWritten": 3,
+				"r2ClassA": 1,
+				"r2ClassB": 3,
+				"r2Deletes": 0,
+				"r2BytesPut": 5569,
+				"r2BytesGot": 5569,
+				"requests": 1,
+				"cpuSeconds": 0.02083
+			},
+			"perReviewedSubmission": {
+				"d1Batches": 8.667,
+				"d1Statements": 24.67,
+				"d1RowsRead": 101.3,
+				"d1RowsWritten": 0,
+				"r2ClassA": 0,
+				"r2ClassB": 2,
+				"r2Deletes": 0,
+				"r2BytesPut": 0,
+				"r2BytesGot": 11140,
+				"requests": 3,
+				"cpuSeconds": 0.0175
+			},
+			"r2DayFileBytesPerLoggedHour": 1856,
+			"workingCopyBytesPerLoggedHour": 73354
+		}
+	},
+	"reviewPeopleList": {
+		"d1Batches": 1,
+		"d1Statements": 4,
+		"d1RowsRead": 219,
+		"d1RowsWritten": 0,
+		"r2ClassA": 0,
+		"r2ClassB": 0,
+		"r2Deletes": 0,
+		"r2BytesPut": 0,
+		"r2BytesGot": 0,
+		"requests": 1,
+		"cpuSeconds": 0.00999999999999801,
+		"rowsInScannedTables": 97,
+		"rowsReadPerScannedRow": 2.26
+	},
+	"storage": {
+		"tables": {
+			"users": {
+				"rows": 25,
+				"bytes": 3424
+			},
+			"computers": {
+				"rows": 24,
+				"bytes": 8797
+			},
+			"report_chunks": {
+				"rows": 0,
+				"bytes": 16
+			},
+			"account_log": {
+				"rows": 0,
+				"bytes": 24
+			},
+			"relayed_events": {
+				"rows": 0,
+				"bytes": 32
+			},
+			"reviewers": {
+				"rows": 0,
+				"bytes": 16
+			},
+			"review_keys": {
+				"rows": 0,
+				"bytes": 24
+			},
+			"bans": {
+				"rows": 0,
+				"bytes": 16
+			},
+			"staff_log": {
+				"rows": 0,
+				"bytes": 8
+			},
+			"user_keys": {
+				"rows": 0,
+				"bytes": 24
+			},
+			"sign_in_codes": {
+				"rows": 0,
+				"bytes": 24
+			},
+			"project_settings": {
+				"rows": 0,
+				"bytes": 16
+			},
+			"prompt_days": {
+				"rows": 48,
+				"bytes": 12130
+			},
+			"submissions": {
+				"rows": 0,
+				"bytes": 32
+			},
+			"project_git": {
+				"rows": 24,
+				"bytes": 23927
+			},
+			"log_archives": {
+				"rows": 0,
+				"bytes": 24
+			},
+			"cli_logins": {
+				"rows": 0,
+				"bytes": 32
+			},
+			"sync_keys": {
+				"rows": 24,
+				"bytes": 4438
+			},
+			"hub_recs": {
+				"rows": 8928,
+				"bytes": 3513560
+			},
+			"hub_dirty": {
+				"rows": 0,
+				"bytes": 16
+			},
+			"hub_loaded": {
+				"rows": 24,
+				"bytes": 903
+			},
+			"hub_meta": {
+				"rows": 120,
+				"bytes": 9811
+			},
+			"rate_limits": {
+				"rows": 0,
+				"bytes": 16
+			},
+			"project_cards": {
+				"rows": 0,
+				"bytes": 24
+			},
+			"submitted_hours": {
+				"rows": 24,
+				"bytes": 6371
+			},
+			"ck_platforms": {
+				"rows": 0,
+				"bytes": 24
+			},
+			"ck_collaborators": {
+				"rows": 0,
+				"bytes": 24
+			},
+			"ck_keys": {
+				"rows": 0,
+				"bytes": 24
+			}
+		},
+		"personDays": 24,
+		"promptDaysBytesPerPersonDay": 505,
+		"accounts": 24,
+		"r2SubmissionBytesEach": 3791
+	},
+	"container": {
+		"peakRssMB": 115
+	}
+}

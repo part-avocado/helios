@@ -124,7 +124,7 @@ func TestE2E(t *testing.T) {
 		"XDG_CONFIG_HOME="+filepath.Join(home, ".config"),
 		"HELIOS_DATA_DIR="+filepath.Join(root, "data"),
 		"CLAUDE_CONFIG_DIR="+claude, "CODEX_HOME="+filepath.Join(home, ".codex"),
-		"HELIOS_SERVER=", "HELIOS_KEY=", "ZDOTDIR=",
+		"HELIOS_SERVER=", "HELIOS_KEY=", "ZDOTDIR=", "HELIOS_EXCLUDE_PROJECTS=", "HELIOS_DEVICE_DETAILS=",
 	)
 	run := func(stdin string, args ...string) string {
 		t.Helper()

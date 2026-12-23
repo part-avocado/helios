@@ -233,7 +233,8 @@ func sendOutbox(dir, outbox string, send func(lines []byte) (int, error)) error 
 		if err != nil {
 			continue // another run sent it first
 		}
-		if err := sendLines(b, send); err != nil {
+		// An event of a project excluded since it was queued is dropped (exclude.go).
+		if err := sendLines(withoutExcluded(b), send); err != nil {
 			return err
 		}
 		os.Remove(path)

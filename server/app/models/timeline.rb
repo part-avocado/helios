@@ -1,5 +1,5 @@
 # The rules that turn prompt records into engaged time, ported from
-# internal/timeline/timeline.go and cmd/helios/struggle.go. The Go and Ruby
+# internal/timeline/timeline.go and internal/sources/struggle.go. The Go and Ruby
 # versions run the same cases (internal/timeline/testdata/credit.json), so
 # they can't drift apart unnoticed.
 #
@@ -26,8 +26,10 @@ module Timeline
   # progress proves whole stretches before they're cut to the day, so the days
   # a run crosses add up to it, as in Go. Go has no version number: its rules
   # are these, worked out over its whole window. A sealed day keeps the version
-  # it was last worked out under.
-  RULES = 5
+  # it was last worked out under. 6: where projects overlap, each project's
+  # share is witnessed only by its own records, and the day's witnessed and
+  # unwitnessed time is its projects', even when capped.
+  RULES = 6
   COMPOSE = 5 * 60_000
   WATCH_FULL = 3 * 60_000
   WATCH = 5 * 60_000
@@ -224,33 +226,55 @@ module Timeline
   end
 
   # split_projects shares time between projects: where stretches of several
-  # projects overlap, that time is divided equally between them.
+  # projects overlap, that time is divided equally between them. Each project's
+  # share is witnessed when that project has a witnessed stretch then, so
+  # another project's witnessed time doesn't vouch for it. Within a project,
+  # witnessed time wins, as in union. The shares are whole milliseconds that
+  # add up to the time all the stretches cover.
   def split_projects(by_project)
-    out = {}
+    shares = {}
     edges = []
     by_project.each do |project, list|
-      out[project] = { witnessed: 0, unwitnessed: 0 }
+      shares[project] = { witnessed: 0.0, unwitnessed: 0.0 }
       list.each { |s| edges << [s[:start], 1, project, s[:witnessed]] << [s[:end], -1, project, s[:witnessed]] }
     end
     edges = stable_sort(edges) { |e| e[0] }
     open = {}
-    seen = 0
+    seen = Hash.new(0)
     edges.each_with_index do |(t, delta, project, witnessed), i|
       n = (open[project] || 0) + delta
       n > 0 ? open[project] = n : open.delete(project)
-      seen += delta if witnessed
+      seen[project] += delta if witnessed
       nxt = edges[i + 1]&.first
       next if nxt.nil? || nxt == t || open.empty?
-      open.each_key { |p| out[p][seen > 0 ? :witnessed : :unwitnessed] += (nxt - t).fdiv(open.size) }
+      open.each_key { |p| shares[p][seen[p] > 0 ? :witnessed : :unwitnessed] += (nxt - t).fdiv(open.size) }
     end
-    out.each_value { |v| v[:witnessed] = js_round(v[:witnessed]); v[:unwitnessed] = js_round(v[:unwitnessed]) }
-    out
+    all = merge(by_project.values.flatten).sum { |x| x[:end] - x[:start] }
+    witnessed = js_round(shares.values.sum { |v| v[:witnessed] }).clamp(0, all)
+    apportion(shares, :witnessed, witnessed)
+    apportion(shares, :unwitnessed, all - witnessed)
+    shares
+  end
+
+  # apportion rounds the key's values of the projects in place to whole numbers
+  # that add up to total: each is rounded down, and what's left goes a unit at
+  # a time to the largest remainders, ties to the project named first.
+  def apportion(projects, key, total)
+    order = projects.keys.sort_by(&:to_s)
+    exact = order.to_h { |k| [k, projects[k][key]] }
+    order.each { |k| projects[k][key] = exact[k].floor }
+    left = total - projects.values.sum { |v| v[key] }
+    by_rest = stable_sort(order) { |k| -(exact[k] - exact[k].floor) }
+    by_rest.cycle.first(left).each { |k| projects[k][key] += 1 } if left > 0 && !order.empty?
+    by_rest.reverse.select { |k| projects[k][key] > 0 }.first(-left).each { |k| projects[k][key] -= 1 } if left < 0
+    projects
   end
 
   # js_round rounds as JavaScript's Math.round does: halves up.
   def js_round(x) = (x + 0.5).floor
 
-  # cap_day holds a day's credited time to DAY_CAP, cutting unwitnessed time first.
+  # cap_day holds a day's credited time to DAY_CAP, cutting unwitnessed time
+  # first, and its projects keep adding up to it.
   def cap_day(t, span)
     sum = t[:witnessed] + t[:unwitnessed]
     return t if span > 86_400_000 || sum <= DAY_CAP
@@ -258,11 +282,24 @@ module Timeline
     unwitnessed = DAY_CAP - witnessed
     wf = t[:witnessed] != 0 ? witnessed.fdiv(t[:witnessed]) : 1
     uf = t[:unwitnessed] != 0 ? unwitnessed.fdiv(t[:unwitnessed]) : 1
-    t[:projects].each_value { |p| p[:witnessed] = js_round(p[:witnessed] * wf); p[:unwitnessed] = js_round(p[:unwitnessed] * uf) }
+    t[:projects].each_value { |p| p[:witnessed] *= wf; p[:unwitnessed] *= uf }
+    apportion(t[:projects], :witnessed, witnessed)
+    apportion(t[:projects], :unwitnessed, unwitnessed)
     t[:witnessed] = witnessed
     t[:unwitnessed] = unwitnessed
     t[:uncapped] = sum
     t
+  end
+
+  # seconds is a day's totals in whole seconds, as the site keeps them, with
+  # each project's witnessed and unwitnessed seconds adding up to the day's.
+  def seconds(t)
+    projects = t[:projects].transform_values { |p| { witnessed: p[:witnessed] / 1000.0, unwitnessed: p[:unwitnessed] / 1000.0, prompts: p[:prompts] } }
+    witnessed = js_round(t[:witnessed] / 1000.0)
+    unwitnessed = js_round((t[:witnessed] + t[:unwitnessed]) / 1000.0) - witnessed
+    apportion(projects, :witnessed, witnessed)
+    apportion(projects, :unwitnessed, unwitnessed)
+    { witnessed: witnessed, unwitnessed: unwitnessed, uncapped: t[:uncapped] && js_round(t[:uncapped] / 1000.0), projects: projects }
   end
 
   def sessions_of(recs)
@@ -275,7 +312,6 @@ module Timeline
   def totals(all_recs, from, to)
     recs = all_recs.reject { |r| r["sha"] }
     t = { witnessed: 0, unwitnessed: 0, prompts: 0, tokens_in: 0, tokens_out: 0, tokens_cached: 0, lines_added: 0, lines_removed: 0, projects: {} }
-    all = []
     by_project = {}
     sessions_of(recs).each_value do |list|
       sorted = stable_sort(list) { |r| r["t"] }
@@ -299,9 +335,13 @@ module Timeline
     # Progress proves whole stretches, and only then are they cut to [from, to),
     # so the days a run crosses add up to the run, as in Go.
     commits = commit_times(all_recs)
-    by_project.each_key { |project| all.concat(by_project[project] = clip(prove(by_project[project], commits[project] || []), from, to)) }
-    t.merge!(union(all))
-    split_projects(by_project).each { |project, share| t[:projects][project].merge!(share) }
+    by_project.each_key { |project| by_project[project] = clip(prove(by_project[project], commits[project] || []), from, to) }
+    # The day's witnessed and unwitnessed time is its projects', so they agree on which is which.
+    split_projects(by_project).each do |project, share|
+      t[:projects][project].merge!(share)
+      t[:witnessed] += share[:witnessed]
+      t[:unwitnessed] += share[:unwitnessed]
+    end
     cap_day(t, to - from)
   end
 

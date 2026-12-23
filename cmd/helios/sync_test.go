@@ -8,8 +8,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,6 +20,7 @@ import (
 	"time"
 
 	"github.com/part-avocado/helios/internal/sources"
+	"github.com/part-avocado/helios/internal/timeline"
 )
 
 func TestSyncKeyGoesOnlyToItsServer(t *testing.T) {
@@ -327,5 +330,153 @@ func TestDueOnce(t *testing.T) {
 	os.Chtimes(stamp+".lock", soon, soon)
 	if due(stamp, time.Hour) {
 		t.Error("a lock a few seconds ahead was taken as stale")
+	}
+}
+
+// A project in HELIOS_EXCLUDE_PROJECTS leaves no trace: its hooks, also in a
+// subfolder or a git worktree of it and through the relay, record nothing,
+// and the timeline and sync leave out what its logs and the journal already
+// held. A folder whose name only starts with its name is still counted. With
+// HELIOS_DEVICE_DETAILS=0, sync's computer details name only the system.
+func TestExcludedProjectsAreNeitherKeptNorSent(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	old := spawn
+	spawn = func(string, ...string) {}
+	t.Cleanup(func() { spawn = old })
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	home, data, claude, empty := filepath.Join(root, "home"), filepath.Join(root, "data"), filepath.Join(root, "claude"), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("HELIOS_DATA_DIR", data)
+	t.Setenv("HELIOS_SERVER", "")
+	t.Setenv("HELIOS_KEY", "")
+	t.Setenv("CLAUDE_CONFIG_DIR", claude)
+	secret := filepath.Join(home, "code", "secret")
+	sub, notes, open := filepath.Join(secret, "pkg"), filepath.Join(home, "code", "secret-notes"), filepath.Join(home, "code", "open")
+	tree := filepath.Join(root, "trees", "secret-fix")
+	for _, d := range []string{sub, notes, open, data} {
+		os.MkdirAll(d, 0o700)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=a", "-c", "user.email=a@example.com", "commit", "-q", "--allow-empty", "-m", "x"}, {"worktree", "add", "-q", tree}} {
+		if out, err := exec.Command("git", append([]string{"-C", secret}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	// Spaces, a blank line, a Windows line end, and a relative path, which is ignored.
+	t.Setenv(excludeEnv, "code/open\n\n  ~/code/secret  \r\n")
+
+	capture := func(f func()) (stdout, stderr string) {
+		t.Helper()
+		o, _ := os.Create(filepath.Join(t.TempDir(), "out"))
+		e, _ := os.Create(filepath.Join(t.TempDir(), "err"))
+		oldOut, oldErr := os.Stdout, os.Stderr
+		os.Stdout, os.Stderr = o, e
+		f()
+		os.Stdout, os.Stderr = oldOut, oldErr
+		o.Close()
+		e.Close()
+		bo, _ := os.ReadFile(o.Name())
+		be, _ := os.ReadFile(e.Name())
+		return string(bo), string(be)
+	}
+	hook := func(cwd, session string, flags ...string) string {
+		payload := `{"session_id":"` + session + `","hook_event_name":"UserPromptSubmit","cwd":` + mustJSON(cwd) + `,"prompt":"fix the parser"}`
+		out, _ := capture(func() { runHookFrom(append([]string{"claude-code"}, flags...), strings.NewReader(payload)) })
+		return out
+	}
+	hook(sub, "s-sub")
+	hook(tree, "s-tree")
+	hook(secret, "s-relay", "-relay")
+	hook(notes, "s-notes")
+	hook(open, "s-open")
+	var journaled []string
+	for _, ev := range sources.ReadJournalEvents(data, time.Time{}) {
+		journaled = append(journaled, ev.Session)
+	}
+	if fmt.Sprint(journaled) != "[s-notes s-open]" {
+		t.Errorf("hooks journaled %v, want only s-notes and s-open", journaled)
+	}
+	if hasFile(relayOutbox) {
+		t.Error("a relayed hook in an excluded project queued its event")
+	}
+	if out := hook(sub, "s-check", "-check"); !strings.Contains(out, "HELIOS_EXCLUDE_PROJECTS") {
+		t.Errorf("hook -check printed %q, want it to say the folder is excluded", out)
+	}
+
+	// What was kept before the project was excluded: a hook's event and transcripts.
+	now := time.Now().UTC()
+	sources.AppendJournal(data, sources.JournalEvent{Time: now.Add(-time.Hour), Tool: "claude-code", Event: "UserPromptSubmit", Human: true, Session: "old-secret", Cwd: sub})
+	transcript := func(session, cwd string) {
+		dir := filepath.Join(claude, "projects", session)
+		os.MkdirAll(dir, 0o700)
+		line := `{"type":"user","timestamp":"` + now.Add(-time.Hour).Format(time.RFC3339Nano) + `","sessionId":"` + session + `","cwd":` + mustJSON(cwd) + `,"origin":{"kind":"human"},"message":{"role":"user","content":"fix the parser"}}` + "\n"
+		os.WriteFile(filepath.Join(dir, session+".jsonl"), []byte(line), 0o600)
+	}
+	transcript("t-secret", secret)
+	transcript("t-tree", tree)
+	transcript("t-open", open)
+	sent := []string{"s-notes", "s-open", "t-open"}
+	kept := []string{"s-sub", "s-tree", "s-relay", "s-check", "old-secret", "t-secret", "t-tree"}
+
+	raws, _ := loadAll(claude, empty)
+	_, sessions := buildReport(raws, now.Add(-24*time.Hour), timeline.DefaultRules)
+	var counted []string
+	for _, s := range sessions {
+		counted = append(counted, s.ID)
+	}
+	slices.Sort(counted)
+	if fmt.Sprint(counted) != fmt.Sprint(sent) {
+		t.Errorf("the timeline counted %v, want %v", counted, sent)
+	}
+
+	t.Setenv(deviceDetailsEnv, "0")
+	records, summary := capture(func() { runSync([]string{"-dry-run", "-claude-dir", claude, "-codex-dir", empty}) })
+	for _, s := range sent {
+		if !strings.Contains(records, `"`+s+`"`) {
+			t.Errorf("dry run left out %s:\n%s", s, records)
+		}
+	}
+	for _, s := range kept {
+		if strings.Contains(records, `"`+s+`"`) {
+			t.Errorf("dry run would send excluded %s:\n%s", s, records)
+		}
+	}
+	if !strings.Contains(summary, "os="+runtime.GOOS) || strings.Contains(summary, "arch=") || strings.Contains(summary, "cpu=") || strings.Contains(summary, "cores=") || strings.Contains(summary, "memory_gb=") {
+		t.Errorf("with %s=0 the dry run would send %q, want only the system", deviceDetailsEnv, summary)
+	}
+	t.Setenv(deviceDetailsEnv, "")
+	if _, summary := capture(func() { runSync([]string{"-dry-run", "-claude-dir", claude, "-codex-dir", empty}) }); !strings.Contains(summary, "cores=") {
+		t.Errorf("by default the dry run would send %q, want the hardware details too", summary)
+	}
+}
+
+// An excluded folder matches through symlinks either way: listed by a link,
+// it matches the real folder a tool names, and listed as itself, it matches
+// a link to it that a tool names. A link to a folder that isn't excluded
+// still counts.
+func TestExcludeFollowsSymlinks(t *testing.T) {
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	real, open := filepath.Join(root, "real", "secret"), filepath.Join(root, "real", "open")
+	os.MkdirAll(filepath.Join(real, "pkg"), 0o700)
+	os.MkdirAll(open, 0o700)
+	link, openLink := filepath.Join(root, "link"), filepath.Join(root, "open-link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip("can't make symlinks here:", err)
+	}
+	os.Symlink(open, openLink)
+	for _, c := range []struct{ listed, named string }{
+		{link, filepath.Join(real, "pkg")},
+		{real, filepath.Join(link, "pkg")},
+		{real, link},
+	} {
+		t.Setenv(excludeEnv, c.listed)
+		if !projectFilter()(c.named) {
+			t.Errorf("with %s excluded, %s still counts", c.listed, c.named)
+		}
+		if projectFilter()(openLink) {
+			t.Errorf("with %s excluded, %s, a link to another folder, was skipped", c.listed, openLink)
+		}
 	}
 }

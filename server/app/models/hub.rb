@@ -454,17 +454,18 @@ class Hub
     now = Helios.now_ms
     DB.batch(rows.map do |computer, list|
       s = Timeline.totals(list, from, from + DAY)
-      projects = s[:projects].transform_values { |p| [Timeline.js_round(p[:witnessed] / 1000.0), Timeline.js_round(p[:unwitnessed] / 1000.0), p[:prompts]] }
+      secs = Timeline.seconds(s)
+      projects = secs[:projects].transform_values { |p| [p[:witnessed], p[:unwitnessed], p[:prompts]] }
       day_blocks = computer == "" ? [] : Timeline.blocks(list, from, from + DAY).map do |b|
         [b[:start], b[:end], Timeline.js_round(b[:engaged] / 1000.0), b[:prompts], b[:in], b[:out], b[:added], b[:removed], b[:project], b[:tools].join(","), b[:cached], b[:tool_ms].transform_values { |ms| Timeline.js_round(ms / 1000.0) }, b[:skills].map { |(name, source), n| [name, source, n] }]
       end
-      [<<~SQL, user_id, computer, day, Timeline.js_round(s[:witnessed] / 1000.0), Timeline.js_round(s[:unwitnessed] / 1000.0), s[:prompts], s[:tokens_in], s[:tokens_out], s[:lines_added], s[:lines_removed],
+      [<<~SQL, user_id, computer, day, secs[:witnessed], secs[:unwitnessed], s[:prompts], s[:tokens_in], s[:tokens_out], s[:lines_added], s[:lines_removed],
         INSERT INTO prompt_days (user_id, computer_id, day, witnessed_seconds, unwitnessed_seconds, prompts, tokens_in, tokens_out, lines_added, lines_removed, projects, sha256, rules, updated_at, blocks, uncapped_seconds, tokens_cached)
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
         ON CONFLICT (user_id, computer_id, day) DO UPDATE SET witnessed_seconds = ?4, unwitnessed_seconds = ?5, prompts = ?6, tokens_in = ?7,
         	tokens_out = ?8, lines_added = ?9, lines_removed = ?10, projects = ?11, sha256 = ?12, rules = ?13, updated_at = ?14, blocks = ?15, uncapped_seconds = ?16, tokens_cached = ?17
       SQL
-        Helios.json(projects), computer == "" ? hash : "", Timeline::RULES, now, Helios.json(day_blocks), s[:uncapped] ? Timeline.js_round(s[:uncapped] / 1000.0) : nil, s[:tokens_cached]]
+        Helios.json(projects), computer == "" ? hash : "", Timeline::RULES, now, Helios.json(day_blocks), secs[:uncapped], s[:tokens_cached]]
     end)
     commits = {}
     recs.each { |r| (commits[r["project"]] ||= []) << { "sha" => r["sha"], "t" => r["t"], "added" => r["added"] || 0, "removed" => r["removed"] || 0, "seen" => r["arrived"] } if r["sha"] }
@@ -479,10 +480,11 @@ class Hub
     offset = last&.dig("offset") || 0
     day = Helios.day_of(now, offset)
     from = Helios.parse_time(day) - offset * 60_000
-    s = Timeline.totals(recs.select { |r| r["t"] >= from - Timeline::WATCH }, from, from + DAY)
+    t = Timeline.totals(recs.select { |r| r["t"] >= from - Timeline::WATCH }, from, from + DAY)
+    s = Timeline.seconds(t)
     {
       "working" => last && now - last["t"] < Timeline::WATCH ? { "tool" => last["tool"], "project" => last["project"], "since" => last["t"], "kind" => last["human"] ? "prompt" : "agent" } : nil,
-      "today" => { "day" => day, "witnessed_seconds" => Timeline.js_round(s[:witnessed] / 1000.0), "unwitnessed_seconds" => Timeline.js_round(s[:unwitnessed] / 1000.0), "prompts" => s[:prompts] }
+      "today" => { "day" => day, "witnessed_seconds" => s[:witnessed], "unwitnessed_seconds" => s[:unwitnessed], "prompts" => t[:prompts] }
     }
   end
 

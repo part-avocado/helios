@@ -16,24 +16,28 @@ test('the shared crediting cases give the same engaged time as in Go', () => {
 })
 
 type Run = { project: string; session: string; from: number; every: number; reply: number; count: number }
-const progressCases = JSON.parse(readFileSync(new URL('../../internal/timeline/testdata/progress.json', import.meta.url), 'utf8')) as { name: string; runs: Run[]; commits: [string, number][]; engaged: number }[]
+// A commit is [project, seconds], or [project, seconds, added, removed] in commits.json.
+type ProgressCase = { name: string; runs: Run[]; commits: [string, number, number?, number?][]; engaged: number }
+const shared = (file: string) => JSON.parse(readFileSync(new URL(`../../internal/timeline/testdata/${file}`, import.meta.url), 'utf8')) as ProgressCase[]
 
-test('the shared progress cases give the same engaged time as in Go, in the day and in its blocks', () => {
-	for (const c of progressCases) {
-		const rec = (s: number, extra: Partial<Rec>): Rec => ({ t: s * 1000, arrived: s * 1000, tool: 'x', session: '', project: '', human: false, ...extra })
-		const recs: Rec[] = c.runs.flatMap((r) =>
-			Array.from({ length: r.count }, (_, i) => r.from + i * r.every).flatMap((p) => [
-				rec(p, { session: r.session, project: r.project, human: true }),
-				rec(p + r.reply, { session: r.session, project: r.project }),
-			]),
-		)
-		recs.push(...c.commits.map(([project, s], i) => rec(s, { project, sha: `c${i}`, added: 3, removed: 1 })))
-		// Worked out a day at a time, as the site does, so a run across midnight checks that the days add up to it.
-		const days = [0, 86_400_000].map((from) => totals(recs, from, from + 86_400_000))
-		assert.deepEqual([days.reduce((n, d) => n + d.witnessed, 0) / 1000, days.reduce((n, d) => n + d.unwitnessed, 0)], [c.engaged, 0], c.name)
-		assert.equal([0, 86_400_000].flatMap((from) => blocks(recs, from, from + 86_400_000)).reduce((n, b) => n + b.engaged, 0) / 1000, c.engaged, `${c.name}: blocks`)
-	}
-})
+for (const [file, what] of [['progress.json', 'progress'], ['commits.json', 'commit']] as const) {
+	test(`the shared ${what} cases give the same engaged time as in Go, in the day and in its blocks`, () => {
+		for (const c of shared(file)) {
+			const rec = (s: number, extra: Partial<Rec>): Rec => ({ t: s * 1000, arrived: s * 1000, tool: 'x', session: '', project: '', human: false, ...extra })
+			const recs: Rec[] = c.runs.flatMap((r) =>
+				Array.from({ length: r.count }, (_, i) => r.from + i * r.every).flatMap((p) => [
+					rec(p, { session: r.session, project: r.project, human: true }),
+					rec(p + r.reply, { session: r.session, project: r.project }),
+				]),
+			)
+			recs.push(...c.commits.map(([project, s, added = 3, removed = 1], i) => rec(s, { project, sha: `c${i}`, added, removed })))
+			// Worked out a day at a time, as the site does, so a run across midnight checks that the days add up to it.
+			const days = [0, 86_400_000].map((from) => totals(recs, from, from + 86_400_000))
+			assert.deepEqual([days.reduce((n, d) => n + d.witnessed, 0) / 1000, days.reduce((n, d) => n + d.unwitnessed, 0)], [c.engaged, 0], c.name)
+			assert.equal([0, 86_400_000].flatMap((from) => blocks(recs, from, from + 86_400_000)).reduce((n, b) => n + b.engaged, 0) / 1000, c.engaged, `${c.name}: blocks`)
+		}
+	})
+}
 
 test('an empty commit proves nothing', () => {
 	const recs: Rec[] = Array.from({ length: 120 }, (_, i) => [
@@ -195,7 +199,7 @@ test('capDay keeps what a cut day held, and a cut day is flagged as a long one',
 	const cut = flags([], [{ day: '2026-11-20', witnessed_seconds: 3 * 3600, uncapped_seconds: 18 * 3600 }, { day: '2026-11-21', witnessed_seconds: 16 * 3600 }, { day: '2026-11-22', witnessed_seconds: 15 * 3600, uncapped_seconds: null }])
 	assert.deepEqual(cut.map((f) => f.kind), ['long-day'])
 	assert.match(cut[0]!.text, /on 2026-11-20 \(18 hours recorded\), 2026-11-21\.$/)
-	assert.equal(RULES, 5)
+	assert.equal(RULES, 6)
 })
 
 test('an interrupted turn earns its gap as watching, up to 3 minutes, and silent prompts can\'t be padded', () => {

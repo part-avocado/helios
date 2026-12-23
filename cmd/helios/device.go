@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/url"
+	"os"
 	"runtime"
 	"strconv"
 	"strings"
@@ -21,8 +22,16 @@ type device struct {
 // deviceHeader is the X-Helios-Device header sync sends.
 const deviceHeader = "X-Helios-Device"
 
+// deviceDetailsEnv set to 0 leaves out the hardware details: the processor's
+// architecture, model, and cores, and the memory. The operating system and
+// its version still go.
+const deviceDetailsEnv = "HELIOS_DEVICE_DETAILS"
+
 func thisDevice() device {
 	version, cpu, memory := platformDevice()
+	if s := strings.ToLower(strings.TrimSpace(os.Getenv(deviceDetailsEnv))); s == "0" || s == "false" {
+		return device{OS: runtime.GOOS, OSVersion: version}
+	}
 	return device{OS: runtime.GOOS, OSVersion: version, Arch: runtime.GOARCH, CPU: cpu,
 		Cores: runtime.NumCPU(), MemoryGB: int((memory + 1<<29) >> 30)}
 }

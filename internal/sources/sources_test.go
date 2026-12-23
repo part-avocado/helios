@@ -123,7 +123,7 @@ func TestParseCodex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.ID != "c1" || r.Cwd != "/src/app/sub" || r.GitURL != "git@github.com:o/app.git" || kinds(r.Events) != "AAHA" {
+	if r.ID != "c1" || r.Cwd != "/src/app/sub" || r.GitURL != "git@github.com:o/app.git" || kinds(r.Events) != "HA" {
 		t.Errorf("got id %q cwd %q git %q kinds %s", r.ID, r.Cwd, r.GitURL, kinds(r.Events))
 	}
 
@@ -140,14 +140,16 @@ func TestParseCodex(t *testing.T) {
 {"timestamp":"2026-11-20T15:00:01.500Z","ordinal":2,"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage"}}}
 {"timestamp":"2026-11-20T15:00:03.000Z","ordinal":3,"type":"event_msg","payload":{"type":"item_completed","item":{"type":"AgentMessage"}}}
 `
+	// The turn's context and the person's message are input, not the agent's
+	// work, so the time before the prompt stays the person's.
 	r, _ = ParseCodex(strings.NewReader(paged), "file")
-	if kinds(r.Events) != "AHA" {
-		t.Errorf("paginated kinds = %s, want AHA", kinds(r.Events))
+	if kinds(r.Events) != "HA" {
+		t.Errorf("paginated kinds = %s, want HA", kinds(r.Events))
 	}
 	review := strings.Replace(paged, `"thread_source":"user"`, `"thread_source":"guardian_review"`, 1)
 	r, _ = ParseCodex(strings.NewReader(review), "file")
-	if kinds(r.Events) != "AAA" {
-		t.Errorf("reviewer kinds = %s, want AAA", kinds(r.Events))
+	if kinds(r.Events) != "AA" {
+		t.Errorf("reviewer kinds = %s, want AA", kinds(r.Events))
 	}
 }
 

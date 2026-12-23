@@ -11,6 +11,7 @@ Run it in two ways:
 - [With Docker](#docker), anywhere: one container, SQLite database and files on a volume.
 - [On Cloudflare](#cloudflare): a Worker runs the same image as a container, with its data in D1 and R2.
 
+<a id="run-locally"></a>
 ## Run locally
 
 You need Ruby 3.4 and Node.js 22.18 or later.
@@ -141,6 +142,23 @@ No one can add, remove, or ban someone at their own level or above.
 
 The Reviewers and Bans pages list everyone with a level and every ban.
 
+<a id="audit"></a>
+### Check a submission with an external auditor
+
+Start with **Reviewer** for frozen totals and the daily breakdown. This lets the auditor read other people's submissions too. The link identifies a submission; it doesn't grant access.
+
+> [!WARNING]
+> Only a superadmin can grant **Neoadmin** for raw records, commit checks and account history. This gives access to **every account**, including unsubmitted activity and original reports. Neoadmins can also manage reviewers, grant platform access and ban people. If that's too much access, have an existing admin check the records.
+
+1. Rehearse on an isolated site with separate superadmin, submitter and auditor accounts. Don't use a shared `DEV_LOGIN`. Have the submitter sync a test project with a live session, an imported session and a known nonempty commit, then [submit it](dashboard.md#submit) and copy the link. Keep another project unsubmitted.
+2. In `/review/`, look up the auditor's Slack ID. Under **Access**, select **Reviewer** and choose **Add**. In the auditor's session, open the link. Check the person, project, dates and previous submission. Add up **By day** separately for **Witnessed** and **Imported**. Compare exact seconds and each day's [rules](time.md#rules) in the [Submissions API](#submissions-api). The auditor shouldn't see the other project's private history or be able to download records.
+3. If approved, have the superadmin change the auditor's level to **Neoadmin**. Reopen the link and choose **Download** beside **Records**. Compare the unmodified file's SHA-256 with **Records SHA-256** and count its JSON lines. A match checks the saved copy, not whether the activity happened as reported.
+4. Group records by tool and session, sort by `t`, and compare each prompt and reply with `arrived` using the [delivery rules](time.md#witnessed). In the [submission test](https://github.com/part-avocado/helios/blob/main/server/test/submissions_test.rb), four records for `orbit` give 180 witnessed seconds (noon to 12:03) and 120 imported seconds (13:00 to 13:02, received three days later). The four minutes on `kite` are absent.
+5. The four-record example has no commit. In your test submission, check the commit record (`sha`, `t`, `added`, `removed`) against the repository. Follow **Person**, open the project and compare **Commits** with the submission. That panel uses the latest reports, so note any missing or replaced commits and whether GitHub checked them.
+6. When finished, have the superadmin choose **Remove access** and confirm. In the auditor's session, reload the link and retry the submission, records and stats API reads. Check that none returns protected data, including with any review key made during the test. Removal deletes those keys, but can't recall downloads.
+
+Record any difference you can't explain. A single project's download can omit other projects that shared time or affected the daily cap, and records outside the submission window can affect credit at its edges. A matching commit doesn't establish who did the work or how long it took.
+
 ### Project activity
 
 Each person's page has a Project activity panel. For one project at a time, it graphs, from each computer's latest report:
@@ -219,7 +237,7 @@ A submission has `id`, `link`, `project`, `submitted_at`, `from` (the previous s
 Notes:
 
 - A submission never changes, and is never counted again under newer rules. Records dated before a person's latest submission can't be changed by a forced sync, and each submission covers only the time after the project's previous one, so no time is submitted twice.
-- Unwitnessed time reached the site more than 5 minutes after it happened, such as a first sync's history. The program decides whether it counts.
+- [Imported time](time.md#witnessed) is `unwitnessed_seconds`. The program decides whether it counts.
 - Times are Unix milliseconds. Days are on the person's own clock.
 
 <a id="stats-api"></a>
@@ -331,18 +349,13 @@ Rules:
 <a id="hosting-cost"></a>
 ## Hosting cost
 
-`node worker/scripts/cost-model.ts [prompts per hour]` estimates the monthly bill at Cloudflare's prices of 2026-11-22, and the cost of an account that hits every limit.
+For 15,488 people logging 109,759 hours a month, the estimated Cloudflare bill stays below $500 at both rates. **At 60 prompts an hour, peak demand exceeds one basic container's CPU capacity.** The estimate doesn't include resizing it.
 
-For 15,488 people logging 109,759 engaged hours a month, against a $500 limit:
+| Prompts an hour | Monthly bill, year 1 | Monthly bill, year 3 | D1 storage, year 3 | Peak CPU demand |
+| --- | --- | --- | --- | --- |
+| 20 | $61 | $61 | 1.87 GB | 29% |
+| 60 | $258 | $258 | 4.89 GB | 156% |
 
-| Prompts an hour | After a year | After three years |
-| --- | --- | --- |
-| 20 | about $10 a month | about $13 a month |
-| 60 | about $27 a month | about $35 a month |
+The December 23, 2026 sample used the Rails app with local D1 and R2, 12 synthetic accounts per rate, an hour of warm-up and two measured hours per account. D1 writes cost the most. The model assumes steady monthly demand and estimates peak traffic, review visits, logging and Cloudflare CPU usage. Days with many projects may need more storage. Plan to archive old days before D1 reaches 8 GB of its 10 GB limit.
 
-Storage:
-
-- **R2:** every record, every report, and the account log's older rows, for good.
-- **D1:** each person's newest few hundred log rows and the day totals. Day totals reach D1's 10 GB limit in about year 6, unless old days are merged into months.
-
-These are estimates, not yet measured on a real deploy, and they predate the container: add its running time at Cloudflare's container prices, about $7 a month for its basic size running all month. It sleeps after a day with no requests and no records to write.
+From `worker/`, run `node scripts/cost-model.ts` for the breakdown or add `--json` for the measurements, assumptions and dated price sources. To replace `scripts/usage.json` with a new local sample, install the [local dependencies](#run-locally) and run `node scripts/usage.ts --accounts 12 --hours 2`. Compare with actual bills before sizing a deployment.

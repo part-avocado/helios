@@ -34,7 +34,30 @@ type Summary struct {
 	Day          *SummaryDayView  `json:"day"`
 	Blocks       []SummaryBlock   `json:"blocks"`
 	// Skills are the agent skills loaded in the window, the most used first.
-	Skills []SkillUse `json:"skills"`
+	Skills []SkillUse   `json:"skills"`
+	Recap  SummaryRecap `json:"recap"`
+}
+
+// SummaryRecap is this week so far, Monday through today, beside last week
+// through the same weekday, on the project picked or all of them. It ignores
+// the range and any day or week picked.
+type SummaryRecap struct {
+	// Week is this week's Monday.
+	Week string `json:"week"`
+	// Earlier says whether any time came before this week: without it, this
+	// is the first week, and there is no last week to compare it with.
+	Earlier bool          `json:"earlier"`
+	This    SummaryPeriod `json:"this"`
+	Last    SummaryPeriod `json:"last"`
+}
+
+type SummaryPeriod struct {
+	Engaged    int64 `json:"engaged_seconds"`
+	ActiveDays int   `json:"active_days"`
+	// Days is engaged seconds each day, from Monday.
+	Days []int64 `json:"days"`
+	// Longest is the work block with the most engaged time that started in the period.
+	Longest *SummaryBlock `json:"longest"`
 }
 
 type SummaryTop struct {
@@ -428,6 +451,47 @@ func Summarize(blocks []Block, totals map[string]int64, o SummaryOptions, loc *t
 		dayPick = picked
 	}
 	sum.Day = dayView(scoped, totals, dayPick, today, start, date)
+
+	monday := addDays(today, -((int(today.Weekday()) + 6) % 7))
+	ndays := int(today.Sub(monday).Hours()/24) + 1
+	period := func(m time.Time) SummaryPeriod {
+		from, to := start(m), start(addDays(m, ndays))
+		days := make([]float64, ndays)
+		var longest *sumBlock
+		for i, b := range scoped {
+			if b.s < from || b.s >= to {
+				continue
+			}
+			if totals == nil {
+				d, _ := time.Parse("2006-01-02", date(b.s))
+				days[int(d.Sub(m).Hours()/24)] += b.engaged
+			}
+			if longest == nil || b.engaged > longest.engaged || b.engaged == longest.engaged && b.s < longest.s {
+				longest = &scoped[i]
+			}
+		}
+		p := SummaryPeriod{Days: make([]int64, ndays)}
+		var total float64
+		for i := range days {
+			if totals != nil {
+				days[i] = float64(totals[iso(addDays(m, i))])
+			}
+			total += days[i]
+			p.Days[i] = rnd(days[i])
+			if days[i] > 0 {
+				p.ActiveDays++
+			}
+		}
+		p.Engaged = rnd(total)
+		if b := longest; b != nil {
+			p.Longest = &SummaryBlock{Project{b.key, b.name}, b.s, b.e, rnd(b.engaged), rnd(b.prompts), rnd(b.in), rnd(b.out), rnd(b.cch), b.tools}
+		}
+		return p
+	}
+	sum.Recap = SummaryRecap{Week: iso(monday), This: period(monday), Last: period(addDays(monday, -7))}
+	for _, b := range scoped {
+		sum.Recap.Earlier = sum.Recap.Earlier || b.s < start(monday)
+	}
 	return sum
 }
 

@@ -168,10 +168,11 @@
 			<form method="post" action="/logout"><button class="btn small" data-i18n="nav.signOut">Sign out</button></form>
 			<h3 data-i18n="settings.delete.h3">Delete account</h3>
 			<p class="muted" id="delete-banned" data-i18n="settings.delete.banned" hidden>Banned accounts can’t be deleted.</p>
+			<p class="muted" id="delete-explain" data-i18n="settings.delete.p">Deleting your account removes your public profile and stops syncing. Admins can still see your account details, devices, reports and activity, including hours you never submitted. Signing in again creates an empty account.</p>
 			<label class="field" id="delete-field"><span data-i18n="settings.delete.confirmLabel">Type <b>delete</b> to confirm</span>
-				<input id="delete-confirm" type="text" autocomplete="off" spellcheck="false">
+				<input id="delete-confirm" type="text" autocomplete="off" spellcheck="false" aria-describedby="delete-explain">
 			</label>
-			<button class="btn small danger" id="delete-account" type="button" disabled data-i18n="settings.delete.go">Delete account</button>
+			<button class="btn small danger" id="delete-account" type="button" disabled aria-describedby="delete-explain" data-i18n="settings.delete.go">Delete account</button>
 			<p class="msg bad" id="delete-msg" role="alert" hidden></p>
 		</section>
 	</div>

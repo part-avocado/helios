@@ -40,8 +40,15 @@ func TestSharedCases(t *testing.T) {
 // TestSharedProgressCases runs the cases for how progress proves credited
 // time, which the site runs too (worker/test/timeline.test.ts). Each run is
 // count prompts, every seconds apart from from, each answered reply seconds later.
-func TestSharedProgressCases(t *testing.T) {
-	b, err := os.ReadFile("testdata/progress.json")
+func TestSharedProgressCases(t *testing.T) { runProgressCases(t, "testdata/progress.json") }
+
+// TestSharedCommitCases runs the cases for what one commit proves, which the
+// site runs too. A commit is [project, seconds, added, removed]; one that
+// changes no lines proves nothing, as readCommits in cmd/helios never lists it.
+func TestSharedCommitCases(t *testing.T) { runProgressCases(t, "testdata/commits.json") }
+
+func runProgressCases(t *testing.T, file string) {
+	b, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,8 +58,8 @@ func TestSharedProgressCases(t *testing.T) {
 			Project, Session          string
 			From, Every, Reply, Count int64
 		} `json:"runs"`
-		Commits [][2]any `json:"commits"`
-		Engaged int64    `json:"engaged"`
+		Commits [][]any `json:"commits"`
+		Engaged int64   `json:"engaged"`
 	}
 	if err := json.Unmarshal(b, &cases); err != nil {
 		t.Fatal(err)
@@ -62,6 +69,9 @@ func TestSharedProgressCases(t *testing.T) {
 	for _, c := range cases {
 		commits := map[string][]time.Time{}
 		for _, cm := range c.Commits {
+			if len(cm) == 4 && cm[2].(float64)+cm[3].(float64) == 0 {
+				continue
+			}
 			commits[cm[0].(string)] = append(commits[cm[0].(string)], sec(int64(cm[1].(float64))))
 		}
 		var sessions []Session

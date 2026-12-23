@@ -85,7 +85,7 @@ async function load() {
 	showBan(me.ban)
 	// A banned account can't be deleted (the server refuses too).
 	$('delete-banned').hidden = !me.ban
-	$('delete-field').hidden = $('delete-account').hidden = Boolean(me.ban)
+	$('delete-explain').hidden = $('delete-field').hidden = $('delete-account').hidden = Boolean(me.ban)
 }
 
 

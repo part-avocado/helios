@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/part-avocado/helios/internal/timeline"
 )
@@ -48,6 +49,15 @@ func parseCodex(r io.Reader, id, home string) (Raw, error) {
 		if key != "" {
 			out.claims = append(out.claims, claim{event: len(out.Events), key: "skill\x00" + key + "\x00" + s.Name, skill: s})
 		}
+	}
+	// A turn's context and the person's message, which Codex writes as the
+	// turn starts, are input to the agent, not its work: counted as agent
+	// output they would take the time before each prompt. The skills such a
+	// line loads go on the next event, at whose index load claimed them.
+	var carried []timeline.Skill
+	var carriedAt time.Time
+	carry := func(ev *timeline.Event) {
+		ev.Skills, carried = append(carried, ev.Skills...), nil
 	}
 	err := lines(r, func(b []byte) {
 		var rec struct {
@@ -108,6 +118,7 @@ func parseCodex(r io.Reader, id, home string) (Raw, error) {
 				if p.CallID != "" {
 					patched[p.CallID] = true
 				}
+				carry(&ev)
 				out.addAgent(ev, patchEdit(patch))
 				return
 			}
@@ -157,6 +168,12 @@ func parseCodex(r io.Reader, id, home string) (Raw, error) {
 				}
 			}
 		}
+		if rec.Type == "turn_context" || rec.Type == "response_item" && p.Type == "message" && (p.Role == "user" || p.Role == "developer") ||
+			rec.Type == "event_msg" && p.Type == "task_started" {
+			carried, carriedAt = append(carried, ev.Skills...), t
+			return
+		}
+		carry(&ev)
 		if rec.Type != "event_msg" {
 			out.Events = append(out.Events, ev)
 			return
@@ -187,6 +204,9 @@ func parseCodex(r io.Reader, id, home string) (Raw, error) {
 		}
 		out.Events = append(out.Events, ev)
 	})
+	if len(carried) > 0 {
+		out.Events = append(out.Events, timeline.Event{Time: carriedAt, Kind: timeline.Agent, Skills: carried})
+	}
 	return out, err
 }
 

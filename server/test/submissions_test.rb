@@ -123,6 +123,39 @@ class SubmissionsTest < ActionDispatch::IntegrationTest
     refute_includes response.body, @computer
   end
 
+  test "projects worked at once keep their own provenance in every total, and older submissions stay as frozen" do
+    real = Helios.method(:now_ms)
+    clock = ->(t) { Helios.define_singleton_method(:now_ms) { t } }
+    noon = real.call / Hub::DAY * Hub::DAY + Hub::DAY / 2
+    # A submission frozen under the old rules, where kite's imported minute counted as witnessed.
+    legacy = { id: "legacy-#{SecureRandom.hex(4)}", project_key: "kite", project_name: "kite", from_t: 0, submitted_at: noon - 5 * Hub::DAY, witnessed_seconds: 60, unwitnessed_seconds: 60,
+      prompts: 1, days: Helios.json([[Helios.day_of(noon - 6 * Hub::DAY), 60, 60, 1, 5]]), records: 2, records_key: "x", records_sha256: "x" }
+    DB.run("INSERT INTO submitted_hours (user_id, #{legacy.keys.join(", ")}) VALUES (?#{", ?" * legacy.size})", @user.id, *legacy.values)
+    before = Submissions.own(@user.id)
+
+    line = ->(session, project, min, event) { JSON.generate(t: Helios.iso(noon + min * 60_000), tool: "codex", event: event, session: session, project: project, human: event == "prompt") }
+    send = ->(at, lines) { clock.(noon + at * 60_000); Hub.for(@user.id).add(@computer, 0, lines) }
+    # Two minutes on orbit as they happen, and the same two minutes on kite, imported ten minutes later.
+    send.(0, [line.("o", ORBIT, 0, "prompt")])
+    send.(2, [line.("o", ORBIT, 2, "turn_end")])
+    send.(12, [line.("k", "kite", 0, "prompt"), line.("k", "kite", 2, "turn_end")])
+
+    assert_equal [60, 60], Hub.for(@user.id).live(noon + 12 * 60_000)["today"].values_at("witnessed_seconds", "unwitnessed_seconds"), "today on the dashboard"
+    as(@slack)
+    get "/api/submissions/preview", params: { project: ORBIT }
+    assert_equal [60, 0], json.values_at("witnessed_seconds", "unwitnessed_seconds")
+    get "/api/submissions/preview", params: { project: "kite" }
+    assert_equal [0, 60], json.values_at("witnessed_seconds", "unwitnessed_seconds")
+    sub = Submissions.create(@user, "kite")
+    assert_equal [0, 60, Timeline::RULES], [sub[:witnessed_seconds], sub[:unwitnessed_seconds], sub[:days][0][:rules]]
+
+    row = DB.first("SELECT witnessed_seconds, unwitnessed_seconds, projects FROM prompt_days WHERE user_id = ? AND computer_id = '' AND day = ?", @user.id, Helios.day_of(noon))
+    assert_equal [60, 60, { ORBIT => [60, 0, 1], "kite" => [0, 60, 1] }], [row[:witnessed_seconds], row[:unwitnessed_seconds], JSON.parse(row[:projects])], "the day's totals"
+    assert_equal before, Submissions.own(@user.id).reject { |s| s[:id] == sub[:id] }
+  ensure
+    Helios.define_singleton_method(:now_ms, real)
+  end
+
   test "a project's next submission covers only the time after the last one" do
     now = Helios.now_ms
     real = Helios.method(:now_ms)

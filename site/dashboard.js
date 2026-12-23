@@ -59,6 +59,7 @@ function render() {
 
 	renderFilters()
 	renderGoals()
+	renderRecap()
 	renderDay()
 	renderHeatmap()
 	renderBars()
@@ -187,6 +188,48 @@ function renderGoals() {
 			<span class="g-today">${today > 0 ? esc(t('goals.today', { time: dur(today) })) : ''}</span>
 		</div>`
 	}).join('')
+}
+
+// renderRecap sets this week so far beside last week through the same
+// weekday: plain numbers side by side, never a percentage change, which
+// from a week with nothing in it would say nothing true. Each number opens
+// what it adds up: the time its week, an active day that day, the longest
+// block its day, and a goal its project. A first week has no last week.
+function renderRecap() {
+	const r = data.recap
+	$('recap').hidden = !r || !data.has_data
+	if ($('recap').hidden) return
+	const n = r.this.days.length
+	const monday = localDay(r.week)
+	const weeks = [[monday, r.this]]
+	if (r.earlier) weeks.push([addDays(monday, -7), r.last])
+	const through = (m) => fmtDay.format(addDays(m, n - 1))
+	const pickDay = (d, tip) => {
+		const date = isoDate(d)
+		return ` data-date="${date}" data-span="1" data-label="${esc(pickLabel(date, 1))}"${tip}`
+	}
+	const time = ([m, p]) => {
+		const label = pickLabel(isoDate(m), 7)
+		return p.engaged_seconds ? `<button type="button" class="link" data-date="${isoDate(m)}" data-span="7" data-label="${esc(label)}"${tipAttrs(label, dur(p.engaged_seconds), t('dash.clickWeek'))}>${dur(p.engaged_seconds)}</button>` : dur(0)
+	}
+	const days = ([m, p]) => `<span class="r-days">${p.days.map((s, i) => {
+		const d = addDays(m, i), letter = esc(fmtLetter.format(d))
+		return s > 0 ? `<button type="button" class="on"${pickDay(d, tipAttrs(fmtWeekday.format(d), dur(s), t('dash.clickDay')))}>${letter}</button>` : `<i${tipAttrs(fmtWeekday.format(d), t('common.noActivity'))}>${letter}</i>`
+	}).join('')}</span><b>${p.active_days}</b>`
+	const longest = ([, p]) => {
+		const b = p.longest
+		if (!b) return '-'
+		return `<button type="button" class="link"${pickDay(new Date(b.start), tipAttrs(b.project.name, `${fmtDay.format(b.start)}, ${hm.format(b.start)}–${hm.format(b.end)}`, t('dash.clickDay')))}>${dur(b.engaged_seconds)}</button> <span class="muted">${esc(fmtDay.format(b.start))}${only ? '' : ` · ${esc(b.project.name)}`}</span>`
+	}
+	// A goal's days lit so far each week, out of its goal.
+	const lit = (list) => (list || []).slice(0, n).filter((s) => s > 0).length
+	const goals = (data.goals || []).filter((g) => !only || g.key === only).map((g) =>
+		`<tr><td>${esc(t('goals.label'))} · <button type="button" class="link" data-project="${esc(g.key)}" title="${esc(t('dash.showOnlyProject'))}">${esc(g.name)}</button></td>` +
+		[g.days, g.last_days].slice(0, weeks.length).map((list, i) => `<td${i ? '' : ` aria-label="${esc(t('goals.count', { n: lit(list), goal: g.goal }))}"`}><b>${lit(list)}</b>/${g.goal}</td>`).join('') + '</tr>')
+	const row = (label, cell) => `<tr><td>${esc(label)}</td>${weeks.map((w) => `<td>${cell(w)}</td>`).join('')}</tr>`
+	$('recap-note').textContent = r.this.engaged_seconds ? '' : t('recap.empty')
+	$('recap-table').innerHTML = `<tr><th></th>${weeks.map(([m], i) => `<th>${esc(t(i ? 'recap.previous' : 'recap.today', { day: through(m) }))}</th>`).join('')}</tr>` +
+		row(t(only ? 'recap.time' : 'recap.all'), time) + row(t('recap.days'), days) + row(t('recap.longest'), longest) + goals.join('')
 }
 
 // renderDay draws one day as a lane per tool, as the homepage shows it: each

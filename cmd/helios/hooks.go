@@ -462,6 +462,9 @@ func runHookFrom(args []string, stdin io.Reader) {
 		in.Cwd = os.Getenv("DEVIN_PROJECT_DIR")
 	}
 	ev, kind, ok := hookRecord(tool, event, in, time.Now())
+	// An excluded project's events are neither kept nor sent (exclude.go).
+	excluded := ok && hookExcluded(ev.Cwd)
+	ok = ok && !excluded
 	if ok && (kind == "turn_end" || kind == "skills") {
 		ev.Skills = turnSkills(tool, in, ev.Cwd, !check)
 	}
@@ -487,6 +490,10 @@ func runHookFrom(args []string, stdin io.Reader) {
 		}
 	}
 	if check {
+		if excluded {
+			fmt.Printf(txtHookExcluded, ev.Cwd)
+			return
+		}
 		if !ok {
 			fmt.Print(txtHookNotRecorded)
 			return

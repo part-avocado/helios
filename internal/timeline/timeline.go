@@ -125,11 +125,19 @@ var DefaultRules = Rules{
 	Unproven:   4,
 }
 
+// A Proof is progress at At that proves up to Lead of a project's credited
+// time before it, and r.Grace after it. Build gives every commit and kept
+// edit r.Lead; other leads are for weighing evidence offline (Unproven).
+type Proof struct {
+	At   time.Time
+	Lead time.Duration
+}
+
 // unproven returns the parts of a project's credited time (iv, merged) that
-// no progress proves: not within r.Lead of credited time before a progress
-// event, and not within r.Grace of credited time after one or after a gap of
+// no progress proves: not within its Lead of credited time before a proof,
+// and not within r.Grace of credited time after one or after a gap of
 // r.Break. Each part lies within one interval of iv.
-func unproven(iv []Interval, progress []time.Time, r Rules) []Interval {
+func unproven(iv []Interval, progress []Proof, r Rules) []Interval {
 	if r.Unproven <= 1 || len(iv) == 0 {
 		return nil
 	}
@@ -153,8 +161,8 @@ func unproven(iv []Interval, progress []time.Time, r Rules) []Interval {
 		}
 	}
 	for _, p := range progress {
-		c := pos(p)
-		full = append(full, span{c - r.Lead, c + r.Grace})
+		c := pos(p.At)
+		full = append(full, span{c - p.Lead, c + r.Grace})
 	}
 	slices.SortFunc(full, func(a, b span) int { return int(a.from - b.from) })
 	var gaps []span
@@ -419,7 +427,11 @@ func Build(sessions []Session, r Rules) Report {
 			plain = append(plain, t.Interval)
 		}
 		clock := merge(plain, 0)
-		regions := unproven(clock, a.progress, r)
+		proofs := make([]Proof, len(a.progress))
+		for i, t := range a.progress {
+			proofs[i] = Proof{t, r.Lead}
+		}
+		regions := unproven(clock, proofs, r)
 		if len(regions) > 0 {
 			var proven []tagged
 			for _, t := range a.credited {
@@ -487,6 +499,13 @@ func Build(sessions []Session, r Rules) Report {
 	rep.Engaged = Seconds(total(merge(everything, 0)))
 	rep.Days = Days(everything, time.Local)
 	return rep
+}
+
+// Unproven returns the parts of one project's credited time iv that its
+// proofs leave unproven, which Build counts at 1/r.Unproven. With a Proof
+// of r.Lead at each commit and kept edit, they are what Build cuts.
+func Unproven(iv []Interval, proofs []Proof, r Rules) []Interval {
+	return unproven(merge(iv, 0), proofs, r)
 }
 
 func Engaged(sessions []Session, r Rules) []Interval {

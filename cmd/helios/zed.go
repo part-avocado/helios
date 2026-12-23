@@ -438,7 +438,7 @@ func (im *zedImporter) event(l zedLine) {
 		in.Cwd = zedWatchFolder(time.Now())
 	}
 	ev, kind, ok := hookRecord(tool, event, in, l.Time)
-	if !ok {
+	if !ok || hookExcluded(ev.Cwd) {
 		return
 	}
 	// A turn end that follows no prompt, such as one whose prompt was sent

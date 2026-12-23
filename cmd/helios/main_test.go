@@ -23,7 +23,7 @@ import (
 func TestMain(m *testing.M) {
 	os.Setenv("HELIOS_NO_LOGIN", "1")
 	for _, v := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
-		"HELIOS_SERVER", "HELIOS_KEY", "HELIOS_CLOUD", "CLAUDE_CODE_REMOTE", "CODESPACES"} {
+		"HELIOS_SERVER", "HELIOS_KEY", "HELIOS_CLOUD", "CLAUDE_CODE_REMOTE", "CODESPACES", excludeEnv, deviceDetailsEnv} {
 		os.Unsetenv(v)
 	}
 	os.Exit(m.Run())

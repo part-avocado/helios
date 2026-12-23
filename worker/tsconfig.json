@@ -18,6 +18,8 @@
 	"include": [
 		"src",
 		// Runs in the Worker: the bridge bridge.test.ts drives.
-		"test/bridge-entry.ts"
+		"test/bridge-entry.ts",
+		// The counting bridge scripts/usage.ts drives.
+		"scripts/usage-bridge.ts"
 	]
 }

@@ -167,6 +167,7 @@ html[data-look="sato"] #filters { order: 0; }
 html[data-look="sato"] #project-settings { order: 1; }
 html[data-look="sato"] #no-data { order: 2; }
 html[data-look="sato"] #goals { order: 3; }
+html[data-look="sato"] #recap { order: 3; }
 html[data-look="sato"] #day { order: 3; }
 html[data-look="sato"] .dash #content > .stats { order: 4; }
 html[data-look="sato"] .panel:has(#heatmap) { order: 5; }

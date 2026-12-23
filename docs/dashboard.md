@@ -7,10 +7,16 @@ Your day by tool, an activity heatmap, daily totals, projects, tools, [skills](s
 - **Click a day** or bar to list its work blocks. On the yearly chart, a bar is a week.
 - **Click a project** to show only that project.
 
+## This week
+
+Compare Monday through today with the same weekdays last week. On Wednesday, for example, both columns cover Monday through Wednesday. Your first week has just one column. Pick a project to narrow the recap. Changing the chart range doesn't change the comparison.
+
+Click a time total to open the full week, or an active day or the longest work block to open that day. The longest block is the one with the most credited time. On the site, each project's goal shows how many days you worked toward it.
+
 <a id="account"></a>
 ## Website
 
-The [dashboard on the site](../site/dashboard.html) adds up all your sources. Only you and your server's reviewers can see it. Your [public profile](#profile) shows a summary to anyone.
+The [dashboard on the site](../site/dashboard.html) adds up all your sources. Only you and your server's [neoadmins and superadmins](run-server.md#review-app) can see it. Your [public profile](#profile) shows a summary to anyone.
 
 1. Open the [dashboard](../site/dashboard.html) and choose **Sign in with Hack Club**.
 2. Choose **Start setup**, **On my computer**, and run the command shown. Type the code your terminal prints, then choose **Continue** and **Connect**.

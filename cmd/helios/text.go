@@ -346,6 +346,7 @@ const (
 	txtHookBadTool     = "helios hook: bad tool name %q; use lowercase letters, digits, and dashes\n"
 	txtHookNotJSON     = "helios hook: stdin is not a JSON object\n"
 	txtHookNotRecorded = "helios hook: not recorded: needs a session_id and an event: prompt, turn_end, session_start, session_end, or edit\n"
+	txtHookExcluded    = "helios hook: skipped %s because HELIOS_EXCLUDE_PROJECTS covers this folder\n"
 	txtHookCheck       = "kind: %s\nrecord: %s\n"
 	txtHookCheckStdout = "stdout: %s\n"
 )
@@ -425,6 +426,10 @@ const (
 	txtFlagDryRun     = "print records as JSON lines; send nothing"
 	txtFlagForce      = "resend the past year's records from this computer's logs, replacing the site's copies"
 	txtFlagSyncAuto   = "sync automatically after login: `on|off` (default on)"
+
+	// Settings read from the environment, listed after sync's flags as the flags are.
+	txtEnvExcludeProjects = "Skip these project folders, one absolute path per line."
+	txtEnvDeviceDetails   = "Set to 0 to omit hardware details."
 
 	txtAutoSyncOn  = "Auto-sync on\n"
 	txtAutoSyncOff = "Auto-sync off; run `helios sync` to send tokens, lines, and commits.\n"

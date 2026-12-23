@@ -268,5 +268,91 @@
 				{ "name": "tools:lint", "source": "plugin", "uses": 1 }
 			]
 		}
+	},
+	{
+		"name": "the recap is this week so far beside last week through the same weekday, in the visitor's week, whatever the range or pick",
+		"tz": "America/New_York",
+		"now": "2026-12-16T17:00:00Z",
+		"options": { "range": 365, "project": "", "pick": "2026-12-01", "span": 1 },
+		"totals": null,
+		"blocks": [
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-14T15:00:00Z", "end": "2026-12-14T16:00:00Z", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-15T04:30:00Z", "end": "2026-12-15T05:00:00Z", "engaged_seconds": 600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "b", "name": "B"}, "start": "2026-12-16T13:00:00Z", "end": "2026-12-16T15:00:00Z", "engaged_seconds": 3600, "prompts": 2, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["codex"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-15T15:00:00Z", "end": "2026-12-15T16:30:00Z", "engaged_seconds": 3600, "prompts": 3, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-08T14:00:00Z", "end": "2026-12-08T15:00:00Z", "engaged_seconds": 2400, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-10T14:00:00Z", "end": "2026-12-10T15:00:00Z", "engaged_seconds": 3000, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-14T04:30:00Z", "end": "2026-12-14T05:00:00Z", "engaged_seconds": 900, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-11-02T14:00:00Z", "end": "2026-11-02T15:00:00Z", "engaged_seconds": 100, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}
+		],
+		"expect": {
+			"recap": {
+				"week": "2026-12-14",
+				"earlier": true,
+				"this": {"engaged_seconds": 9600, "active_days": 3, "days": [2400, 3600, 3600], "longest": {"project": {"key": "a", "name": "A"}, "start": 1797346800000, "end": 1797352200000, "engaged_seconds": 3600, "prompts": 3, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}},
+				"last": {"engaged_seconds": 2400, "active_days": 1, "days": [0, 2400, 0], "longest": {"project": {"key": "a", "name": "A"}, "start": 1796738400000, "end": 1796742000000, "engaged_seconds": 2400, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}}
+			}
+		}
+	},
+	{
+		"name": "the recap adds up day totals, which count two projects at once only once, and its longest block is still one block",
+		"tz": "America/New_York",
+		"now": "2026-12-16T17:00:00Z",
+		"options": { "range": 30, "project": "", "pick": "", "span": 0 },
+		"totals": {"2026-12-14": 1000, "2026-12-16": 500, "2026-12-09": 700, "2026-12-11": 999},
+		"blocks": [
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-14T15:00:00Z", "end": "2026-12-14T16:00:00Z", "engaged_seconds": 1200, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "b", "name": "B"}, "start": "2026-12-14T15:30:00Z", "end": "2026-12-14T16:00:00Z", "engaged_seconds": 300, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-09T15:00:00Z", "end": "2026-12-09T16:00:00Z", "engaged_seconds": 700, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "b", "name": "B"}, "start": "2026-12-16T15:00:00Z", "end": "2026-12-16T15:10:00Z", "engaged_seconds": 500, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}
+		],
+		"expect": {
+			"recap": {
+				"week": "2026-12-14",
+				"earlier": true,
+				"this": {"engaged_seconds": 1500, "active_days": 2, "days": [1000, 0, 500], "longest": {"project": {"key": "a", "name": "A"}, "start": 1797260400000, "end": 1797264000000, "engaged_seconds": 1200, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}},
+				"last": {"engaged_seconds": 700, "active_days": 1, "days": [0, 0, 700], "longest": {"project": {"key": "a", "name": "A"}, "start": 1796828400000, "end": 1796832000000, "engaged_seconds": 700, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}}
+			}
+		}
+	},
+	{
+		"name": "the recap follows a picked project, and a project's first week has no earlier time to compare with",
+		"tz": "UTC",
+		"now": "2026-12-16T12:00:00Z",
+		"options": { "range": 30, "project": "a", "pick": "", "span": 0 },
+		"totals": null,
+		"blocks": [
+			{"project": {"key": "b", "name": "B"}, "start": "2026-11-02T10:00:00Z", "end": "2026-11-02T11:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-14T10:00:00Z", "end": "2026-12-14T10:20:00Z", "engaged_seconds": 600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "b", "name": "B"}, "start": "2026-12-15T10:00:00Z", "end": "2026-12-15T11:00:00Z", "engaged_seconds": 1200, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}
+		],
+		"expect": {
+			"recap": {
+				"week": "2026-12-14",
+				"earlier": false,
+				"this": {"engaged_seconds": 600, "active_days": 1, "days": [600, 0, 0], "longest": {"project": {"key": "a", "name": "A"}, "start": 1797242400000, "end": 1797243600000, "engaged_seconds": 600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}},
+				"last": {"engaged_seconds": 0, "active_days": 0, "days": [0, 0, 0], "longest": null}
+			}
+		}
+	},
+	{
+		"name": "on a Monday with nothing yet, the recap is an empty week beside last Monday",
+		"tz": "UTC",
+		"now": "2026-12-21T15:00:00Z",
+		"options": { "range": 7, "project": "", "pick": "", "span": 0 },
+		"totals": null,
+		"blocks": [
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-01T10:00:00Z", "end": "2026-12-01T11:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-14T09:00:00Z", "end": "2026-12-14T09:30:00Z", "engaged_seconds": 1800, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]},
+			{"project": {"key": "a", "name": "A"}, "start": "2026-12-15T09:00:00Z", "end": "2026-12-15T10:00:00Z", "engaged_seconds": 3600, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}
+		],
+		"expect": {
+			"recap": {
+				"week": "2026-12-21",
+				"earlier": true,
+				"this": {"engaged_seconds": 0, "active_days": 0, "days": [0], "longest": null},
+				"last": {"engaged_seconds": 1800, "active_days": 1, "days": [1800], "longest": {"project": {"key": "a", "name": "A"}, "start": 1797238800000, "end": 1797240600000, "engaged_seconds": 1800, "prompts": 1, "tokens_in": 0, "tokens_out": 0, "tokens_cached": 0, "tools": ["amp"]}}
+			}
+		}
 	}
 ]

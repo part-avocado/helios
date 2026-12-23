@@ -226,6 +226,16 @@ a.link { font-size: 13px; }
 	.g-days { grid-column: 1 / -1; order: 3; }
 	.goal .g-today { display: none; }
 }
+/* The weekly recap: this week so far beside last week, each day a dot like a goal's, lit days opening that day. */
+.recap { margin: 0 0 16px; }
+.recap h2 small:empty { display: none; }
+#recap-table td { vertical-align: middle; }
+#recap-table td b { font-weight: 600; }
+#recap-table button.link:hover { text-decoration: underline; }
+.r-days { display: inline-flex; gap: 4px; margin-right: 10px; vertical-align: middle; }
+.r-days > * { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); font: 500 10px/1 var(--mono); font-style: normal; color: var(--faint); background: none; }
+.r-days > button.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.r-days > button.on:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Project cards: the owner's controls on a project's page, and the card's own page at /c/{id}. */
 .share-card { display: block; max-width: 100%; height: auto; border-radius: 12px; }
 .ps-card { display: grid; gap: 10px; justify-items: start; }

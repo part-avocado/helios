@@ -4,3 +4,4 @@ node_modules/
 worker-configuration.d.ts
 .secrets
 .bridgetest.wrangler.json
+.usage.wrangler.json

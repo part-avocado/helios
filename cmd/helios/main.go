@@ -33,10 +33,6 @@ import (
 // version is set by the release build.
 var version = "dev"
 
-
-// A prompt with more than this share of unrecognized words earns no time.
-const noiseThreshold = 0.5
-
 // helpCommands are the commands people run, for `helios help <command>` and typo suggestions.
 var helpCommands = []string{"setup", "dashboard", "calibrate", "login", "sync", "status", "doctor", "ping", "report", "update", "uninstall", "acp"}
 
@@ -323,6 +319,12 @@ func buildSessions(raws []sources.Raw, cutoff time.Time, look *lookups) ([]timel
 		project timeline.Project
 		root    string
 	}
+	// An excluded project's logs count nothing (exclude.go).
+	excluded := projectFilter()
+	raws = slices.DeleteFunc(slices.Clone(raws), func(r sources.Raw) bool {
+		_, root := look.resolve(r)
+		return excluded(r.Cwd, root)
+	})
 	places := make([]place, len(raws))
 	for i, r := range raws {
 		places[i].project, places[i].root = look.resolve(r)
@@ -334,7 +336,7 @@ func buildSessions(raws []sources.Raw, cutoff time.Time, look *lookups) ([]timel
 		// Classify the whole session, so prompts before the window still count
 		// as context for repeats and autopilot runs.
 		all := slices.Clone(r.Events)
-		discount(all, r.Scores, func(e timeline.Event, s textscore.Score) bool {
+		sources.Discount(all, r.Scores, func(e timeline.Event, s textscore.Score) bool {
 			if !e.Time.After(cutoff) {
 				return false // outside the window: only context, so skip reading the repo
 			}
@@ -344,7 +346,7 @@ func buildSessions(raws []sources.Raw, cutoff time.Time, look *lookups) ([]timel
 				v = textscore.RepoVocab(p.root)
 				look.vocabs[p.root] = v
 			}
-			return s.Noise(v) > noiseThreshold
+			return s.Noise(v) > sources.NoiseThreshold
 		})
 		var ev []timeline.Event
 		for i, e := range all {

@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -101,6 +102,7 @@ func runSync(args []string) {
 	fs.Usage = func() {
 		fmt.Fprint(os.Stderr, txtSyncUsage)
 		fs.PrintDefaults()
+		fmt.Fprintf(os.Stderr, "  %s\n    \t%s\n  %s\n    \t%s\n", excludeEnv, txtEnvExcludeProjects, deviceDetailsEnv, txtEnvDeviceDetails)
 	}
 	server := fs.String("server", "", txtFlagSyncServer)
 	key := fs.String("key", "", txtFlagSyncKey)
@@ -232,6 +234,16 @@ func pendingRecords(claudeDir, codexDir string, saveWords, force bool) (transcri
 	importZed()
 	journal = sources.ReadJournalEvents(dataDir(), cutoff.Add(-24*time.Hour))
 	resolve := localProjects()
+	// An excluded project's logs, and its commits, which go with them, are not sent (exclude.go).
+	excluded := projectFilter()
+	transcripts = slices.DeleteFunc(transcripts, func(r sources.Raw) bool {
+		_, root := resolve(r)
+		return excluded(r.Cwd, root)
+	})
+	journal = slices.DeleteFunc(journal, func(ev sources.JournalEvent) bool {
+		_, root := resolve(sources.Raw{Tool: ev.Tool, ID: ev.Session, Cwd: ev.Cwd, GitURL: ev.Git})
+		return excluded(ev.Cwd, root)
+	})
 	if saveWords {
 		saveVocabs(recentRoots(transcripts, journal, resolve, time.Now()))
 	}

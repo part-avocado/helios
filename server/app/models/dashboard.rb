@@ -152,32 +152,54 @@ module Dashboard
       "day" => day(scoped, totals, picked && pick[1] == 1 ? picked : nil, today, start, date),
       "blocks" => listed.map { |b| block(b) },
       # The agent skills loaded in the window, the most used first.
-      "skills" => skills.sort_by { |(name, source), n| [-n, name, source] }.map { |(name, source), n| { "name" => name, "source" => source, "uses" => n.round } }
+      "skills" => skills.sort_by { |(name, source), n| [-n, name, source] }.map { |(name, source), n| { "name" => name, "source" => source, "uses" => n.round } },
+      "recap" => recap(scoped, totals, today, start, date)
     }
+  end
+
+  # recap is this week so far, Monday through today, beside last week through
+  # the same weekday, on the project picked or all of them, whatever the range
+  # or pick. earlier says whether any time came before this week: without it,
+  # this is the first week, with no last week to compare it with.
+  def recap(scoped, totals, today, start, date)
+    monday = today - (today.cwday - 1)
+    n = (today - monday).to_i + 1
+    period = lambda do |m|
+      from, to = start.(m), start.(m + n)
+      inside = scoped.select { |b| b[:s] >= from && b[:s] < to }
+      days = Array.new(n) { |i| totals ? totals[(m + i).iso8601].to_f : 0.0 }
+      inside.each { |b| days[(Date.iso8601(date.(b[:s])) - m).to_i] += b[:engaged] } unless totals
+      longest = inside.min_by { |b| [-b[:engaged], b[:s]] }
+      { "engaged_seconds" => days.sum.round, "active_days" => days.count(&:positive?), "days" => days.map(&:round), "longest" => longest && block(longest) }
+    end
+    { "week" => monday.iso8601, "earlier" => scoped.any? { |b| b[:s] < start.(monday) }, "this" => period.(monday), "last" => period.(monday - 7) }
   end
 
   # goals is this week's progress, Monday to Sunday in zone, on each project
   # with a goal (key => days a week): its active seconds each day, so any day
-  # with time on it, however short, counts. The project worked on last comes first.
+  # with time on it, however short, counts, and last_days is the week before,
+  # to compare with. The project worked on last comes first.
   def goals(all, goals, zone:, now:)
     return { "week" => nil, "goals" => [] } if goals.empty?
     date = dates(zone)
     today = Date.parse(date.(now))
     monday = today - (today.cwday - 1)
-    from = (zone.local(monday.year, monday.month, monday.day).to_r * 1000).to_i
+    before = monday - 7
+    from = (zone.local(before.year, before.month, before.day).to_r * 1000).to_i
     last = Hash.new(0)
     names = {}
-    per_day = Hash.new { |h, k| h[k] = Array.new(7, 0.0) }
+    per_day = Hash.new { |h, k| h[k] = Array.new(14, 0.0) }
     all.each do |b|
       next unless goals.key?(b[:key])
       last[b[:key]] = [last[b[:key]], b[:e]].max
       names[b[:key]] = b[:name]
       next if b[:s] < from
-      i = Date.parse(date.(b[:s])) - monday
-      per_day[b[:key]][i] += b[:engaged] if i.between?(0, 6)
+      i = Date.parse(date.(b[:s])) - before
+      per_day[b[:key]][i] += b[:engaged] if i.between?(0, 13)
     end
     list = goals.map do |key, goal|
-      { "key" => key, "name" => names[key] || key, "goal" => goal, "days" => (per_day.key?(key) ? per_day[key] : Array.new(7, 0)).map(&:round) }
+      days = per_day.key?(key) ? per_day[key].map(&:round) : Array.new(14, 0)
+      { "key" => key, "name" => names[key] || key, "goal" => goal, "days" => days[7..], "last_days" => days[0, 7] }
     end
     { "week" => monday.iso8601, "goals" => list.sort_by { |g| [-last[g["key"]], g["key"]] } }
   end

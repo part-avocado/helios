@@ -26,11 +26,36 @@ Each upload names its helios version. `helios sync` also sends the computer's op
 
 **Problem reports** go out only when you send one: **Report a problem** on the site, or `helios report`. The site's sends what you wrote, the page's address without its query, its look, your browser, its recent requests with how long each took, and its recent script errors. The CLI's sends what you wrote, helios's version, the OS, what `helios doctor` finds, recent sync errors, and the end of `sync.log`. Neither sends prompt text, stats, or file contents, and anything that looks like a key is removed. Each becomes an issue in the helios team's Linear, linked to your account; the site keeps only a count, so one account can send 5 a day.
 
+## Skip projects or omit hardware details
+
+Set these variables **before starting your coding tool**. Set them wherever helios runs, including GUI apps and remote sessions. A tool that doesn't inherit the settings can still send activity.
+
+On macOS or Linux:
+
+```sh
+export HELIOS_EXCLUDE_PROJECTS="$HOME/code/private
+$HOME/code/client"
+export HELIOS_DEVICE_DETAILS=0
+helios sync -dry-run
+```
+
+In PowerShell:
+
+```powershell
+$env:HELIOS_EXCLUDE_PROJECTS = "$HOME\code\private`n$HOME\code\client"
+$env:HELIOS_DEVICE_DETAILS = '0'
+helios sync -dry-run
+```
+
+Use one absolute folder path per line. Relative paths are ignored. The exclusion covers subfolders and linked worktrees of an excluded main checkout. Hooks skip matching activity. Helios may still read historical logs to identify the folder, but it leaves matching sessions out of reports and sync. It can't match an event with no identifiable folder. Excluding a folder doesn't erase old logs or uploads.
+
+With `HELIOS_DEVICE_DETAILS=0`, sync still sends the operating system and version but omits processor architecture, model, core count and memory. Check the preview before syncing.
+
 ## Kept
 
 - **Records** are kept in R2 for good.
 - **Reports** your computers send, with those counts and times, are kept for reviewers.
-- **A deleted account's data** stays for reviewers to audit: its name, Slack name, Slack ID, computers and their details, records, reports, project names, and log. Deleting your account stops your sync keys and takes down your public profile, and signing in again starts a new, empty account.
+- **After account deletion**, the site keeps all logged activity indefinitely, including hours you never submitted, so admins can investigate and prevent fraud. It also keeps your name, Slack name and ID, computer details, reports, project names, account log and frozen submissions. [Neoadmins and superadmins](run-server.md#review-app) can inspect that history. Deleting your account revokes your sync keys and removes your public profile. Signing in again creates a new, empty account.
 - **Where you signed in from**: each `helios login` keeps the city and country it was asked from.
 - **Your public profile** shows your hours, days, and named projects to anyone, unless you make it private.
 

@@ -144,6 +144,8 @@ export function createTestHarness({ workers: [worker] }: { workers: { configPath
 			rmSync(dir, { recursive: true, force: true })
 		},
 		fetch: fetchSite,
+		/** pid is the Rails server's process, whose CPU time scripts/usage.ts reads. */
+		pid: () => child?.pid,
 		getWorker<T = unknown>() {
 			return {
 				getEnv: async () =>

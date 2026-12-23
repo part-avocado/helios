@@ -1,4 +1,4 @@
-package main
+package sources
 
 import (
 	"testing"
@@ -8,9 +8,9 @@ import (
 	"github.com/part-avocado/helios/internal/timeline"
 )
 
-// kinds runs discount over prompts (with an agent reply after each) and
+// discounted runs Discount over prompts (with an agent reply after each) and
 // returns one letter per prompt: H counts, N noise, R repeat, A autopilot.
-func kinds(prompts ...string) string {
+func discounted(prompts ...string) string {
 	var ev []timeline.Event
 	scores := map[int]textscore.Score{}
 	t := time.Date(2026, 11, 20, 15, 0, 0, 0, time.UTC)
@@ -19,7 +19,7 @@ func kinds(prompts ...string) string {
 		ev = append(ev, timeline.Event{Time: t.Add(time.Duration(i*2) * time.Minute), Kind: timeline.Human})
 		ev = append(ev, timeline.Event{Time: t.Add(time.Duration(i*2+1) * time.Minute), Kind: timeline.Agent})
 	}
-	discount(ev, scores, func(_ timeline.Event, s textscore.Score) bool { return s.Noise(nil) > noiseThreshold })
+	Discount(ev, scores, func(_ timeline.Event, s textscore.Score) bool { return s.Noise(nil) > NoiseThreshold })
 	out := ""
 	for _, e := range ev {
 		out += map[timeline.Kind]string{timeline.Human: "H", timeline.Noise: "N", timeline.Repeat: "R", timeline.Autopilot: "A"}[e.Kind]
@@ -48,7 +48,7 @@ func TestDiscount(t *testing.T) {
 		{"gibberish is noise and does not break an autopilot run",
 			[]string{"continue", "continue", "fsdhfhfd fafkigsfak", "continue"}, "HHNA"},
 	} {
-		if got := kinds(c.prompts...); got != c.want {
+		if got := discounted(c.prompts...); got != c.want {
 			t.Errorf("%s:\n got %s\nwant %s", c.name, got, c.want)
 		}
 	}
