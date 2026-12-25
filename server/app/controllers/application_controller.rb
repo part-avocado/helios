@@ -340,6 +340,9 @@ class ApplicationController < ActionController::API
     end
     case call
     when "GET /people" then return json(people: Review.people)
+    when "GET /overview"
+      Staff.need(actor, 0)
+      return json(Overview.summary)
     when "GET /report"
       entry = params["entry"]
       report = entry.nil? ? Reports.computer_report_json(params["computer"].to_s) : Reports.kept_report_json(entry)

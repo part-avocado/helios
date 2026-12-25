@@ -202,6 +202,141 @@ async function people() {
 	</div>`
 }
 
+// ---- Stats: the whole site's numbers, for superadmins
+
+const percent = (share) => (share == null ? '-' : `${Math.round(share * 100)}%`)
+// points is a difference in % active, such as "+4 pts".
+const points = (d) => {
+	const n = Math.round(d * 100)
+	return `${n > 0 ? '+' : n < 0 ? '−' : ''}${plural(Math.abs(n), 'pt')}`
+}
+const stepName = (s) => (s.to_minutes == null ? `Over ${s.from_minutes / 60}h` : s.to_minutes <= 60 ? `${s.from_minutes}–${s.to_minutes}m` : `${s.from_minutes / 60}–${s.to_minutes / 60}h`)
+
+// arcChart draws % active by block length: the standard arc, and over it the
+// blocks of everyone else, or of the person named, a point per step at its
+// average length. It reads as blockScatter does, but ends at 4h, where the
+// arc's last step starts.
+function arcChart(steps, whose = 'Everyone else') {
+	const W = 720, H = 240, left = 54, bottom = 24, most = 4 * 3600
+	const x = (secs) => left + (Math.min(secs, most) / most) * (W - left - 16)
+	const y = (share) => 8 + (1 - share) * (H - bottom - 16)
+	const line = (who, name) => {
+		const at = steps.filter((s) => s[who].count)
+		return `<path class="arc ${who}" d="${at.map((s, i) => `${i ? 'L' : 'M'}${x(s[who].average_seconds).toFixed(1)},${y(s[who].active).toFixed(1)}`).join('')}"/>` +
+			at.map((s) => `<circle class="arc ${who}" cx="${x(s[who].average_seconds).toFixed(1)}" cy="${y(s[who].active).toFixed(1)}" r="4"><title>${name}, ${stepName(s)}: ${percent(s[who].active)} active · ${plural(s[who].count, 'block')}</title></circle>`).join('')
+	}
+	const axis = [0, 1, 2, 3, 4].map((h) => `<text x="${x(h * 3600)}" y="${H - 4}" text-anchor="middle">${h}h${h === 4 ? '+' : ''}</text>`).join('') +
+		[1, 0.5, 0].map((s) => `<line class="guide" x1="${left}" x2="${W - 16}" y1="${y(s)}" y2="${y(s)}"/><text x="0" y="${y(s) + 4}">${s * 100}%</text>`).join('')
+	return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Percent active by block length, against the standard arc">${axis}${line('standard', 'Standard arc')}${line('others', esc(whose))}</svg>`
+}
+
+// deviation is the graph of how far each person's blocks lie from the
+// standard arc: the people, the arc's steps, and who is picked. Pointing at a
+// dot picks its person, and a click holds them, so the pointer can leave.
+let deviation = null
+function deviationChart(people) {
+	const W = 720, H = 300, left = 54, bottom = 40
+	const most = Math.max(10, ...people.map((p) => p.blocks)), top = Math.max(0.2, Math.ceil(Math.max(...people.map((p) => p.deviation)) * 10) / 10)
+	const x = (n) => left + (n / most) * (W - left - 16)
+	const y = (d) => 10 + (1 - d / top) * (H - bottom - 10)
+	const axis = [0, 0.5, 1].map((k) => `<line class="guide" x1="${left}" x2="${W - 16}" y1="${y(k * top)}" y2="${y(k * top)}"/><text x="0" y="${y(k * top) + 4}">${Math.round(k * top * 100)} pts</text>` +
+		`<text x="${x(k * most)}" y="${H - 20}" text-anchor="${k === 1 ? 'end' : 'middle'}">${num(Math.round(k * most))}</text>`).join('') + `<text x="${(left + W - 16) / 2}" y="${H - 2}" text-anchor="middle">Blocks compared</text>`
+	return `<svg class="chart dev-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Each person's deviation from the standard arc, by blocks compared">${axis}${people.map((p, i) => `<circle class="dot" data-i="${i}" cx="${x(p.blocks).toFixed(1)}" cy="${y(p.deviation).toFixed(1)}" r="6"/>`).join('')}<text class="dev-name"></text></svg>`
+}
+// deviationWay says which way a person's blocks lie from the arc.
+const deviationWay = (p) => {
+	const n = Math.round(p.difference * 100)
+	return n ? `${plural(Math.abs(n), 'pt')} ${n > 0 ? 'more' : 'less'} active overall` : 'as active overall'
+}
+// pickDeviation shows one person of the graph: their dot's name, their numbers, and their own arc.
+function pickDeviation(i, held) {
+	const p = deviation.people[i]
+	Object.assign(deviation, { picked: i, held })
+	const chart = view.querySelector('.dev-chart'), label = chart.querySelector('.dev-name')
+	for (const c of chart.querySelectorAll('circle')) c.classList.toggle('picked', Number(c.dataset.i) === i)
+	const dot = chart.querySelector('circle.picked')
+	// The last dot drawn is on top.
+	label.before(dot)
+	const right = dot.cx.baseVal.value > 360
+	label.setAttribute('x', dot.cx.baseVal.value + (right ? -12 : 12))
+	label.setAttribute('y', dot.cy.baseVal.value + 4)
+	label.setAttribute('text-anchor', right ? 'end' : 'start')
+	label.textContent = p.name || p.slack_id
+	$('dev-who').value = i
+	$('dev-person').innerHTML = `<figcaption><a href="#/person/id:${p.id}">${named(p.name, p.slack_id)}</a>
+		<small>${plural(Math.round(p.deviation * 100), 'pt')} from the arc · ${deviationWay(p)} · ${plural(p.blocks, 'block')} compared · ${dur(p.engaged_seconds)} in all</small></figcaption>
+		${arcChart(deviation.steps.map((s, k) => ({ ...s, others: p.steps[k] })), p.name || p.slack_id)}
+		<a class="btn small" href="#/person/id:${p.id}">Open person</a>`
+}
+// deviationAt is the dot nearest the pointer, or -1 when none is close.
+function deviationAt(e) {
+	let best = -1, near = 24
+	for (const c of e.target.closest('.dev-chart').querySelectorAll('circle')) {
+		const r = c.getBoundingClientRect(), d = Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY)
+		if (d < near) (near = d), (best = Number(c.dataset.i))
+	}
+	return best
+}
+view.addEventListener('pointermove', (e) => {
+	if (!e.target.closest('.dev-chart') || deviation.held) return
+	const i = deviationAt(e)
+	if (i >= 0 && i !== deviation.picked) pickDeviation(i, false)
+})
+view.addEventListener('click', (e) => {
+	if (!e.target.closest('.dev-chart')) return
+	const i = deviationAt(e)
+	if (i < 0 || (deviation.held && i === deviation.picked)) deviation.held = false
+	else pickDeviation(i, true)
+})
+view.addEventListener('change', (e) => {
+	if (e.target.id === 'dev-who') pickDeviation(Number(e.target.value), true)
+})
+
+async function stats() {
+	const s = await api('/overview')
+	const { standard, others, difference, steps } = s.blocks
+	deviation = { people: s.people, steps }
+	if (s.people.length) afterDraw = () => pickDeviation(0, false)
+	const card = (label, value, hint) => `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div><div class="hint">${hint}</div></div>`
+	const row = (name, b) => `<tr><td>${name}</td><td>${num(b.count)}</td><td>${b.count ? dur(b.average_seconds) : '-'}</td><td>${percent(b.active)}</td></tr>`
+	const source = `${esc(standard.handle)}’s ${esc(standard.project.split('/').pop())}`
+	return head('Stats') + `<div class="stats six">
+		${card('Total hours', `${num(Math.round(s.engaged_seconds / 3600))}h`, `accounts with ${s.min_hours}+ hours`)}
+		${card('Users', num(s.users), `with ${s.min_hours}+ hours`)}
+		${card('Average per person', dur(s.seconds_per_person), 'active time')}
+		${card('Average per project', dur(s.seconds_per_project), `${plural(s.projects, 'project')}, counted per person`)}
+		${card('Average session', dur(s.sessions.average_seconds), `median ${dur(s.sessions.median_seconds)} · ${plural(s.sessions.count, 'session')}`)}
+		${card('% active vs standard', difference == null ? '-' : points(difference), difference == null ? 'no blocks to compare' : 'for blocks of the same length')}
+	</div>
+	<div class="panel">
+		<h2>Block length and % active <small>against the standard arc</small></h2>
+		${standard.count ? '' : `<p class="muted">No standard arc: no counted account has blocks from ${source} project.</p>`}
+		<p class="arc-key muted"><span class="standard"><i></i>Standard arc: ${source}</span><span class="others"><i></i>Everyone else</span></p>
+		${arcChart(steps)}
+		<div class="table-scroll"><table class="data stack arc-table">
+			<tr><th>Average</th><th>Blocks</th><th>Block length</th><th>% active</th></tr>
+			${row('Standard', standard)}${row('Everyone else', others)}
+		</table></div>
+	</div>
+	${s.people.length ? `<div class="panel">
+		<div class="dev-head"><h2>Deviation from the standard arc <small>higher is farther</small></h2>
+			<label>Person<select id="dev-who">${s.people.map((p, i) => `<option value="${i}">${esc(p.name || p.slack_id)} · ${plural(Math.round(p.deviation * 100), 'pt')}</option>`).join('')}</select></label></div>
+		<div class="act-grid">
+			<figure><figcaption>Everyone <small>point at a dot to see that person, click to keep them</small></figcaption>${deviationChart(s.people)}</figure>
+			<figure id="dev-person"></figure>
+		</div>
+		<p class="muted fine">Deviation is the average gap in % active, above or below the arc, between a person’s blocks and standard blocks of the same length. Blocks longer than any standard one count only if they are more active than the arc’s last point. A large gap is a reason to look, not proof of fraud, and few blocks make it less certain. Accounts under ${s.min_hours} hours are included here, but not people with fewer than ${s.min_blocks} blocks to compare.</p>
+	</div>` : ''}
+	<div class="panel">
+		<h2>By block length</h2>
+		<div class="table-scroll"><table class="data stack arc-table">
+			<tr><th>Length</th><th>Standard blocks</th><th>Standard</th><th>Other blocks</th><th>Everyone else</th><th>Difference</th></tr>
+			${steps.map((x) => `<tr><td>${stepName(x)}</td><td>${num(x.standard.count)}</td><td>${percent(x.standard.active)}</td><td>${num(x.others.count)}</td><td>${percent(x.others.active)}</td><td>${x.standard.count && x.others.count ? points(x.others.active - x.standard.active) : '-'}</td></tr>`).join('')}
+		</table></div>
+	</div>
+	<p class="muted fine">The standard arc is worked out again from the latest synced blocks each time this page loads. A block is work on one project without a 15-minute break. A session is a person’s work across all projects without one. Deleted and banned accounts are left out, and outside the deviation graph, so are accounts under ${s.min_hours} total hours.</p>`
+}
+
 // ---- One person
 
 function projectTable(projects) {
@@ -1384,6 +1519,7 @@ async function keyList() {
 		['GET /api/review/person?slack=U012ABCDEF', me.level === 2 ? 'Project totals and work block timelines' : 'Computers, projects, bans and one log page. Optional: id, log filters.']]
 	if (me.level < 2) all.push(
 		['GET /api/review/people', 'All accounts'],
+		...(me.level === 0 ? [['GET /api/review/overview', 'Site-wide hours, users, sessions, and % active by block length']] : []),
 		['GET /api/review/log?slack=…', 'Full or filtered account log'],
 		['GET /api/review/entries?id=…', 'Up to 200 entries per page. Filters: show (flagged or refused), computer (comma-separated IDs), from and to (Unix ms), order (newest or oldest). For before or after, use the previous page’s “more” value.'],
 		['GET /api/review/report?entry=… or ?computer=…', 'Full report as signed'],
@@ -1423,7 +1559,7 @@ async function keyList() {
 
 // ---- Getting around
 
-const ROUTES = { home, people, person, submission, team, bans: banList, platforms, keys: keyList }
+const ROUTES = { home, people, stats, person, submission, team, bans: banList, platforms, keys: keyList }
 let turn = 0
 // What a page draws once it is on screen, such as a project's chart.
 let afterDraw = null
@@ -1434,7 +1570,7 @@ async function route() {
 	const mine = ++turn
 	const [name = '', ...rest] = location.hash.replace(/^#\/?/, '').split('/')
 	const arg = decodeURIComponent(rest.join('/'))
-	const page = !(name in ROUTES) || ((name === 'people' || name === 'platforms') && me.level === 2) || ((name === 'person' || name === 'submission') && !arg) ? 'home' : name
+	const page = !(name in ROUTES) || ((name === 'people' || name === 'platforms') && me.level === 2) || (name === 'stats' && me.level > 0) || ((name === 'person' || name === 'submission') && !arg) ? 'home' : name
 	// A person and a submission are under People for those who have the list, and under Home for a reviewer.
 	const marked = page !== 'person' && page !== 'submission' ? page : me.level === 2 ? 'home' : 'people'
 	for (const a of document.querySelectorAll('.rv-nav a')) {

@@ -291,6 +291,26 @@ svg.chart circle.night { fill: var(--warn); opacity: 0.85; }
 svg.chart circle.none { fill: var(--line); }
 svg.chart circle.odd { fill: var(--bad); stroke: var(--panel); stroke-width: 1.5; }
 svg.chart .zone { fill: var(--bad-soft); }
+/* % active by block length, on Stats: the standard arc dashed, everyone else's solid */
+svg.chart path.arc { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg.chart circle.arc { fill: var(--accent); }
+svg.chart path.arc.standard { stroke: var(--muted); stroke-dasharray: 6 4; }
+svg.chart circle.arc.standard { fill: var(--muted); }
+.arc-key { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.arc-key i { display: inline-block; width: 18px; margin-right: 8px; border-top: 2px solid var(--accent); vertical-align: middle; }
+.arc-key .standard i { border-top: 2px dashed var(--muted); }
+/* Each person's deviation from the arc: a dot each, and the one picked beside them */
+.dev-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.dev-head h2 { margin: 0; }
+.dev-head label { font-size: 14px; color: var(--muted); }
+.dev-head select { height: 36px; max-width: 260px; margin-left: 8px; font-size: 14px; }
+.dev-chart { cursor: pointer; }
+svg.chart circle.picked { fill: var(--text); opacity: 1; }
+svg.chart text.dev-name { fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; pointer-events: none; }
+.rv-view .panel > .act-grid + .fine { margin: 14px 0 0; font-size: 13px; }
+#dev-person .btn { margin: 12px 0 4px; }
+table.arc-table :is(td, th):first-child { text-align: left; }
+svg.chart + .table-scroll { margin-top: 16px; }
 svg.chart :is(rect, circle):hover { opacity: 1; stroke: var(--text); stroke-width: 1; }
 @media (max-width: 1100px) { .act-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .act-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -594,7 +594,7 @@ async function openPalette(q = '') {
 // commands are what the palette can do besides opening a person or project.
 function commands() {
 	const go = (label, href, min = 2) => (me.level <= min ? [{ group: 'Go to', label, href }] : [])
-	const list = [...go('Home', '#/'), ...go('People', '#/people', 1), ...go('Reviewers', '#/team', 1), ...go('Bans', '#/bans', 1), ...go('API keys', '#/keys')]
+	const list = [...go('Home', '#/'), ...go('People', '#/people', 1), ...go('Stats', '#/stats', 0), ...go('Reviewers', '#/team', 1), ...go('Bans', '#/bans', 1), ...go('API keys', '#/keys')]
 	if (ctx?.at != null) list.unshift({ group: 'Actions', label: `Back to ${ctx.name}`, key: 'U', href: ctx.base + (ctx.crop?.query ?? '') }, { group: 'Actions', label: `${inTally(ctx.projects[ctx.at]?.id) ? 'Remove project from tally' : 'Add project to tally'}`, key: 'A', run: () => toggleTally(ctx.at, ctx.crop) })
 	if (ctx) {
 		const n = tally().items.length

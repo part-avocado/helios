@@ -130,7 +130,7 @@ Reviewers use the app at `/review/` (API under `/api/review/`), linked as Review
 
 | Level | Who | Access |
 | --- | --- | --- |
-| Superadmin | The Slack IDs in `ADMINS`. | Everything below. Add or remove neoadmins. |
+| Superadmin | The Slack IDs in `ADMINS`. | Everything below. Add or remove neoadmins. Read the site's [stats](#site-stats). |
 | Neoadmin | Added by a superadmin. | Read every account: computers, projects, and a log of every report sent, with what each held, which days and projects changed, and the original report. Add and remove reviewers. Ban people. |
 | Reviewer | Added by a neoadmin or superadmin. | Look up a person by Slack ID, or open a submission link, and read the hours they [submitted](dashboard.md#submit), also through the [Submissions API](#submissions-api). Nothing else. |
 
@@ -141,6 +141,18 @@ Look up their Slack ID, then use the Access panel to set a level or the Bans pan
 No one can add, remove, or ban someone at their own level or above.
 
 The Reviewers and Bans pages list everyone with a level and every ban.
+
+<a id="site-stats"></a>
+### Site stats
+
+Superadmins see the whole site's numbers under Stats, or from `GET /api/review/overview`:
+
+- total hours and users;
+- average hours per person and per project. A project two people share counts once for each;
+- average and median session. A session is one person's work, on any project, without a 15-minute break;
+- average block length and % active.
+
+These numbers, users and total hours included, count only accounts with 50 or more total hours. Deleted accounts are left out, and so are banned ones until the ban is lifted.
 
 <a id="audit"></a>
 ### Check a submission with an external auditor

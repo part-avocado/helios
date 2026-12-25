@@ -1608,7 +1608,7 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 	<h4>Levels</h4>
 	<table>
 		<tr><th>Level</th><th>Who</th><th>Access</th></tr>
-		<tr><td>Superadmin</td><td>The Slack IDs in <code>ADMINS</code>.</td><td>Everything below. Add or remove neoadmins.</td></tr>
+		<tr><td>Superadmin</td><td>The Slack IDs in <code>ADMINS</code>.</td><td>Everything below. Add or remove neoadmins. Read the site's <a href="#site-stats">stats</a>.</td></tr>
 		<tr><td>Neoadmin</td><td>Added by a superadmin.</td><td>Read every account: computers, projects, and a log of every report sent, with what each held, which days and projects changed, and the original report. Add and remove reviewers. Ban people.</td></tr>
 		<tr><td>Reviewer</td><td>Added by a neoadmin or superadmin.</td><td>Look up a person by Slack ID, or open a submission link, and read the hours they <a href="#submit">submitted</a>, also through the <a href="#submissions-api">Submissions API</a>. Nothing else.</td></tr>
 	</table>
@@ -1616,6 +1616,15 @@ docker run -d -p 8080:8080 -v helios:/data --env-file helios.env helios</code></
 	<p>Look up their Slack ID, then use the Access panel to set a level or the Bans panel to ban. This works even if they've never signed in.</p>
 	<p>No one can add, remove, or ban someone at their own level or above.</p>
 	<p>The Reviewers and Bans pages list everyone with a level and every ban.</p>
+	<h4 id="site-stats">Site stats</h4>
+	<p>Superadmins see the whole site's numbers under Stats, or from <code>GET /api/review/overview</code>:</p>
+	<ul>
+		<li>total hours and users;</li>
+		<li>average hours per person and per project. A project two people share counts once for each;</li>
+		<li>average and median session. A session is one person's work, on any project, without a 15-minute break;</li>
+		<li>average block length and % active.</li>
+	</ul>
+	<p>These numbers, users and total hours included, count only accounts with 50 or more total hours. Deleted accounts are left out, and so are banned ones until the ban is lifted.</p>
 	<h4 id="audit">Check a submission with an external auditor</h4>
 	<p>Start with <strong>Reviewer</strong> for frozen totals and the daily breakdown. This lets the auditor read other people's submissions too. The link identifies a submission; it doesn't grant access.</p>
 	<div class="callout warning"><p class="callout-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>Warning</p><p>Only a superadmin can grant <strong>Neoadmin</strong> for raw records, commit checks and account history. This gives access to <strong>every account</strong>, including unsubmitted activity and original reports. Neoadmins can also manage reviewers, grant platform access and ban people. If that's too much access, have an existing admin check the records.</p></div>
